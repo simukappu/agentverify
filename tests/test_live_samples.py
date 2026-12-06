@@ -245,3 +245,16 @@ def test_run_row_counts_each_model_once():
 
     row = _run_row("t", 1, "passed", None, _Run(1, [Recorder()]))
     assert (row["models"], row["response_models"], row["input_tokens"], row["output_tokens"], row["duration_ms"]) == (["m"], ["m-1"], 1, 2, 0.0)
+
+
+def test_bedrock_responses_take_the_version_from_the_model_id(tmp_path):
+    from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+    from agentverify.cassette.io import load_cassette
+    from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+
+    path = tmp_path / "b.yaml"
+    with LLMCassetteRecorder(path, mode=CassetteMode.RECORD, provider="bedrock") as rec:
+        rec.record(NormalizedRequest(messages=[], model="anthropic.claude-3-5-haiku-20241022-v1:0"), NormalizedResponse(content="a"))
+        rec.record(NormalizedRequest(messages=[], model=""), NormalizedResponse(content="b"))
+    _, interactions = load_cassette(path)
+    assert [r.raw_metadata for _, r in interactions] == [{"model": "anthropic.claude-3-5-haiku-20241022-v1:0"}, {}]

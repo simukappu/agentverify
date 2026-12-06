@@ -72,6 +72,8 @@ class LLMProviderAdapter(ABC):
 
     #: Prefix of the ids given to replayed tool calls that have none; ``None`` for providers without tool call ids.
     call_id_prefix: str | None = "call"
+    #: The response names no model version, and the request's model id is the version called (Bedrock's ``modelId``).
+    model_in_request: bool = False
 
     @property
     @abstractmethod

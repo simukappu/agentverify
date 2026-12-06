@@ -127,6 +127,7 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
     """Adapter for the Amazon Bedrock Converse API (via boto3)."""
 
     call_id_prefix = "tooluse"
+    model_in_request = True
 
     @property
     def name(self) -> str:

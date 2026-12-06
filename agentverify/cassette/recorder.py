@@ -527,6 +527,8 @@ class LLMCassetteRecorder:
         """Append a request/response pair to the session interactions."""
         from agentverify.cassette.tools import note_llm_call
 
+        if self._adapter.model_in_request and request.model and not response.raw_metadata.get("model"):
+            response.raw_metadata["model"] = request.model  # in place: discard() finds the response by identity
         with self._lock:
             self._interactions.append((request, response))
             index = len(self._interactions) - 1
