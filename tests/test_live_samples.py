@@ -17,7 +17,8 @@ from agentverify import ExecutionResult, ToolCall, assert_all, assert_final_outp
 from agentverify import _checks
 from agentverify.cassette.recorder import _resolve_provider
 from agentverify.errors import SafetyRuleViolationError
-from agentverify.live import pass_at_k, pass_hat_k, sample_path, summarize, wilson
+from agentverify.live import sample_path, summarize
+from agentverify.stats import pass_at_k, pass_hat_k, wilson
 
 _resolve_provider("openai")  # imports every installed provider SDK now, not inside a run
 

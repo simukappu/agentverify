@@ -18,6 +18,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS` (`agentverify.cassette.recorder.OnMissingRequest`) | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
 | Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.cassette.mutate` | [faults.md](faults.md) |
+| Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |

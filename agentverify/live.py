@@ -10,7 +10,6 @@ Each run is a full run of the test: its function-scoped fixtures are set up and 
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -18,6 +17,7 @@ from typing import Any, Optional
 import pytest
 
 from agentverify import _checks
+from agentverify.stats import pass_at_k, pass_hat_k, wilson
 
 # (test id, passed runs, counted runs, required rate, failed runs) for the summary, gathered from the
 # reports so it works under pytest-xdist too.
@@ -206,26 +206,6 @@ def summary(terminalreporter: Any) -> None:
         for failure in failures:
             terminalreporter.write_line(f"  {failure}")
     _live_results.clear()
-
-
-def wilson(passed: int, n: int, z: float = 1.959964) -> tuple[float, float]:
-    """The Wilson score interval (95% by default) for *passed* of *n*."""
-    if n == 0:
-        return 0.0, 1.0
-    rate = passed / n
-    center = (rate + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * math.sqrt(rate * (1 - rate) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return (0.0 if passed == 0 else center - half), (1.0 if passed == n else center + half)
-
-
-def pass_at_k(passed: int, n: int, k: int) -> float:
-    """The unbiased estimate of the chance that at least one of *k* runs passes, from *passed* of *n*."""
-    return 1.0 - math.comb(n - passed, k) / math.comb(n, k)
-
-
-def pass_hat_k(passed: int, n: int, k: int) -> float:
-    """The unbiased estimate of the chance that all *k* runs pass (pass^k), from *passed* of *n*."""
-    return math.comb(passed, k) / math.comb(n, k)
 
 
 def _summary_row(test: str, assertion: Optional[str], tag: Optional[str], passed: int, n: int) -> dict[str, Any]:

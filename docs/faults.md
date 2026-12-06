@@ -25,7 +25,7 @@ mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml", rules)
 
 ## Rules and Changes
 
-`ToolResultMutation(name, tool, changes, calls=None)` applies `changes` (one or a list) to the results of `tool` (`"*"` for any), on the calls numbered in `calls` (0-based among that tool's calls; `None` for all). `name` is the kind of fault, for the manifest and for judge calibration.
+`ToolResultMutation(name, tool, changes, calls=None)` applies `changes` (one or a list) to the results of `tool` (`"*"` for any), on the calls numbered in `calls` (0-based among that tool's calls; `None` for all). `name` is the kind of fault, for the manifest and for [judge calibration](#calibrating-a-judge).
 
 A change names a place by the end of its path, as [`iter_request_texts`](cassettes.md#checking-what-the-model-was-sent) prints it: `temp`, `properties.city`, `devices[*].owner` (`[*]` is any index). So the same rule finds the place in the tool's own result and in the provider's copy of it, whatever wrapping each adds. JSON text inside a result is read as the value it holds, and written back as JSON.
 
@@ -41,3 +41,25 @@ A change names a place by the end of its path, as [`iter_request_texts`](cassett
 | `error_as_success(result="ok")` | shows a tool error as a success returning `result` (in a live run, give it in the shape the tool returns) |
 
 The changes are in `agentverify.cassette.mutate`. Only tool results change: changing a tool's arguments would make its replay miss. Calls that run for real on replay (`run_on_replay`) have no recorded result to change.
+
+## Calibrating a Judge
+
+`calibrate_judge(pairs, judge)` measures how well a judge tells broken runs from unbroken ones. agentverify does not judge: `judge` is your function, it may call any model, and it returns `True` when it flags a run.
+
+```python
+from agentverify import JudgePair, calibrate_judge
+
+pairs = [
+    JudgePair(original=run, mutated=broken, kind="stale-reading", shown="trajectory", answer_changed=False)
+    for run, broken in my_pairs  # what your judge takes for each run: an ExecutionResult, a text, ...
+]
+report = calibrate_judge(pairs, my_judge, repeats=3, max_calls=2000, judge_cassettes="tests/judge_cassettes", judge_provider="anthropic")
+print(report)            # a table by group
+report.to_dict()         # the same, for a file
+```
+
+- **False flags**: the share of unbroken runs the judge flags. **Recall**: the share of broken runs it flags. **Discrimination**: the share of pairs where it flags only the broken run, less the share where it flags only the unbroken one. Each with the 95% Wilson interval (for discrimination, of its two shares).
+- The same by `kind`, by `shown` (`"answer"` when the judge saw only the final answer, `"trajectory"` when it saw the path too), and by `answer_changed` (`false` for a replayed mutated cassette, `true` for a live run whose answer changed, `unknown`).
+- With people's verdicts on the runs (`human_original`, `human_mutated`: `True` for flagged), Cohen's kappa between them and the judge.
+- `repeats` asks about each run that many times, and every answer counts. `max_calls` raises before any call when the pairs need more.
+- With `judge_cassettes`, each judge call is recorded in that directory (`pair-<i>-<original|mutated>-<repeat>.yaml`, with `judge_provider`) the first time and replayed after, so the calibration reruns in CI without a model. Keep the pairs in the same order.
