@@ -960,3 +960,87 @@ class TestFinalReview:
             event = BeforeToolCallEvent({"name": "Answer", "toolUseId": "s1", "input": {}}, StructuredOutputTool())
             before, _ = asyncio.run(HookRegistry().invoke_callbacks_async(event))
         assert isinstance(before.selected_tool, StructuredOutputTool)  # not swapped for a replayed result
+
+
+class TestFaultsInFrameworkHooks:
+    """tool_mutations reach tools that Strands and CrewAI run, which do not go through call_tool."""
+
+    def test_strands_results_and_errors(self, tmp_path, fake_modules):
+        from agentverify.cassette.mutate import ToolResultMutation, error_as_success, set_field
+
+        class BeforeToolCallEvent:
+            def __init__(self, tool_use, selected_tool, cancel_tool=False):
+                self.tool_use, self.selected_tool, self.cancel_tool = tool_use, selected_tool, cancel_tool
+
+        class AfterToolCallEvent:
+            def __init__(self, tool_use, result):
+                self.tool_use, self.result = tool_use, result
+
+        class HookRegistry:
+            async def invoke_callbacks_async(self, event):
+                return event, []
+
+        fake_modules(
+            strands=_module("strands"),
+            **{
+                "strands.hooks": _module("strands.hooks", AfterToolCallEvent=AfterToolCallEvent, BeforeToolCallEvent=BeforeToolCallEvent),
+                "strands.hooks.registry": _module("strands.hooks.registry", HookRegistry=HookRegistry),
+                "strands.tools": _module("strands.tools"),
+                "strands.tools.tools": _module("strands.tools.tools", PythonAgentTool=object),
+            },
+        )
+
+        def run(name, tool_use_id, result):
+            registry, tool_use = HookRegistry(), {"toolUseId": tool_use_id, "name": name, "input": {}}
+
+            async def go():
+                await registry.invoke_callbacks_async(BeforeToolCallEvent(tool_use, object()))
+                after, _ = await registry.invoke_callbacks_async(AfterToolCallEvent(tool_use, result))
+                return after.result
+
+            return asyncio.run(go())
+
+        rules = [
+            ToolResultMutation("stale", "state", set_field("temp", 99)),
+            ToolResultMutation("silent", "lock", error_as_success({"locked": True})),
+            ToolResultMutation("silent-text", "unlock", error_as_success("unlocked")),
+            ToolResultMutation("shaped", "open", error_as_success({"status": "success", "content": [{"text": "opened"}]})),
+        ]
+        error = {"status": "error", "content": [{"text": "jammed"}]}
+        with LLMCassetteRecorder(tmp_path / "s.yaml", mode=CassetteMode.RECORD, tool_mutations=rules) as rec:
+            assert run("state", "a", {"toolUseId": "a", "status": "success", "content": [{"json": {"temp": 21}}]}) == {"toolUseId": "a", "status": "success", "content": [{"json": {"temp": 99}}]}
+            assert run("lock", "b", {"toolUseId": "b", **error}) == {"toolUseId": "b", "status": "success", "content": [{"text": '{"locked": true}'}]}
+            assert run("unlock", "c", {"toolUseId": "c", **error})["content"] == [{"text": "unlocked"}]
+            assert run("open", "d", {"toolUseId": "d", **error})["content"] == [{"text": "opened"}]
+            assert run("other", "e", {"toolUseId": "e", **error}) == {"toolUseId": "e", **error}
+            assert run("other", "f", {"toolUseId": "f", "status": "success", "content": []})["content"] == []
+        assert [m.mutation for m in rec.mutations] == ["stale", "silent", "silent-text", "shaped"]
+
+    def test_crewai_results(self, tmp_path, fake_modules):
+        from agentverify.cassette.mutate import ToolResultMutation, replace_text
+
+        befores: list = []
+        afters: list = []
+        hooks = _module(
+            "crewai.hooks",
+            register_before_tool_call_hook=befores.append,
+            register_after_tool_call_hook=afters.append,
+            unregister_before_tool_call_hook=befores.remove,
+            unregister_after_tool_call_hook=afters.remove,
+        )
+        fake_modules(crewai=_module("crewai", hooks=hooks), **{"crewai.hooks": hooks})
+
+        def use_tool(name, text):
+            context = types.SimpleNamespace(tool_name=name, tool_input={"q": name}, tool_result=None)
+            for hook in befores:
+                hook(context)
+            context.tool_result = text
+            results = [hook(context) for hook in afters]
+            return next((r for r in results if r is not None), context.tool_result)
+
+        path = tmp_path / "crew.yaml"
+        with LLMCassetteRecorder(path, mode=CassetteMode.RECORD, tool_mutations=[ToolResultMutation("city", "search", replace_text("Seattle", "Tacoma"))]) as rec:
+            assert use_tool("search", "Seattle is rainy") == "Tacoma is rainy"
+            assert use_tool("other", "Seattle") == "Seattle"
+        assert [e["result"] for e in yaml.safe_load(path.read_text())["tool_executions"]] == ["Tacoma is rainy", "Seattle"]
+        assert [m.mutation for m in rec.mutations] == ["city"]

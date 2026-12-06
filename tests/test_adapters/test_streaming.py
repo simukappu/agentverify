@@ -180,6 +180,14 @@ class TestRecordStream:
         list(stream)
         assert [r.content for _, r in rec._interactions] == ["a", "second"]
 
+    def test_a_bedrock_stream_keeps_the_model_id_as_its_version(self):
+        rec = LLMCassetteRecorder("/nonexistent/never-saved.yaml", mode=CassetteMode.AUTO, provider="bedrock")
+        wire = MagicMock(spec=StreamingWire)
+        wire.stream_accumulator.return_value = _Collect()
+        wire.tap_response.side_effect = lambda response, tap: tap(response)
+        list(record_stream(rec, wire, NormalizedRequest(messages=[], model="us.anthropic.claude-x-v1:0"), _NextStream(["a"])))
+        assert rec._interactions[0][1].raw_metadata == {"model": "us.anthropic.claude-x-v1:0"}
+
     def test_an_unread_stream_is_filled_in_when_the_cassette_closes(self, tmp_path):
         path = tmp_path / "unread.yaml"
         from agentverify.cassette.adapters.openai import OpenAIAdapter

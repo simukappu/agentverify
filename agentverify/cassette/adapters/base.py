@@ -617,7 +617,10 @@ def record_stream(recorder: LLMCassetteRecorder, wire: StreamingWire, norm_req: 
         if not filled:
             filled = True
             for f in fields(NormalizedResponse):
-                setattr(slot, f.name, getattr(normalized, f.name))
+                value = getattr(normalized, f.name)
+                if f.name == "raw_metadata":  # keep what record() put there (Bedrock's model id)
+                    value = {**slot.raw_metadata, **value}
+                setattr(slot, f.name, value)
 
     def fail() -> None:
         nonlocal filled

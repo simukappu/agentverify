@@ -40,7 +40,7 @@ A change names a place by the end of its path, as [`iter_request_texts`](cassett
 | `duplicate_item(path, index=-1)` | repeats one item of a matching list right after itself (the same event twice) |
 | `error_as_success(result="ok")` | shows a tool error as a success returning `result` (in a live run, give it in the shape the tool returns) |
 
-The changes are in `agentverify.cassette.mutate`. Only tool results change: changing a tool's arguments would make its replay miss. Calls that run for real on replay (`run_on_replay`) have no recorded result to change.
+The changes are in `agentverify.cassette.mutate`. Only tool results change: changing a tool's arguments would make its replay miss. Calls that run for real on replay (`run_on_replay`) have no recorded result to change. CrewAI hands a tool's error to the agent as text, so `error_as_success` does not apply there; change the text with `replace_text` instead.
 
 ## Calibrating a Judge
 

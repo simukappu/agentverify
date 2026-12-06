@@ -165,8 +165,8 @@ def _strands(stack: ExitStack) -> None:
     except ImportError:  # pragma: no cover — a Strands version without structured output
         StructuredOutputTool = None
     invoke = HookRegistry.invoke_callbacks_async
-    # Tool calls running for real, by toolUseId.
-    started: dict[Any, int] = {}
+    # Tool calls running for real, by toolUseId: how each began, and its number among the tool's calls.
+    started: dict[Any, tuple[Any, int]] = {}
 
     def replayed_tool(selected: Any, tool_use: dict[str, Any], result: Any) -> Any:
         def run(tool_use: dict[str, Any], **_: Any) -> Any:
@@ -174,9 +174,24 @@ def _strands(stack: ExitStack) -> None:
 
         return PythonAgentTool(tool_use["name"], selected.tool_spec, run)
 
+    def faulted(session: Any, name: str, call: int, result: Any) -> Any:
+        """The tool's result with the cassette's tool_mutations in it (a Strands tool reports an error as status "error")."""
+        body = {k: v for k, v in dict(result).items() if k != "toolUseId"}
+        if body.get("status") == "error":
+            success = session.success_for(name, call)
+            if success is None:
+                return result
+            shown = success[0] if isinstance(success[0], dict) and "content" in success[0] else {"status": "success", "content": [{"text": success[0] if isinstance(success[0], str) else json.dumps(success[0])}]}
+            return {**shown, "toolUseId": result.get("toolUseId")}
+        changed = session.mutated(name, call, body)
+        return result if changed is body else {**changed, "toolUseId": result.get("toolUseId")}
+
     async def patched_invoke(self: Any, event: Any, *args: Any, **kwargs: Any) -> Any:
         session = active_session()
         if session is not None and isinstance(event, AfterToolCallEvent):
+            running = started.get((getattr(event, "tool_use", None) or {}).get("toolUseId"))
+            if running is not None and session.recording and isinstance(event.result, dict):
+                event.result = faulted(session, event.tool_use["name"], running[1], event.result)
             # The result before the agent's own after-hooks change it; they run again on replay.
             raw = copy.deepcopy(event.result)
         outcome = await invoke(self, event, *args, **kwargs)
@@ -194,10 +209,10 @@ def _strands(stack: ExitStack) -> None:
                 if not execution.run_on_replay:
                     event.selected_tool = replayed_tool(event.selected_tool, tool_use, execution.result)
                     return outcome
-            started[tool_use.get("toolUseId")] = session.begin()
+            started[tool_use.get("toolUseId")] = (session.begin(), session.next_call(tool_use["name"]))
             session.running += 1
         elif isinstance(event, AfterToolCallEvent) and tool_use.get("toolUseId") in started:
-            frame, step = session.end(started.pop(tool_use.get("toolUseId")))
+            frame, step = session.end(started.pop(tool_use.get("toolUseId"))[0])
             session.running -= 1
             if session.recording and raw is not None:
                 result = {k: v for k, v in dict(raw).items() if k != "toolUseId"}
@@ -339,7 +354,7 @@ def _crewai(stack: ExitStack) -> None:
     # CrewAI builds a new hook context for the after hook of a blocked call. It usually shares the
     # tool_input dict; a call without arguments may get a fresh empty one, so fall back to the name.
     replayed: dict[int, tuple[str, Any]] = {}
-    started: dict[int, int] = {}
+    started: dict[int, tuple[Any, int]] = {}
 
     def answers_directly(context: Any) -> bool:
         # A blocked call loses result_as_answer, so such tools run for real on replay.
@@ -354,7 +369,7 @@ def _crewai(stack: ExitStack) -> None:
             if not execution.run_on_replay:
                 replayed[id(context.tool_input)] = (context.tool_name, execution.result)
                 return False  # block the real tool; the after hook supplies the result
-        started[id(context.tool_input)] = session.begin()
+        started[id(context.tool_input)] = (session.begin(), session.next_call(context.tool_name))
         session.running += 1
         return None
 
@@ -366,10 +381,14 @@ def _crewai(stack: ExitStack) -> None:
             return replayed.pop(key)[1]
         session = active_session()
         if key in started and session is not None:
-            frame, step = session.end(started.pop(key))
+            begun, call = started.pop(key)
+            frame, step = session.end(begun)
             session.running -= 1
             if session.recording:
-                session.add(context.tool_name, dict(context.tool_input), context.tool_result, llm_calls=frame, step=step)
+                result = session.mutated(context.tool_name, call, context.tool_result)  # tool_mutations; an error is text here
+                session.add(context.tool_name, dict(context.tool_input), result, llm_calls=frame, step=step)
+                if result is not context.tool_result:
+                    return result
         return None
 
     hooks.register_before_tool_call_hook(before)
