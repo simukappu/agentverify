@@ -78,6 +78,7 @@ def cassette(request):
         on_expired: Union[str, None] = None,
         drift: Union[str, None] = None,
         drift_ignore: Union[list[str], None] = None,
+        tool_mutations: Union[list, None] = None,
     ) -> LLMCassetteRecorder:
         # Resolve mode: explicit arg > CLI option > default AUTO
         if mode is _MODE_NOT_SET:
@@ -134,6 +135,7 @@ def cassette(request):
                 on_missing=on_missing,
                 sanitize=sanitize,
                 replay_tools=replay_tools,
+                tool_mutations=tool_mutations,
             )
             live.test_id = request.node.nodeid
             if run is not None:
@@ -156,6 +158,7 @@ def cassette(request):
             on_expired=on_expired,
             drift=drift,
             drift_ignore=drift_ignore,
+            tool_mutations=tool_mutations,
         )
         recorder.test_id = request.node.nodeid
         return recorder

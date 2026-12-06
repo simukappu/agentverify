@@ -17,6 +17,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | What the model was sent | `iter_request_texts`, `assert_no_credential_urls` (`agentverify.credentials.CREDENTIAL_QUERY_NAMES`) | [README](../README.md#checking-what-the-model-was-sent), [cassettes.md](cassettes.md#checking-what-the-model-was-sent) |
 | Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS` (`agentverify.cassette.recorder.OnMissingRequest`) | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
+| Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.cassette.mutate` | [faults.md](faults.md) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |
@@ -49,6 +50,7 @@ result = rec.to_execution_result()
 | `replay_tools` | `True` | [Tool replay](cassettes.md#tool-replay) |
 | `max_age` / `on_expired` | `None` / `"error"` | [Expiry](cassettes.md#expiry-and-the-cassette-report) |
 | `drift` / `drift_ignore` | `"off"` / `None` | [Drift](cassettes.md#drift) |
+| `tool_mutations` | `None` | [Faults in tool results](faults.md) |
 
 The fixture adds `cassette_dir` (default: a `cassettes/` directory next to the test file).
 

@@ -150,8 +150,11 @@ class LLMCassetteRecorder:
         on_expired: str = "error",
         drift: str = "off",
         drift_ignore: list[str] | None = None,
+        tool_mutations: list[Any] | None = None,
     ) -> None:
         self.cassette_path = Path(cassette_path)
+        self.tool_mutations = list(tool_mutations or [])
+        self._mutations: list[Any] = []
         self.drift = check_drift(drift)
         self._drift_ignore = compile_ignore(drift_ignore)
         self.max_age = parse_max_age(max_age)
@@ -227,6 +230,10 @@ class LLMCassetteRecorder:
         self._recorded_tools: list[ToolExecution] | None = None
         if self.mode == CassetteMode.REPLAY:
             document = load_document(self.cassette_path)
+            if self.tool_mutations:  # as mutate_cassette() would write it
+                from agentverify.cassette.mutate import mutate_document
+
+                self._mutations = mutate_document(document, self.tool_mutations)
             self._metadata, self._interactions = _parse_interactions(document)
             if isinstance(document.get("tool_executions"), list):
                 self._recorded_tools = [ToolExecution.from_dict(e) for e in document["tool_executions"]]
@@ -262,6 +269,7 @@ class LLMCassetteRecorder:
                 self,
                 replayable=self._recorded_tools,
                 normalize=(lambda a: a) if patterns is None else (lambda a: sanitize_tool_arguments(a, patterns)),
+                mutations=self.tool_mutations,
             )
         # With replay_tools=False this still shields the block from an outer cassette's tool session.
         self._tool_ctx = tool_hooks(self._tool_session)
@@ -328,6 +336,12 @@ class LLMCassetteRecorder:
             raise self._tool_session.errors[0]
         # AUTO with no cassette file (passthrough): interactions are
         # collected in memory but never persisted to disk.
+
+    @property
+    def mutations(self) -> list[Any]:
+        """What ``tool_mutations`` changed: one ``AppliedMutation`` per tool call changed."""
+        session = self._tool_session
+        return self._mutations + (list(session.applied) if session is not None else [])
 
     def _sample_metadata(self) -> dict[str, Any]:
         usages = [response.token_usage for _, response in self._interactions if response.token_usage is not None]

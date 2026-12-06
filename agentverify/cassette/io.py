@@ -198,12 +198,19 @@ def save_cassette(
     Raises:
         ValueError: If the file extension is not supported.
     """
+    save_document(path, _build_document(interactions, provider, model, tool_executions, metadata))
+
+
+def save_document(path: Path | str, document: dict[str, Any]) -> None:
+    """Write a raw cassette document (YAML or JSON, by extension)."""
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     suffix = path.suffix.lower()
-
-    document = _build_document(interactions, provider, model, tool_executions, metadata)
-
+    if suffix not in _YAML_EXTENSIONS | _JSON_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported cassette file extension '{suffix}'. "
+            f"Use .yaml, .yml, or .json."
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
         if suffix in _YAML_EXTENSIONS:
             import yaml
@@ -215,11 +222,6 @@ def save_cassette(
                 allow_unicode=True,
                 sort_keys=False,
             )
-        elif suffix in _JSON_EXTENSIONS:
+        else:
             json.dump(document, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
-        else:
-            raise ValueError(
-                f"Unsupported cassette file extension '{suffix}'. "
-                f"Use .yaml, .yml, or .json."
-            )

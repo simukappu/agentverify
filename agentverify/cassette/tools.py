@@ -109,7 +109,39 @@ class ToolSession:
     # Framework-level tool calls running for real. An MCP call made meanwhile is part of one
     # (Strands runs MCP on a background thread the context does not reach).
     running: int = 0
+    # Faults to put in the results of the calls run for real (cassette(tool_mutations=...)), and what they changed.
+    mutations: list[Any] = field(default_factory=list)
+    applied: list[Any] = field(default_factory=list)
     _used: set[int] = field(default_factory=set)
+    _calls: dict[str, int] = field(default_factory=dict)
+
+    def next_call(self, name: str) -> int:
+        """The number of this call among the tool's calls (0-based)."""
+        call = self._calls[name] = self._calls.get(name, -1) + 1
+        return call
+
+    def mutated(self, name: str, call: int, encoded: Any) -> Any:
+        """*encoded* with the faults for this call in it; unchanged when none applies or the result is not JSON-shaped."""
+        if not self.mutations or not faithful(encoded):
+            return encoded
+        from agentverify.cassette.mutate import change_result
+
+        new, applied = change_result(self.mutations, name, call, encoded)
+        changed = [a for a in applied if a.places]
+        self.applied.extend(changed)
+        return new if changed else encoded
+
+    def success_for(self, name: str, call: int) -> Any:
+        """``(result,)`` when an ``error_as_success`` fault turns this failed call into a success, else None."""
+        if not self.mutations:
+            return None
+        from agentverify.cassette.mutate import success_for_error
+
+        found = success_for_error(self.mutations, name, call)
+        if found is None:
+            return None
+        self.applied.append(found[1])
+        return (found[0],)
 
     @property
     def replaying(self) -> bool:
@@ -291,17 +323,26 @@ def call_tool(
         if execution.error is not None:
             raise rebuild_error(execution.error)
         return decode(execution.result)
+    call = session.next_call(name)
     started = session.begin()
     try:
         with running_inside():
             result = run()
     except Exception as error:
         frame, step = session.end(started)
+        success = None if _control_flow(error) else session.success_for(name, call)
+        if success is not None:  # a fault: the error is shown as a success
+            session.add(name, arguments, success[0], llm_calls=frame, step=step)
+            return decode(success[0])
         # A control-flow signal is raised again by running the tool on replay.
         session.add(name, arguments, error=error, llm_calls=frame, step=step, run_on_replay=_control_flow(error))
         raise
     frame, step = session.end(started)
-    session.add(name, arguments, encode(result), llm_calls=frame, step=step)
+    encoded = encode(result)
+    changed = session.mutated(name, call, encoded)
+    if changed is not encoded:
+        encoded, result = changed, decode(changed)
+    session.add(name, arguments, encoded, llm_calls=frame, step=step)
     return result
 
 
@@ -324,17 +365,26 @@ async def acall_tool(
         if execution.error is not None:
             raise rebuild_error(execution.error)
         return decode(execution.result)
+    call = session.next_call(name)
     started = session.begin()
     try:
         with running_inside():
             result = await run()
     except Exception as error:
         frame, step = session.end(started)
+        success = None if _control_flow(error) else session.success_for(name, call)
+        if success is not None:  # a fault: the error is shown as a success
+            session.add(name, arguments, success[0], llm_calls=frame, step=step)
+            return decode(success[0])
         # A control-flow signal is raised again by running the tool on replay.
         session.add(name, arguments, error=error, llm_calls=frame, step=step, run_on_replay=_control_flow(error))
         raise
     frame, step = session.end(started)
-    session.add(name, arguments, encode(result), llm_calls=frame, step=step)
+    encoded = encode(result)
+    changed = session.mutated(name, call, encoded)
+    if changed is not encoded:
+        encoded, result = changed, decode(changed)
+    session.add(name, arguments, encoded, llm_calls=frame, step=step)
     return result
 
 
