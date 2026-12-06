@@ -19,6 +19,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
 | Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.cassette.mutate` | [faults.md](faults.md) |
 | Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
+| Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |

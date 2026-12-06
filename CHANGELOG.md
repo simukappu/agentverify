@@ -10,6 +10,7 @@
 - **`agentverify diff A B`** (and `cassette_diff`): where two cassettes differ, without running anything and without the values. See [docs/cassettes.md](docs/cassettes.md#comparing-cassettes).
 - **Faults with a known answer**: `mutate_cassette` and `cassette(tool_mutations=...)` change tool results by fixed rules (a stale value, a missing field, swapped owners, a shifted time, a repeated event, an error shown as success), in replay or in a live run. See [docs/faults.md](docs/faults.md).
 - **`calibrate_judge`**: how well your judge tells broken runs from unbroken ones (false flags, recall, paired discrimination, Cohen's kappa with people), by kind of fault; its calls can be recorded and replayed. See [docs/faults.md](docs/faults.md#calibrating-a-judge).
+- **`agentverify power`** (and `detection_power`): from the measured failure rates, how long a schedule of checks (every 30 days with one run, every week with ten, ...) takes to find each failure. See [docs/live-runs.md](docs/live-runs.md#how-often-to-check).
 - **Cassettes keep the model version each response named** (for Bedrock, the `modelId` called).
 
 ## 0.9.0 (2026-11-06)

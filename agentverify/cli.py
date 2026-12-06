@@ -1,6 +1,7 @@
 """The ``agentverify`` command: tools that work on cassettes and results without running the tests.
 
 - ``agentverify diff A B``: where two cassettes differ (exit status 1 when they do).
+- ``agentverify power RESULTS``: how soon a schedule of checks would find each measured failure.
 """
 
 from __future__ import annotations
@@ -21,6 +22,49 @@ def _diff(args: argparse.Namespace) -> int:
     return 1 if places else 0
 
 
+def _rates(args: argparse.Namespace) -> list[tuple[str, float]]:
+    """(label, failure rate) for each summary row of the results file, or the rate given."""
+    import json
+
+    if args.failure_rate is not None:
+        return [("given", args.failure_rate)]
+    if args.results is None:
+        raise ValueError("give a results file (--agentverify-results) or --failure-rate")
+    rates = []
+    with open(args.results, encoding="utf-8") as lines:
+        for line in lines:
+            row = json.loads(line)
+            if row.get("type") == "summary" and (args.test is None or args.test in row["test"]):
+                label = row["test"] + (f" {row['assertion']}" if row.get("assertion") else "") + (f" [{row['tag']}]" if row.get("tag") else "")
+                rates.append((label, 1 - float(row["rate"])))
+    return rates
+
+
+def _power(args: argparse.Namespace) -> int:
+    import json
+
+    from agentverify.stats import detection_power
+
+    schedules = [(every, runs) for every in args.every or ["30d"] for runs in args.runs or [1]]
+    rows = [(label, [detection_power(p, every, runs, args.horizon) for every, runs in schedules]) for label, p in _rates(args)]
+    if args.json:
+        for label, powers in rows:
+            print(json.dumps({"subject": label, "schedules": [power.to_dict() for power in powers]}, ensure_ascii=False))
+        return 0
+    def cell(power) -> str:  # type: ignore[no-untyped-def]
+        if power.expected_delay is None:
+            return "no failure to find"
+        delay = f"{power.expected_delay.total_seconds() / 86400:.1f}d"
+        return delay if power.miss_probability is None else f"{delay} (miss {power.miss_probability:.0%})"
+
+    headers = ["failure rate"] + [f"every {every} x{runs}" for every, runs in schedules]
+    print("expected time to find a failure" + ("" if args.horizon is None else f", and the chance to miss it in {args.horizon}"))
+    for label, powers in rows:
+        print(label)
+        print("  " + "  ".join(f"{h}: {v}" for h, v in zip(headers, [f"{powers[0].p:.1%}"] + [cell(power) for power in powers])))
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     from importlib.metadata import version
 
@@ -34,6 +78,16 @@ def parser() -> argparse.ArgumentParser:
     diff.add_argument("--ignore", action="append", default=[], metavar="GLOB", help="leave out places matching GLOB, as drift_ignore does (repeatable)")
     diff.add_argument("--all", action="store_true", help="compare every request and response text too")
     diff.set_defaults(run=_diff)
+
+    power = commands.add_parser("power", help="how soon a schedule of checks finds each measured failure", description="For each test and assertion in a results file (--agentverify-results), take its failure rate and show how long a schedule of checks takes, on average, to find the failure: checking every EVERY with RUNS runs. With --horizon, also the chance that no check in that time finds it.")
+    power.add_argument("results", nargs="?", help="a results file written by --agentverify-results")
+    power.add_argument("--failure-rate", type=float, metavar="P", help="use this failure rate instead of a results file")
+    power.add_argument("--every", action="append", metavar="DURATION", help="time between checks, such as 30d, 7d, or 12h (repeatable; default 30d)")
+    power.add_argument("--runs", action="append", type=int, metavar="N", help="runs per check (repeatable; default 1)")
+    power.add_argument("--horizon", metavar="DURATION", help="also show the chance that no check in this time finds the failure")
+    power.add_argument("--test", metavar="TEXT", help="only the tests whose id contains TEXT")
+    power.add_argument("--json", action="store_true", help="one JSON line per test and assertion")
+    power.set_defaults(run=_power)
     return top
 
 

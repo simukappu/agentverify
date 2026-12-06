@@ -50,6 +50,7 @@ from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
 from agentverify.cassette.sanitize import DEFAULT_PATTERNS, SanitizePattern
 from agentverify.calibration import CalibrationReport, JudgePair, calibrate_judge
 from agentverify.cassette.diff import cassette_diff
+from agentverify.stats import DetectionPower, detection_power
 from agentverify.cassette.mutate import AppliedMutation, ToolResultMutation, mutate_cassette
 from agentverify.cassette.texts import iter_request_texts
 from agentverify.credentials import assert_no_credential_urls
@@ -133,6 +134,8 @@ __all__ = [
     "calibrate_judge",
     "JudgePair",
     "CalibrationReport",
+    "detection_power",
+    "DetectionPower",
     "assert_no_credential_urls",
     "SanitizePattern",
     "DEFAULT_PATTERNS",

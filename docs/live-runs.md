@@ -40,3 +40,22 @@ A sample's `metadata.sample` holds the run, the test, and the run's input and ou
 | `summary` | `test`, `assertion` (`null` for the test as a whole), `tag`, `passed`, `runs`, `rate`, `wilson_low` / `wilson_high` (the 95% Wilson interval), `pass_at_k` and `pass_hat_k` |
 
 `pass_at_k[k]` estimates the chance that at least one of k runs passes and `pass_hat_k[k]` that all k pass, for every k up to the number of runs (the unbiased estimates from c passes in n runs: 1 − C(n−c, k)/C(n, k) and C(c, k)/C(n, k)). A test's summary counts its runs that did not skip; an assertion's counts the runs that reached it.
+
+## How Often to Check
+
+A failure that happens on a share p of runs is found by a check of k runs with chance 1 − (1 − p)^k. `agentverify power` turns the failure rates of a results file into how long a schedule of checks takes, on average, to find each failure after it starts, and with `--horizon`, the chance that no check finds it in that time:
+
+```bash
+agentverify power samples/2026-12-07.jsonl --every 30d --every 7d --runs 1 --runs 10 --horizon 90d
+```
+
+```
+expected time to find a failure, and the chance to miss it in 90d
+tests/test_door.py::test_reports_unlocked_door
+  failure rate: 10.0%  every 30d x1: 285.0d (miss 73%)  every 30d x10: 31.1d (miss 4%)  every 7d x1: 66.5d (miss 28%)  every 7d x10: 7.2d (miss 0%)
+```
+
+- A test's failure rate is 1 − its pass rate; each assertion has its own (`--test TEXT` keeps the tests whose id contains it). `--failure-rate P` takes a rate directly, such as how often drift shows up.
+- The expected time assumes the failure starts anywhere between two checks: every × (1 / (1 − (1 − p)^k) − 1/2).
+- A replayed cassette that is re-recorded every 30 days is the `--every 30d --runs 1` column; use it to choose `agentverify_cassette_max_age`.
+- `--json` writes one line per test and assertion. In Python: `detection_power(p, every, runs=1, horizon=None)`.

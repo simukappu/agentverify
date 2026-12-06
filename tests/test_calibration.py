@@ -99,3 +99,19 @@ def test_judge_calls_are_recorded_and_replayed(tmp_path):
         return False  # calls no model: nothing recorded, no tokens
 
     assert calibrate_judge([JudgePair("ok", "bad")], silent_judge, judge_cassettes=tmp_path / "none").input_tokens == 0
+
+
+def test_detection_power():
+    from datetime import timedelta
+
+    from agentverify.stats import detection_power, parse_duration
+
+    power = detection_power(0.1, "7d", runs=10, horizon="90d")
+    assert round(power.per_check, 4) == 0.6513 and power.expected_delay == timedelta(days=7) * (1 / power.per_check - 0.5)
+    assert power.miss_probability == pytest.approx((1 - power.per_check) ** 12)
+    assert detection_power(0.0, timedelta(days=1)).expected_delay is None
+    assert detection_power(0.5, "12h").to_dict() == {"p": 0.5, "every_days": 0.5, "runs": 1, "per_check": 0.5, "expected_delay_days": 0.75, "horizon_days": None, "miss_probability": None}
+    assert parse_duration("2w") == timedelta(days=14)
+    for bad in [dict(p=-0.1, every="1d"), dict(p=0.1, every="1d", runs=0), dict(p=0.1, every="0d"), dict(p=0.1, every="soon")]:
+        with pytest.raises(ValueError):
+            detection_power(**bad)

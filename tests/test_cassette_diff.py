@@ -83,3 +83,34 @@ def test_version(capsys):
     with pytest.raises(SystemExit):
         main(["--version"])
     assert capsys.readouterr().out.startswith("agentverify ")
+
+
+def test_power_from_a_results_file(tmp_path, capsys):
+    results = tmp_path / "r.jsonl"
+    rows = [
+        {"type": "run", "test": "t.py::a", "run": 1, "outcome": "passed"},
+        {"type": "summary", "test": "t.py::a", "assertion": None, "tag": None, "rate": 0.9},
+        {"type": "summary", "test": "t.py::a", "assertion": "assert_final_output#1", "tag": "content", "rate": 1.0},
+        {"type": "summary", "test": "t.py::b", "assertion": None, "tag": None, "rate": 0.5},
+    ]
+    results.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert main(["power", str(results), "--every", "7d", "--runs", "1", "--runs", "10", "--horizon", "90d", "--test", "::a"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "expected time to find a failure, and the chance to miss it in 90d"
+    assert out[1:] == [
+        "t.py::a",
+        "  failure rate: 10.0%  every 7d x1: 66.5d (miss 28%)  every 7d x10: 7.2d (miss 0%)",
+        "t.py::a assert_final_output#1 [content]",
+        "  failure rate: 0.0%  every 7d x1: no failure to find  every 7d x10: no failure to find",
+    ]
+    assert main(["power", "--failure-rate", "0.5", "--json"]) == 0
+    [line] = capsys.readouterr().out.splitlines()
+    assert json.loads(line)["schedules"][0]["expected_delay_days"] == 45.0
+    assert main(["power", "--failure-rate", "0.5"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["expected time to find a failure", "given", "  failure rate: 50.0%  every 30d x1: 45.0d"]
+
+
+def test_power_needs_a_rate(capsys):
+    assert main(["power"]) == 2
+    assert "give a results file" in capsys.readouterr().err
+    assert main(["power", "--failure-rate", "2"]) == 2
