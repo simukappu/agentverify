@@ -54,6 +54,11 @@ def fallback_call_id(prefix: str = "call") -> str:
     return f"{prefix}_replayed_{_FALLBACK_RUN}_{next(_fallback_call_ids)}"
 
 
+def response_model(value: Any) -> dict[str, Any]:
+    """``raw_metadata`` holding the model version a response names, when it names one."""
+    return {"model": value} if isinstance(value, str) and value else {}
+
+
 def with_call_ids(response: NormalizedResponse, prefix: str | None) -> NormalizedResponse:
     """*response* with an id on every tool call, so the framework and ``ToolCall.call_id`` see the same one. ``None``: the provider has no ids."""
     calls = response.tool_calls

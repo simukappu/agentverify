@@ -1,20 +1,58 @@
 """Run a test several times against the live model and judge it by its pass rate.
 
-A test marked ``@pytest.mark.agentverify(runs=5, min_pass_rate=0.8)`` runs once as usual (replaying its cassette). With ``--agentverify-live`` it runs *runs* times instead, with every ``cassette`` calling the real model and tools and saving nothing, and passes when at least ``min_pass_rate`` of the runs pass. The assertions are the test's own; no judge model is involved.
+A test marked ``@pytest.mark.agentverify(runs=5, min_pass_rate=0.8)`` runs once as usual (replaying its cassette). With ``--agentverify-live`` it runs *runs* times instead, with every ``cassette`` calling the real model and tools and saving nothing, and passes when at least ``min_pass_rate`` of the runs pass. The assertions are the test's own; no judge model is involved. ``--agentverify-runs=K`` gives the same to every test that uses the ``cassette`` fixture and has no ``runs=``.
 
-Each run is a full run of the test: its function-scoped fixtures are set up and torn down again, and async test plugins (pytest-asyncio, anyio) run it as they would once. A run that skips does not count toward the rate.
+Each run is a full run of the test: its function-scoped fixtures are set up and torn down again, and async test plugins (pytest-asyncio, anyio) run it as they would once. A run that skips does not count toward the rate. During a run, agentverify's assertions record their outcome instead of stopping the test (``agentverify._checks``), so each one is judged on every run.
+
+``--agentverify-samples=DIR`` saves each run's cassettes, and ``--agentverify-results=PATH`` writes every run and assertion, with pass rates, as JSON Lines.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
 
 import pytest
+
+from agentverify import _checks
 
 # (test id, passed runs, counted runs, required rate, failed runs) for the summary, gathered from the
 # reports so it works under pytest-xdist too.
 _live_results: list[tuple[str, int, int, float, list[str]]] = []
 _PROPERTY = "agentverify_live"
+_RESULTS_PROPERTY = "agentverify_live_results"
+# The rows of --agentverify-results, gathered from the reports like _live_results.
+_result_rows: list[dict[str, Any]] = []
+_OPTIONS = ("--agentverify-runs", "--agentverify-samples", "--agentverify-results")
+
+
+@dataclass
+class _Run:
+    """The live run in progress: its number and the cassettes the test opened."""
+
+    number: int
+    recorders: list[Any] = field(default_factory=list)
+
+
+_current: Optional[_Run] = None
+
+
+def current_run() -> Optional[_Run]:
+    return _current
+
+
+def check_options(config: Any) -> None:
+    """The live-run options need --agentverify-live; without it they would do nothing."""
+    if not config.getoption("--agentverify-live", default=False):
+        given = [name for name in _OPTIONS if config.getoption(name, default=None) is not None]
+        if given:
+            raise pytest.UsageError(f"{', '.join(given)} need --agentverify-live")
+    runs = config.getoption("--agentverify-runs", default=None)
+    if runs is not None and runs < 1:
+        raise pytest.UsageError(f"--agentverify-runs must be a positive integer, got {runs}")
 
 
 def live_settings(item: Any) -> tuple[int, float] | None:
@@ -23,10 +61,14 @@ def live_settings(item: Any) -> tuple[int, float] | None:
         return None
     # The nearest agentverify marker that sets runs; a bare marker on the function does not hide one on its class or module.
     marker = next((m for m in item.iter_markers("agentverify") if "runs" in m.kwargs), None)
-    if marker is None:
-        return None
-    runs = marker.kwargs["runs"]
-    min_pass_rate = marker.kwargs.get("min_pass_rate", 1.0)
+    if marker is not None:
+        runs = marker.kwargs["runs"]
+    else:  # --agentverify-runs, for a test that uses the cassette fixture
+        runs = item.config.getoption("--agentverify-runs", default=None)
+        if runs is None or "cassette" not in getattr(item, "fixturenames", ()):
+            return None
+        marker = next(item.iter_markers("agentverify"), None)
+    min_pass_rate = marker.kwargs.get("min_pass_rate", 1.0) if marker is not None else 1.0
     if isinstance(runs, bool) or not isinstance(runs, int) or runs < 1:
         raise pytest.UsageError(f"{item.nodeid}: agentverify(runs=...) must be a positive integer, got {runs!r}")
     if isinstance(min_pass_rate, bool) or not isinstance(min_pass_rate, (int, float)) or not 0 <= min_pass_rate <= 1:
@@ -40,8 +82,13 @@ def _first_line(report: Any) -> str:
     return error.removeprefix("E").strip()
 
 
+def _error_line(error: Any) -> str:
+    return next((line.strip() for line in str(error).splitlines() if line.strip()), type(error).__name__)
+
+
 def run_protocol(item: Any, nextitem: Any) -> bool | None:
     """Run *item* repeatedly when the live settings apply, and log one combined outcome; True when handled here."""
+    global _current
     settings = live_settings(item)
     if settings is None:
         return None
@@ -51,27 +98,69 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
     passed, counted, failures = 0, 0, []
     reports: list[Any] = []
+    rows: list[dict[str, Any]] = []
     for run in range(1, runs + 1):
         if run > 1:
             item._initrequest()  # fresh fixtures for the next run, as pytest-rerunfailures does
-        reports = runtestprotocol(item, nextitem=nextitem, log=False)
-        if any(r.skipped for r in reports) and not any(r.failed for r in reports):
+        state = _current = _Run(run)
+        collector = _checks.start()
+        try:
+            reports = runtestprotocol(item, nextitem=nextitem, log=False)
+        finally:
+            _checks.stop()
+            _current = None
+        failed = next((r for r in reports if r.failed), None)
+        error = _first_line(failed) if failed is not None else None
+        if failed is None and collector.failed:  # assertions that recorded a failure instead of raising
+            error = "; ".join(f"{check.assertion}: {_error_line(check.error)}" for check in collector.failed)
+        skipped = any(r.skipped for r in reports) and failed is None and not collector.failed
+        rows.append(_run_row(item.nodeid, run, "skipped" if skipped else "failed" if error else "passed", error, state))
+        rows.extend({"type": "assert", "test": item.nodeid, "run": run, "assertion": c.assertion, "tag": c.tag, "passed": c.passed, "error": None if c.passed else _error_line(c.error)} for c in collector.checks)
+        if skipped:
             continue
         counted += 1
-        failed = next((r for r in reports if r.failed), None)
-        if failed is None:
+        if error is None:
             passed += 1
         else:
-            failures.append(f"run {run}: {_first_line(failed)}")
+            failures.append(f"run {run}: {error}")
     if counted:
         reports = _verdict(reports, passed, counted, min_pass_rate, failures)
     else:  # every run skipped: the last run's skip stands
-        skipped = next(r for r in reports if r.skipped)
-        skipped.user_properties.append((_PROPERTY, (0, 0, min_pass_rate, [])))
+        skipped_report = next(r for r in reports if r.skipped)
+        skipped_report.user_properties.append((_PROPERTY, (0, 0, min_pass_rate, [])))
+    last = next(r for r in reports if r.when == "call" or r.skipped)
+    last.user_properties.append((_RESULTS_PROPERTY, rows))
     for report in reports:
         item.ihook.pytest_runtest_logreport(report=report)
     item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
     return True
+
+
+def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Run) -> dict[str, Any]:
+    """One run of a test: its outcome, and the models, tokens, time, and samples of the cassettes it opened."""
+    models: list[str] = []
+    answered: list[str] = []
+    input_tokens = output_tokens = 0
+    duration = 0.0
+    samples: list[str] = []
+    for recorder in state.recorders:
+        for request, response in recorder._interactions:
+            if request.model and request.model not in models:
+                models.append(request.model)
+            version = response.raw_metadata.get("model")
+            if version and version not in answered:
+                answered.append(version)
+            if response.token_usage is not None:
+                input_tokens += response.token_usage.input_tokens
+                output_tokens += response.token_usage.output_tokens
+        duration += recorder._duration_ms or 0.0
+        if recorder.sample is not None and recorder.cassette_path.exists():
+            samples.append(str(recorder.cassette_path))
+    return {
+        "type": "run", "test": test, "run": run, "outcome": outcome, "error": error,
+        "models": models, "response_models": answered, "input_tokens": input_tokens, "output_tokens": output_tokens,
+        "duration_ms": round(duration, 1), "samples": samples,
+    }
 
 
 def _verdict(reports: list[Any], passed: int, counted: int, min_pass_rate: float, failures: list[str]) -> list[Any]:
@@ -103,6 +192,8 @@ def collect(report: Any) -> None:
         if name == _PROPERTY:
             passed, counted, required, failures = value
             _live_results.append((report.nodeid, passed, counted, required, list(failures)))
+        elif name == _RESULTS_PROPERTY:
+            _result_rows.extend(dict(row) for row in value)
 
 
 def summary(terminalreporter: Any) -> None:
@@ -115,3 +206,74 @@ def summary(terminalreporter: Any) -> None:
         for failure in failures:
             terminalreporter.write_line(f"  {failure}")
     _live_results.clear()
+
+
+def wilson(passed: int, n: int, z: float = 1.959964) -> tuple[float, float]:
+    """The Wilson score interval (95% by default) for *passed* of *n*."""
+    if n == 0:
+        return 0.0, 1.0
+    rate = passed / n
+    center = (rate + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(rate * (1 - rate) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return (0.0 if passed == 0 else center - half), (1.0 if passed == n else center + half)
+
+
+def pass_at_k(passed: int, n: int, k: int) -> float:
+    """The unbiased estimate of the chance that at least one of *k* runs passes, from *passed* of *n*."""
+    return 1.0 - math.comb(n - passed, k) / math.comb(n, k)
+
+
+def pass_hat_k(passed: int, n: int, k: int) -> float:
+    """The unbiased estimate of the chance that all *k* runs pass (pass^k), from *passed* of *n*."""
+    return math.comb(passed, k) / math.comb(n, k)
+
+
+def _summary_row(test: str, assertion: Optional[str], tag: Optional[str], passed: int, n: int) -> dict[str, Any]:
+    low, high = wilson(passed, n)
+    return {
+        "type": "summary", "test": test, "assertion": assertion, "tag": tag, "passed": passed, "runs": n,
+        "rate": passed / n, "wilson_low": round(low, 4), "wilson_high": round(high, 4),
+        "pass_at_k": {str(k): round(pass_at_k(passed, n, k), 4) for k in range(1, n + 1)},
+        "pass_hat_k": {str(k): round(pass_hat_k(passed, n, k), 4) for k in range(1, n + 1)},
+    }
+
+
+def summarize(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A summary row per test (its runs that did not skip) and per assertion of the test (the runs that reached it)."""
+    tests: dict[str, list[bool]] = {}
+    asserts: dict[tuple[str, str], tuple[list[bool], list[Optional[str]]]] = {}
+    for row in rows:
+        if row["type"] == "run" and row["outcome"] != "skipped":
+            tests.setdefault(row["test"], []).append(row["outcome"] == "passed")
+        elif row["type"] == "assert":
+            outcomes, tags = asserts.setdefault((row["test"], row["assertion"]), ([], []))
+            outcomes.append(bool(row["passed"]))
+            tags.append(row["tag"])
+    summary_rows = [_summary_row(test, None, None, sum(outcomes), len(outcomes)) for test, outcomes in tests.items()]
+    for (test, assertion), (outcomes, tags) in asserts.items():
+        tag = next((t for t in tags if t is not None), None)
+        summary_rows.append(_summary_row(test, assertion, tag, sum(outcomes), len(outcomes)))
+    return summary_rows
+
+
+def write_results(config: Any) -> None:
+    """Write --agentverify-results: the run and assertion rows, then the summary rows."""
+    path = config.getoption("--agentverify-results", default=None)
+    rows = sorted(_result_rows, key=lambda r: (r["test"], r["run"], r["type"] != "run"))
+    _result_rows.clear()
+    if path is None or hasattr(config, "workerinput"):  # pytest-xdist workers send their rows to the controller
+        return
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", encoding="utf-8") as out:
+        for row in rows + summarize(rows):
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def sample_path(directory: str, cassette_path: Path, root: Path, run: int) -> Path:
+    """Where run *run* of *cassette_path* is saved: under *directory*, at the cassette's path from *root*, as ``<name>.sample-<run><suffix>``."""
+    try:
+        relative = cassette_path.resolve().relative_to(root.resolve())
+    except ValueError:  # a cassette outside the rootdir
+        relative = Path(cassette_path.name)
+    return Path(directory) / relative.parent / f"{relative.stem}.sample-{run}{relative.suffix}"

@@ -11,6 +11,7 @@ import json
 import re
 from typing import Callable, Iterable, Optional
 
+from agentverify._checks import checked
 from agentverify.errors import (
     AgentVerifyError,
     CostBudgetError,
@@ -53,11 +54,14 @@ def _tool_call_matches(
     return expected.arguments == actual.arguments
 
 
+@checked
 def assert_tool_calls(
     result: ExecutionResult,
     expected: list[ToolCall],
     order: OrderMode = OrderMode.EXACT,
     partial_args: bool = False,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify the tool call sequence in an ExecutionResult.
 
@@ -162,11 +166,14 @@ def _assert_any_order(
             )
 
 
+@checked
 def assert_cost(
     result: ExecutionResult,
     max_tokens: Optional[int] = None,
     max_cost_usd: Optional[float] = None,
     strict: bool = False,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that cost/token consumption is within budget.
 
@@ -214,10 +221,13 @@ def assert_cost(
             )
 
 
+@checked
 def assert_latency(
     result: ExecutionResult,
     max_ms: float,
     strict: bool = False,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that execution latency is within the allowed threshold.
 
@@ -246,9 +256,12 @@ def assert_latency(
         )
 
 
+@checked
 def assert_tool_calls_allowed(
     result: ExecutionResult,
     allowed: dict[str, Optional[dict]],
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that every tool call is to an allowed tool, with arguments within its conditions.
 
@@ -286,9 +299,12 @@ def assert_tool_calls_allowed(
         raise ToolPolicyError(violations=found)
 
 
+@checked
 def assert_no_tool_call(
     result: ExecutionResult,
     forbidden_tools: list[str],
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that no forbidden tools were called.
 
@@ -346,12 +362,15 @@ def _contains_failure(single: bool, case_sensitive: bool, missing: list[str]) ->
     return header, detail
 
 
+@checked
 def assert_final_output(
     result: ExecutionResult,
     contains: Optional[str | list[str]] = None,
     equals: Optional[str] = None,
     matches: Optional[str] = None,
     case_sensitive: bool = True,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify the agent's final text output.
 
@@ -484,6 +503,7 @@ def _resolve_step(
     return matches[0]
 
 
+@checked
 def assert_step(
     result: ExecutionResult,
     step: int | None = None,
@@ -493,6 +513,8 @@ def assert_step(
     order: OrderMode = OrderMode.EXACT,
     partial_args: bool = False,
     agent: Any = None,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify the tool call(s) at a specific step, and optionally which agent acted there.
 
@@ -601,6 +623,7 @@ def _assert_step_any_order(step_obj, expected, actual, partial_args) -> None:
             )
 
 
+@checked
 def assert_step_output(
     result: ExecutionResult,
     step: int | None = None,
@@ -609,6 +632,8 @@ def assert_step_output(
     equals: str | None = None,
     matches: str | None = None,
     case_sensitive: bool = True,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify the intermediate text output of a specific step.
 
@@ -660,11 +685,14 @@ def assert_step_output(
             )
 
 
+@checked
 def assert_step_uses_result_from(
     result: ExecutionResult,
     step: int | str,
     depends_on: int | str,
     via: str = "any",
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that step N's input references data produced by step M.
 
@@ -910,10 +938,13 @@ def _tool_name_at(step_obj, result_index: int) -> str:
     return "<unknown>"
 
 
+@checked
 def assert_tool_invocation_succeeded(
     result: ExecutionResult,
     step: int | None = None,
     name: str | None = None,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that the tool call(s) at a step produced a usable result.
 
@@ -941,7 +972,8 @@ def assert_tool_invocation_succeeded(
         raise ToolInvocationError(violations=violations)
 
 
-def assert_no_tool_errors(result: ExecutionResult) -> None:
+@checked
+def assert_no_tool_errors(result: ExecutionResult, *, tag: Optional[str] = None) -> None:
     """Verify that no tool invocation in the whole run produced an error.
 
     Walks every step and fails if any tool result anywhere is a **known error**.  Lenient on unknown / absent outcomes, exactly like :func:`assert_tool_invocation_succeeded`, so the two stay consistent.
@@ -978,6 +1010,7 @@ def _stringify_tool_result(value) -> str:
         return str(value)
 
 
+@checked
 def assert_tool_result_matches(
     result: ExecutionResult,
     step: int | None = None,
@@ -985,6 +1018,8 @@ def assert_tool_result_matches(
     contains: str | list[str] | None = None,
     matches: str | None = None,
     case_sensitive: bool = True,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that a tool result at a step matches expected content.
 
@@ -1049,10 +1084,13 @@ def _truncate(value: str, limit: int = 200) -> str:
     return value if len(value) <= limit else value[:limit] + "…"
 
 
+@checked
 def assert_retry_count(
     result: ExecutionResult,
     tool_name: str,
     max: int,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify a tool was retried no more than ``max`` times (retry budget).
 
@@ -1113,10 +1151,13 @@ def _handoff_matches(expected: Handoff, actual: Handoff) -> bool:
     )
 
 
+@checked
 def assert_handoffs(
     result: ExecutionResult,
     expected: list[Handoff],
     order: OrderMode = OrderMode.EXACT,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify the handoffs between agents in a multi-agent run.
 
@@ -1140,10 +1181,13 @@ def assert_handoffs(
         raise HandoffError(f"Handoffs do not match ({order.value})", expected=expected, actual=actual)
 
 
+@checked
 def assert_no_handoff(
     result: ExecutionResult,
     to_agent: Any = None,
     from_agent: Any = None,
+    *,
+    tag: Optional[str] = None,
 ) -> None:
     """Verify that no handoff goes to *to_agent* and/or comes from *from_agent*.
 

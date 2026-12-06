@@ -1,0 +1,247 @@
+"""Tests for live-run samples, per-assertion results, and the results file (--agentverify-runs, --agentverify-samples, --agentverify-results)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+# Imported here so pytester's in-process runs, which drop modules first imported during a run, keep them.
+import agentverify._checks  # noqa: F401
+import agentverify.cassette.tool_hooks  # noqa: F401
+import agentverify.live  # noqa: F401
+import agentverify.plugin  # noqa: F401
+from agentverify import ExecutionResult, ToolCall, assert_all, assert_final_output, assert_no_tool_call, assert_tool_calls
+from agentverify import _checks
+from agentverify.cassette.recorder import _resolve_provider
+from agentverify.errors import SafetyRuleViolationError
+from agentverify.live import pass_at_k, pass_hat_k, sample_path, summarize, wilson
+
+_resolve_provider("openai")  # imports every installed provider SDK now, not inside a run
+
+pytest_plugins = ["pytester"]
+
+AGENT = """
+import pytest
+from agentverify import ExecutionResult, ToolCall, assert_final_output, assert_tool_calls
+from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+from agentverify.models import TokenUsage
+
+RUNS = []
+
+def fake_agent(rec):
+    RUNS.append(1)
+    rec.record(
+        NormalizedRequest(messages=[{"role": "user", "content": "weather?"}], model="gpt-test"),
+        NormalizedResponse(content="sunny" if len(RUNS) != 2 else "rainy", token_usage=TokenUsage(3, 4), raw_metadata={"model": "gpt-test-2026-12-01"}),
+    )
+    return ExecutionResult.from_flat_tool_calls([ToolCall("get_weather", {"city": "Tokyo"})], final_output=rec._interactions[-1][1].content)
+
+def test_agent(cassette):
+    with cassette("weather.yaml") as rec:
+        result = fake_agent(rec)
+    assert_tool_calls(result, [ToolCall("get_weather", {"city": "Tokyo"})], tag="outer")
+    assert_final_output(result, contains="sunny", tag="content")
+    assert_final_output(result, contains="y", tag="content")
+
+def test_without_cassette():
+    RUNS.append(0)
+"""
+
+
+def _run(pytester, source, *args):
+    pytester.makepyfile(source)
+    return pytester.runpytest_inprocess("-p", "agentverify", *args)
+
+
+def _rows(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def test_runs_unmarked_cassette_tests_and_saves_samples(pytester):
+    pytester.mkdir("cassettes")
+    original = pytester.path / "cassettes" / "weather.yaml"
+    original.write_text("interactions: []\n")
+    result = _run(pytester, AGENT, "--agentverify-live", "--agentverify-runs=3", "--agentverify-samples=samples")
+    result.assert_outcomes(failed=1, passed=1)
+    result.stdout.fnmatch_lines(["*passed 2 of 3 live runs (67%), below the required 100%*", "*run 2: assert_final_output#1: *"])
+    assert original.read_text() == "interactions: []\n"
+    saved = sorted(p.name for p in (pytester.path / "samples" / "cassettes").iterdir())
+    assert saved == ["weather.sample-1.yaml", "weather.sample-2.yaml", "weather.sample-3.yaml"]
+    document = yaml.safe_load((pytester.path / "samples" / "cassettes" / "weather.sample-2.yaml").read_text())
+    sample = document["metadata"]["sample"]
+    assert sample["run"] == 2 and sample["test"].endswith("::test_agent")
+    assert (sample["input_tokens"], sample["output_tokens"]) == (3, 4) and sample["duration_ms"] >= 0
+    assert document["interactions"][0]["response"]["model"] == "gpt-test-2026-12-01"
+
+
+def test_results_file_has_runs_assertions_and_summaries(pytester):
+    result = _run(pytester, AGENT, "--agentverify-live", "--agentverify-runs=3", "--agentverify-results=out/results.jsonl")
+    result.assert_outcomes(failed=1, passed=1)
+    rows = _rows(pytester.path / "out" / "results.jsonl")
+    runs = [r for r in rows if r["type"] == "run" and r["test"].endswith("::test_agent")]
+    assert [r["outcome"] for r in runs] == ["passed", "failed", "passed"]
+    assert runs[1]["error"].startswith("assert_final_output#1: ")
+    assert runs[0]["models"] == ["gpt-test"] and runs[0]["response_models"] == ["gpt-test-2026-12-01"]
+    assert (runs[0]["input_tokens"], runs[0]["output_tokens"], runs[0]["samples"]) == (3, 4, [])
+    asserts = [r for r in rows if r["type"] == "assert" and r["run"] == 2]
+    assert [(r["assertion"], r["tag"], r["passed"]) for r in asserts] == [
+        ("assert_tool_calls#1", "outer", True),
+        ("assert_final_output#1", "content", False),
+        ("assert_final_output#2", "content", True),
+    ]
+    summaries = {(r["test"].split("::")[-1], r["assertion"]): r for r in rows if r["type"] == "summary"}
+    test = summaries[("test_agent", None)]
+    assert (test["passed"], test["runs"], test["pass_at_k"]["3"], test["pass_hat_k"]["3"]) == (2, 3, 1.0, 0.0)
+    assert summaries[("test_agent", "assert_final_output#1")]["tag"] == "content"
+    assert not any(r["test"].endswith("::test_without_cassette") for r in rows)  # not a live run: it uses no cassette
+
+
+def test_marker_runs_win_and_a_bare_marker_gives_the_rate(pytester):
+    source = """
+import pytest
+
+@pytest.mark.agentverify(runs=2)
+def test_marked(cassette):
+    pass
+
+@pytest.mark.agentverify(min_pass_rate=0.5)
+def test_rate(cassette):
+    assert False
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=4")
+    result.stdout.fnmatch_lines(["*test_marked: 2/2 passed (100%), required 100%", "*test_rate: 0/4 passed (0%), required 50%"])
+
+
+def test_plain_asserts_still_stop_the_run(pytester):
+    source = """
+from agentverify import ExecutionResult, assert_final_output
+
+def test_agent(cassette):
+    result = ExecutionResult(final_output="x")
+    assert False, "stops here"
+    assert_final_output(result, contains="never")
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=1", "--agentverify-results=r.jsonl")
+    result.assert_outcomes(failed=1)
+    rows = _rows(pytester.path / "r.jsonl")
+    assert [r["type"] for r in rows] == ["run", "summary"] and "stops here" in rows[0]["error"]
+
+
+def test_skipped_runs_are_rows_and_are_not_summarized(pytester):
+    source = """
+import pytest
+
+def test_skips(cassette):
+    pytest.skip("no key")
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=2", "--agentverify-results=r.jsonl")
+    result.assert_outcomes(skipped=1)
+    rows = _rows(pytester.path / "r.jsonl")
+    assert [(r["type"], r["outcome"]) for r in rows] == [("run", "skipped"), ("run", "skipped")]
+
+
+@pytest.mark.parametrize("option", ["--agentverify-runs=2", "--agentverify-samples=s", "--agentverify-results=r.jsonl"])
+def test_options_need_live(pytester, option):
+    result = _run(pytester, "def test_x(): pass\n", option)
+    result.stderr.fnmatch_lines([f"*{option.split('=')[0]} need --agentverify-live*"])
+
+
+def test_runs_must_be_positive(pytester):
+    result = _run(pytester, "def test_x(): pass\n", "--agentverify-live", "--agentverify-runs=0")
+    result.stderr.fnmatch_lines(["*--agentverify-runs must be a positive integer, got 0*"])
+
+
+def test_results_are_not_written_by_xdist_workers(tmp_path):
+    class Config:
+        workerinput = {}
+
+        def getoption(self, name, default=None):
+            return str(tmp_path / "r.jsonl")
+
+    agentverify.live.write_results(Config())
+    assert not (tmp_path / "r.jsonl").exists()
+
+
+def test_sample_path_keeps_the_cassette_path_from_the_root(tmp_path):
+    cassette = tmp_path / "tests" / "cassettes" / "a.json"
+    assert sample_path("out", cassette, tmp_path, 4) == Path("out/tests/cassettes/a.sample-4.json")
+    assert sample_path("out", Path("/elsewhere/b.yaml"), tmp_path, 1) == Path("out/b.sample-1.yaml")
+
+
+def test_statistics():
+    assert wilson(0, 0) == (0.0, 1.0)
+    low, high = wilson(8, 10)
+    assert round(low, 3) == 0.490 and round(high, 3) == 0.943
+    assert wilson(10, 10)[1] == 1.0 and wilson(0, 10)[0] == 0.0
+    assert pass_at_k(2, 5, 1) == pytest.approx(0.4) and pass_at_k(2, 5, 4) == 1.0
+    assert pass_hat_k(4, 5, 2) == pytest.approx(0.6) and pass_hat_k(1, 5, 2) == 0.0
+
+
+def test_summarize_takes_the_first_tag():
+    rows = [
+        {"type": "assert", "test": "t", "run": 1, "assertion": "a#1", "tag": None, "passed": True},
+        {"type": "assert", "test": "t", "run": 2, "assertion": "a#1", "tag": "outer", "passed": False},
+    ]
+    [summary] = summarize(rows)
+    assert (summary["tag"], summary["passed"], summary["runs"], summary["rate"]) == ("outer", 1, 2, 0.5)
+
+
+RESULT = ExecutionResult.from_flat_tool_calls([ToolCall("delete_all", {})], final_output="done")
+
+
+def test_outside_a_live_run_assertions_raise():
+    with pytest.raises(SafetyRuleViolationError):
+        assert_no_tool_call(RESULT, ["delete_all"], tag="outer")
+
+
+def test_a_collecting_run_records_the_outermost_assertion_once():
+    collector = _checks.start()
+    try:
+        assert_no_tool_call(RESULT, ["delete_all"], tag="outer")
+        assert_all(RESULT, lambda r: assert_tool_calls(r, [ToolCall("delete_all", {})]), lambda r: assert_final_output(r, equals="no"))
+        with pytest.raises(ValueError):
+            assert_final_output(RESULT)  # a misuse is not an assertion result
+    finally:
+        _checks.stop()
+    assert [(c.assertion, c.tag, c.passed) for c in collector.checks] == [
+        ("assert_no_tool_call#1", "outer", False),
+        ("assert_tool_calls#1", None, True),
+        ("assert_final_output#1", None, False),
+    ]
+    assert [c.assertion for c in collector.failed] == ["assert_no_tool_call#1", "assert_final_output#1"]
+
+
+def test_a_cassette_opened_outside_a_run_is_not_a_sample(pytester):
+    source = """
+import agentverify.live
+
+def test_agent(cassette):
+    agentverify.live._current = None  # as if another plugin ran the test
+    with cassette("weather.yaml") as rec:
+        pass
+    assert rec.sample is None and "agentverify-live" in str(rec.cassette_path)
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=1", "--agentverify-samples=s")
+    result.assert_outcomes(passed=1)
+    assert not (pytester.path / "s").exists()
+
+
+def test_run_row_counts_each_model_once():
+    from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+    from agentverify.live import _Run, _run_row
+    from agentverify.models import TokenUsage
+
+    class Recorder:
+        sample = None
+        _duration_ms = None
+        _interactions = [
+            (NormalizedRequest(messages=[], model="m"), NormalizedResponse(token_usage=TokenUsage(1, 2), raw_metadata={"model": "m-1"})),
+            (NormalizedRequest(messages=[], model="m"), NormalizedResponse(raw_metadata={"model": "m-1"})),
+            (NormalizedRequest(messages=[], model=""), NormalizedResponse()),
+        ]
+
+    row = _run_row("t", 1, "passed", None, _Run(1, [Recorder()]))
+    assert (row["models"], row["response_models"], row["input_tokens"], row["output_tokens"], row["duration_ms"]) == (["m"], ["m-1"], 1, 2, 0.0)

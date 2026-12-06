@@ -108,27 +108,40 @@ def cassette(request):
         if drift is None:
             drift = request.config.getoption("--cassette-drift", default=None) or _ini(request.config, "agentverify_cassette_drift") or "off"
 
-        from agentverify.live import live_settings
-
-        if live_settings(request.node) is not None:
-            # A live run: call the real model and tools, and save nothing (a path that does not exist).
-            return LLMCassetteRecorder(
-                cassette_path=Path(tempfile.gettempdir()) / "agentverify-live" / f"{uuid.uuid4().hex}-{name}",
-                mode=CassetteMode.AUTO,
-                provider=provider,
-                on_missing=on_missing,
-                sanitize=sanitize,
-                replay_tools=replay_tools,
-            )
         if cassette_dir is None:
             # Resolve relative to the test file location
             test_file = Path(str(request.fspath))
             cassette_dir = test_file.parent / "cassettes"
         else:
             cassette_dir = Path(cassette_dir)
-
-        cassette_dir.mkdir(parents=True, exist_ok=True)
         cassette_path = cassette_dir / name
+
+        from agentverify.live import current_run, live_settings, sample_path
+
+        if live_settings(request.node) is not None:
+            # A live run: call the real model and tools. Saved only as a sample (--agentverify-samples), never over the cassette.
+            run = current_run()
+            samples = request.config.getoption("--agentverify-samples", default=None)
+            if samples is not None and run is not None:
+                live_path, live_mode = sample_path(samples, cassette_path, request.config.rootpath, run.number), CassetteMode.RECORD
+                live_path.parent.mkdir(parents=True, exist_ok=True)
+            else:
+                live_path, live_mode = Path(tempfile.gettempdir()) / "agentverify-live" / f"{uuid.uuid4().hex}-{name}", CassetteMode.AUTO
+            live = LLMCassetteRecorder(
+                cassette_path=live_path,
+                mode=live_mode,
+                provider=provider,
+                on_missing=on_missing,
+                sanitize=sanitize,
+                replay_tools=replay_tools,
+            )
+            live.test_id = request.node.nodeid
+            if run is not None:
+                if live_mode == CassetteMode.RECORD:
+                    live.sample = {"run": run.number, "test": request.node.nodeid}
+                run.recorders.append(live)
+            return live
+        cassette_dir.mkdir(parents=True, exist_ok=True)
 
         recorder = LLMCassetteRecorder(
             cassette_path=cassette_path,

@@ -7,6 +7,7 @@ from agentverify.plugin import cassette, pytest_addoption, pytest_configure
 
 def test_pytest_configure_registers_marker():
     config = MagicMock()
+    config.getoption.return_value = None
     pytest_configure(config)
     [(kind, line)] = [c[0] for c in config.addinivalue_line.call_args_list]
     assert kind == "markers" and line.startswith("agentverify(runs=None, min_pass_rate=1.0):")
@@ -30,6 +31,9 @@ def test_pytest_addoption_registers_cassette_mode():
         "--cassette-report",
         "--cassette-drift",
         "--agentverify-live",
+        "--agentverify-runs",
+        "--agentverify-samples",
+        "--agentverify-results",
     }
     assert {c.args[0] for c in parser.addini.call_args_list} == {"agentverify_cassette_max_age", "agentverify_cassette_drift"}
 

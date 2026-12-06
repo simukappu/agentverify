@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from agentverify.cassette.adapters.base import (
     block_transport_in_replay,
+    response_model,
     call_async,
     call_sync,
     patch_scope,
@@ -137,9 +138,11 @@ class GeminiChunkAccumulator(StreamAccumulator):
         self._text: list[str] = []
         self._calls: list[dict[str, Any]] = []
         self._usage: TokenUsage | None = None
+        self._model: dict[str, Any] = {}
 
     def add(self, chunk: Any) -> None:
         part = GeminiAdapter().normalize_response(chunk)
+        self._model = part.raw_metadata or self._model
         if part.content is not None:
             self._text.append(part.content)
         self._calls.extend(part.tool_calls or [])
@@ -150,6 +153,7 @@ class GeminiChunkAccumulator(StreamAccumulator):
             content="".join(self._text) if self._text else None,
             tool_calls=self._calls or None,
             token_usage=self._usage,
+            raw_metadata=self._model,
         )
 
 
@@ -305,6 +309,7 @@ class GeminiAdapter(LLMProviderAdapter, StreamingWire):
             content=content,
             tool_calls=tool_calls,
             token_usage=token_usage,
+            raw_metadata=response_model(getattr(raw_response, "model_version", None)),
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> Any:

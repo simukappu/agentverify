@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Live-run samples**: `--agentverify-runs=K` runs every test that uses `cassette` K times under `--agentverify-live`, and `--agentverify-samples=DIR` saves each run's cassettes there. See [docs/live-runs.md](docs/live-runs.md).
+- **Every assertion on every live run**: during a live run, agentverify's assertions record their outcome and the test goes on. `tag=` labels them.
+- **`--agentverify-results=PATH`**: each run and assertion as JSON Lines, with pass rates, Wilson intervals, pass@k, and pass^k.
+- **Cassettes keep the model version each response named.**
+
 ## 0.9.0 (2026-11-06)
 
 ### Features

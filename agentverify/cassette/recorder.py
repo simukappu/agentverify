@@ -160,6 +160,8 @@ class LLMCassetteRecorder:
         self._match_ignore = [re.compile(p) for p in match_ignore or []]
         # Set by the cassette fixture, for the stale-cassette summary at the end of the run.
         self.test_id: str | None = None
+        # Set by the cassette fixture for a live run saved as a sample: its run and test, kept in the cassette's metadata.
+        self.sample: dict[str, Any] | None = None
         self._request_errors: list[CassetteRequestMismatchError] = []
         self._requested_mode = mode
         self.on_missing = on_missing
@@ -314,6 +316,7 @@ class LLMCassetteRecorder:
                 interactions,
                 provider=self._adapter.name,
                 tool_executions=tools,
+                metadata=None if self.sample is None else {"sample": self._sample_metadata()},
             )
             if self._requested_mode == CassetteMode.RECORD_MISSING:
                 _new_cassettes.append((str(self.cassette_path), self.test_id))
@@ -325,6 +328,15 @@ class LLMCassetteRecorder:
             raise self._tool_session.errors[0]
         # AUTO with no cassette file (passthrough): interactions are
         # collected in memory but never persisted to disk.
+
+    def _sample_metadata(self) -> dict[str, Any]:
+        usages = [response.token_usage for _, response in self._interactions if response.token_usage is not None]
+        return {
+            **(self.sample or {}),
+            "input_tokens": sum(u.input_tokens for u in usages),
+            "output_tokens": sum(u.output_tokens for u in usages),
+            "duration_ms": round(self._duration_ms or 0.0, 1),
+        }
 
     # -- ProbeSession protocol ----------------------------------------------
 

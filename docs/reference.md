@@ -8,6 +8,7 @@ Every public name, what it is for, and where it is described. Names are imported
 |---|---|---|
 | Results | `ExecutionResult`, `Step`, `ToolCall`, `TokenUsage`, `Handoff` | [Build an ExecutionResult](../README.md#build-an-executionresult), [Result Objects](#result-objects) |
 | Matchers | `ANY`, `MATCHES`, `OrderMode` | [Assertion Modes](../README.md#assertion-modes) |
+| Assertion labels | `tag=` on every `assert_*` (live runs) | [live-runs.md](live-runs.md#every-assertion-on-every-run) |
 | Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](../README.md#assertion-modes), [Allowed Tools](../README.md#allowed-tools) |
 | Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](../README.md#budgets-and-final-output) |
 | Step assertions | `assert_step`, `assert_step_output`, `assert_step_uses_result_from`, `step_probe`, `ProbeHandle` | [Step-Level Assertions](../README.md#step-level-assertions), [`step_probe`](#step_probe) |
@@ -18,7 +19,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |
-| pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`), `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-pass-rates), [cassettes.md](cassettes.md) |
+| pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`), `--agentverify-runs`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-pass-rates), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
 The sections below cover what the README only mentions.

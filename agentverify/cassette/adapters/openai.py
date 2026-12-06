@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from agentverify.cassette.adapters.base import (
     block_transport_in_replay,
+    response_model,
     call_async,
     call_sync,
     fallback_call_id,
@@ -263,6 +264,7 @@ class OpenAIAdapter(LLMProviderAdapter, StreamingWire):
             content=content,
             tool_calls=tool_calls,
             token_usage=token_usage,
+            raw_metadata=response_model(getattr(raw_response, "model", None)),
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> Any:

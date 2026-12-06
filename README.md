@@ -681,7 +681,15 @@ pytest                      # replays the cassette once, as usual
 pytest --agentverify-live   # runs it 10 times against the live model; fails below 90%
 ```
 
-Under `--agentverify-live`, every `cassette` in a test marked with `runs=` calls the real model and tools and saves nothing, whatever `mode` or `cassette_dir` it was given. Each run is a full run of the test, with its function-scoped fixtures set up again, so async tests (pytest-asyncio, anyio) and parametrized tests work as usual. A run that skips is not counted. The end of the session lists each test's pass rate and failed runs (under pytest-xdist too). It costs one agent run per `runs`, so it fits a nightly job or a check before release, not every PR. `min_pass_rate` defaults to 1.0.
+Under `--agentverify-live`, every `cassette` in a test marked with `runs=` calls the real model and tools and never writes over the cassette, whatever `mode` or `cassette_dir` it was given. Each run is a full run of the test, with its function-scoped fixtures set up again, so async tests (pytest-asyncio, anyio) and parametrized tests work as usual. A run that skips is not counted. The end of the session lists each test's pass rate and failed runs (under pytest-xdist too). It costs one agent run per `runs`, so it fits a nightly job or a check before release, not every PR. `min_pass_rate` defaults to 1.0.
+
+To measure what a green replay was hiding, run the suite as it is, sample by sample:
+
+```bash
+pytest --agentverify-live --agentverify-runs=10 --agentverify-samples=samples/2026-12-07 --agentverify-results=samples/2026-12-07.jsonl
+```
+
+`--agentverify-runs` gives every test that uses `cassette` (and has no `runs=`) that many runs. During a live run, each agentverify assertion records its outcome and the test goes on, so every assertion is judged on every run; label them with `tag=` (`assert_no_tool_call(result, ["delete_all"], tag="outer")`). `--agentverify-samples` saves each run's cassettes, and `--agentverify-results` writes every run and assertion, with pass rates, Wilson intervals, and pass@k, as JSON Lines. See [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md).
 
 ## CI Integration
 

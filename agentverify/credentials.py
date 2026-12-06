@@ -8,6 +8,7 @@ from typing import Iterable, Optional
 from urllib.parse import parse_qsl, urlsplit
 
 from agentverify.cassette.texts import Source, iter_request_texts
+from agentverify._checks import checked
 from agentverify.errors import CredentialURLError
 
 #: Query names that make a URL a credential (compared case-insensitively). ``key`` gives false alarms on APIs that use it for an ordinary value: pass ``ignore=["key"]``.
@@ -44,7 +45,8 @@ def _reasons(url: str, names: frozenset[str], extra: list[re.Pattern[str]]) -> l
     return reasons
 
 
-def assert_no_credential_urls(source: Source, extra_patterns: Optional[Iterable[str]] = None, ignore: Optional[Iterable[str]] = None) -> None:
+@checked
+def assert_no_credential_urls(source: Source, extra_patterns: Optional[Iterable[str]] = None, ignore: Optional[Iterable[str]] = None, *, tag: Optional[str] = None) -> None:
     """Verify that no URL in the requests the model was sent carries a credential.
 
     A URL carries one when a query name is in :data:`CREDENTIAL_QUERY_NAMES` (presigned download links, ``?access_token=``, ``X-Amz-Signature``, Azure SAS ``sig``), or a JWT sits in its path or query. Every text of the requests is searched, as :func:`iter_request_texts` walks them: tool results, tool definitions, and the system prompt included.

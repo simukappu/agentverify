@@ -57,6 +57,8 @@ def _serialize_response(response: NormalizedResponse) -> dict[str, Any]:
         }
     else:
         data["token_usage"] = None
+    if response.raw_metadata.get("model"):  # the model version the provider answered with
+        data["model"] = response.raw_metadata["model"]
     return data
 
 
@@ -83,6 +85,7 @@ def _deserialize_response(data: dict[str, Any]) -> NormalizedResponse:
         content=data.get("content"),
         tool_calls=data.get("tool_calls"),
         token_usage=token_usage,
+        raw_metadata={"model": data["model"]} if isinstance(data.get("model"), str) and data["model"] else {},
     )
 
 
@@ -104,6 +107,7 @@ def _build_document(
     provider: str,
     model: str,
     tool_executions: list[dict[str, Any]] | None = None,
+    extra_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the cassette document dict ready for serialization."""
     if not model and interactions:
@@ -114,6 +118,7 @@ def _build_document(
         "recorded_at": datetime.now(timezone.utc).isoformat(),
         "provider": provider,
         "model": model,
+        **(extra_metadata or {}),
     }
     serialized: list[dict[str, Any]] = [
         {
@@ -178,6 +183,7 @@ def save_cassette(
     provider: str = "",
     model: str = "",
     tool_executions: list[dict[str, Any]] | None = None,
+    metadata: dict[str, Any] | None = None,
 ) -> None:
     """Save interactions to a cassette file (YAML or JSON, auto-detected by extension).
 
@@ -187,6 +193,7 @@ def save_cassette(
         provider: Provider name for metadata (e.g. ``"openai"``).
         model: Model name for metadata (e.g. ``"gpt-4.1"``).
         tool_executions: Recorded tool calls, saved under ``tool_executions``. ``None`` leaves the key out (tools were not recorded).
+        metadata: More keys for the ``metadata`` section (a live-run sample's run, test, tokens, and time).
 
     Raises:
         ValueError: If the file extension is not supported.
@@ -195,7 +202,7 @@ def save_cassette(
     path.parent.mkdir(parents=True, exist_ok=True)
     suffix = path.suffix.lower()
 
-    document = _build_document(interactions, provider, model, tool_executions)
+    document = _build_document(interactions, provider, model, tool_executions, metadata)
 
     with path.open("w", encoding="utf-8") as fh:
         if suffix in _YAML_EXTENSIONS:

@@ -63,10 +63,31 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
         default=False,
         help="Run tests marked agentverify(runs=N, min_pass_rate=R) N times against the live model, saving no cassettes.",
     )
+    parser.addoption(
+        "--agentverify-runs",
+        type=int,
+        default=None,
+        help="With --agentverify-live, also run every test that uses the cassette fixture this many times (a runs= marker takes precedence).",
+    )
+    parser.addoption(
+        "--agentverify-samples",
+        default=None,
+        metavar="DIR",
+        help="With --agentverify-live, save each live run's cassettes under DIR as <cassette>.sample-<run>.yaml.",
+    )
+    parser.addoption(
+        "--agentverify-results",
+        default=None,
+        metavar="PATH",
+        help="With --agentverify-live, write each run's and each assertion's outcome, and the pass rates, to PATH as JSON Lines.",
+    )
 
 
 def pytest_configure(config):  # type: ignore[no-untyped-def]
-    """Register the agentverify marker."""
+    """Register the agentverify marker and check the live-run options."""
+    from agentverify.live import check_options
+
+    check_options(config)
     config.addinivalue_line(
         "markers",
         "agentverify(runs=None, min_pass_rate=1.0): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate",
@@ -90,6 +111,13 @@ def pytest_runtestloop(session):  # type: ignore[no-untyped-def]
 
     report(session)
     return True
+
+
+def pytest_sessionfinish(session):  # type: ignore[no-untyped-def]
+    """Write the live-run results file (--agentverify-results), once, in the process that gathers every report."""
+    from agentverify.live import write_results
+
+    write_results(session.config)
 
 
 @pytest.hookimpl(tryfirst=True)
