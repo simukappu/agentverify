@@ -22,10 +22,11 @@ During a live run, agentverify's `assert_*` functions do not stop the test at th
 - `tag=` labels it for the results (any text, such as `"outer"` for tool calls, arguments, and policies, or `"content"` for the wording of the answer). Every `assert_*` takes it; it does nothing outside a live run.
 - `assert_all` is not counted itself; each assertion inside it is.
 - Plain `assert` statements and other exceptions still stop the run there.
+- Code that expects an assertion to raise (`with pytest.raises(ToolPolicyError): assert_tool_calls_allowed(...)`, or a `try` around one) sees no error during a live run. Mark such a test `@pytest.mark.agentverify(collect=False)` to keep its assertions raising.
 
 ## Samples
 
-`--agentverify-samples=DIR` saves each run's cassettes as `DIR/<cassette path from the rootdir>.sample-<run>.yaml` (`.json` for a JSON cassette). The cassettes in `cassettes/` are never written. Samples go through the same sanitization as a recording, and failed runs are saved too. Use a new `DIR` for each session to keep them apart.
+`--agentverify-samples=DIR` saves each run's cassettes as `DIR/<test file from the rootdir>/<test name>/<cassette name>.sample-<run>.yaml` (`.json` for a JSON cassette), so tests that share a cassette keep their own samples: `samples/2026-12-07/tests/test_door/test_reports_unlocked_door/door.sample-3.yaml`. The cassettes in `cassettes/` are never written. Samples go through the same sanitization as a recording, and failed runs are saved too. Use a new `DIR` for each session to keep them apart.
 
 A sample's `metadata.sample` holds the run, the test, and the run's input and output tokens and time. Every cassette, sample or not, keeps the model version each response named (`response.model`). OpenAI, Anthropic, Gemini, and LiteLLM name it in the response; for Bedrock Converse it is the `modelId` of the call, which names a version unless it is an alias or an inference profile.
 

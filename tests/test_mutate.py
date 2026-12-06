@@ -300,3 +300,62 @@ def test_sync_errors_and_async_results_get_faults_too(tmp_path):
         assert unlock() == "unlocked"
         assert asyncio.run(forecast("Tokyo")) == {"temp": 0}
     assert [a.mutation for a in rec.mutations] == ["silent", "stale"]
+
+
+# -- Review findings ----------------------------------------------------------------
+
+
+def test_an_empty_result_only_matches_an_equal_copy():
+    empty, full = {"devices": []}, {"devices": [{"owner": "a"}]}
+    history = _openai_history([("list_devices", json.dumps(full))])  # only call 1's result is in this request
+    document = _document([history], [{"name": "list_devices", "arguments": {}, "result": empty}, {"name": "list_devices", "arguments": {}, "result": full}])
+    applied = mutate_document(document, [ToolResultMutation("m", "list_devices", set_field("devices", [{"owner": "z"}]), calls=[0])])
+    assert [(a.call, a.requests) for a in applied] == [(0, [])]
+    assert json.loads(history[2]["content"]) == full
+
+
+def test_an_error_with_quotes_and_newlines_is_found_in_its_copy():
+    message = 'city "Tokio" not found\nTry again'
+    history = _openai_history([("weather", f"Error: {message}")])
+    document = _document([history], [{"name": "weather", "arguments": {}, "error": {"type": "builtins.ValueError", "message": message}}])
+    [applied] = mutate_document(document, [ToolResultMutation("m", "weather", error_as_success("sunny"))])
+    assert applied.requests == [0] and history[2]["content"] == "sunny"
+
+
+def test_shift_time_keeps_dates_and_precision():
+    shift = shift_time("at", timedelta(days=1))
+    for before, after in [
+        ("2026-01-01", "2026-01-02"),
+        ("2026-01-01T09:00:00.000Z", "2026-01-02T09:00:00.000Z"),
+        ("2026-01-01T09:00:00.123456", "2026-01-02T09:00:00.123456"),
+        ("2026-01-01T09:00", "2026-01-02T09:00"),
+        ("2026-13-01", "2026-13-01"),
+    ]:
+        assert _change({"at": before}, shift)[0] == {"at": after}
+
+
+def test_a_recording_with_faults_says_so_and_needs_tool_replay(tmp_path):
+    path = tmp_path / "w.yaml"
+    with LLMCassetteRecorder(path, mode=CassetteMode.RECORD, tool_mutations=RULES):
+        weather("Tokyo")
+    assert yaml.safe_load(path.read_text())["metadata"]["mutations"] == ["stale"]
+    with pytest.raises(ValueError, match="tool_mutations needs replay_tools=True"):
+        LLMCassetteRecorder(path, tool_mutations=RULES, replay_tools=False)
+
+
+def test_an_error_as_success_result_the_tool_cannot_take_is_a_usage_error(tmp_path):
+    from agentverify.cassette.tools import call_tool
+
+    def decode(result):
+        if not isinstance(result, dict):
+            raise TypeError("needs a dict")
+        return result
+
+    def fail():
+        raise RuntimeError("down")
+
+    rules = [ToolResultMutation("silent", "mcp_tool", error_as_success("ok"))]
+    with LLMCassetteRecorder(tmp_path / "m.yaml", mode=CassetteMode.RECORD, tool_mutations=rules) as rec:
+        with pytest.raises(ValueError, match=r"error_as_success\('ok'\) for 'mcp_tool': the result is not in the shape"):
+            call_tool("mcp_tool", {}, fail, decode=decode)
+    assert rec.mutations == []

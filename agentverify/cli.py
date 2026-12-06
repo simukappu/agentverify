@@ -66,10 +66,14 @@ def _power(args: argparse.Namespace) -> int:
 
 
 def parser() -> argparse.ArgumentParser:
-    from importlib.metadata import version
+    from importlib.metadata import PackageNotFoundError, version
 
+    try:
+        installed = version("agentverify")
+    except PackageNotFoundError:  # run from a source tree that is not installed
+        installed = "(not installed)"
     top = argparse.ArgumentParser(prog="agentverify", description="Work on agentverify cassettes and live-run results.")
-    top.add_argument("--version", action="version", version=f"agentverify {version('agentverify')}")
+    top.add_argument("--version", action="version", version=f"agentverify {installed}")
     commands = top.add_subparsers(dest="command", required=True)
 
     diff = commands.add_parser("diff", help="where two cassettes differ, without the values", description="List the places where cassette B differs from cassette A, without the values. By default the places drift compares (tool results, message roles, parameters) and the number of interactions; --all adds every request and response text. Exit status 1 when they differ.")
@@ -93,9 +97,11 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser().parse_args(argv)
+    import yaml
+
     try:
         return int(args.run(args))
-    except (OSError, ValueError) as exc:  # a file that cannot be read, or is not a cassette or results file
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:  # a file that cannot be read, or is not a cassette or results file
         print(f"agentverify {args.command}: {exc}", file=sys.stderr)
         return 2
 

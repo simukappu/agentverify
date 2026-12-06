@@ -11,7 +11,7 @@ import copy
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional, Sequence, Union
 
@@ -220,7 +220,7 @@ def swap_fields(a: str, b: str) -> Change:
 
 
 def shift_time(path: str, delta: timedelta) -> Change:
-    """Move a time by *delta*: an ISO 8601 text keeps its format, a number is read as epoch seconds (milliseconds above 10^12)."""
+    """Move a time by *delta*: an ISO 8601 text keeps its format (a date only stays a date), a number is read as epoch seconds (milliseconds above 10^12)."""
 
     def shift(value: Any) -> Any:
         if isinstance(value, bool):
@@ -230,16 +230,29 @@ def shift_time(path: str, delta: timedelta) -> Change:
             moved = value + delta.total_seconds() * scale
             return int(moved) if isinstance(value, int) else moved
         if isinstance(value, str):
-            text = value[:-1] + "+00:00" if value.endswith("Z") else value
-            try:
-                moved_at = datetime.fromisoformat(text) + delta
-            except ValueError:
-                return value
-            shown = moved_at.isoformat(sep="T" if "T" in value else " ")
-            return shown[:-6] + "Z" if value.endswith("Z") else shown
+            return _shift_text(value, delta)
         return value
 
     return _Replace(path, shift)
+
+
+_TIME_PART = re.compile(r"[T ](\d{2}):(\d{2})(:(\d{2})(\.(\d+))?)?")
+
+
+def _shift_text(value: str, delta: timedelta) -> str:
+    """An ISO 8601 date or time moved by *delta*, written as it was (date only, the same precision, ``Z``)."""
+    zulu = value.endswith("Z")
+    try:
+        if len(value) == 10:  # a date only
+            return (date.fromisoformat(value) + timedelta(days=delta.days)).isoformat()
+        moved = datetime.fromisoformat(value[:-1] + "+00:00" if zulu else value) + delta
+    except ValueError:
+        return value
+    part = _TIME_PART.search(value)
+    digits = len(part.group(6) or "") if part else 0
+    timespec = "minutes" if part and not part.group(3) else "seconds" if digits == 0 else "milliseconds" if digits <= 3 else "microseconds"
+    shown = moved.isoformat(sep="T" if "T" in value else " ", timespec=timespec)
+    return shown[:-6] + "Z" if zulu else shown
 
 
 def duplicate_item(path: str, index: int = -1) -> Change:
@@ -248,7 +261,7 @@ def duplicate_item(path: str, index: int = -1) -> Change:
 
 
 def error_as_success(result: Any = "ok") -> Change:
-    """Show a tool error as a success returning *result*. In a live run, *result* is returned in the shape the tool returns."""
+    """Show a tool error as a success returning *result*, given in the shape the tool's recorded results have (for an MCP tool, a ``CallToolResult`` as a dict: ``{"content": [{"type": "text", "text": "ok"}], "isError": False}``)."""
     return _ErrorAsSuccess(result)
 
 
@@ -355,9 +368,12 @@ def _leaf_texts(value: Any) -> set[str]:
 def _belongs(copy_value: Any, execution: dict[str, Any]) -> bool:
     """Whether a request's copy holds *execution*'s result: one's texts contain the other's (a provider wraps the result, or a framework wraps it more)."""
     if execution.get("error") is not None:
-        return str(execution["error"].get("message", "")) in json.dumps(copy_value, ensure_ascii=False)
+        message = str(execution["error"].get("message", ""))
+        return any(message in text for text in _leaf_texts(copy_value))
     ours, theirs = _leaf_texts(execution.get("result")), _leaf_texts(copy_value)
-    return bool(ours or theirs) and (ours <= theirs or theirs <= ours)
+    if not ours or not theirs:  # an empty result is a subset of anything: only an equal one is its copy
+        return _encode(_decode(execution.get("result"))) == _encode(_decode(copy_value))
+    return ours <= theirs or theirs <= ours
 
 
 def _rewrite_copy(found: _Copy, rules: Sequence[ToolResultMutation], tool: str, call: int, execution: dict[str, Any], success: Any) -> bool:

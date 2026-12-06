@@ -124,7 +124,7 @@ def cassette(request):
             run = current_run()
             samples = request.config.getoption("--agentverify-samples", default=None)
             if samples is not None and run is not None:
-                live_path, live_mode = sample_path(samples, cassette_path, request.config.rootpath, run.number), CassetteMode.RECORD
+                live_path, live_mode = sample_path(samples, cassette_path, Path(str(request.fspath)), request.node.name, request.config.rootpath, run.number), CassetteMode.RECORD
                 live_path.parent.mkdir(parents=True, exist_ok=True)
             else:
                 live_path, live_mode = Path(tempfile.gettempdir()) / "agentverify-live" / f"{uuid.uuid4().hex}-{name}", CassetteMode.AUTO

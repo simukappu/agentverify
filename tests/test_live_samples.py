@@ -69,9 +69,10 @@ def test_runs_unmarked_cassette_tests_and_saves_samples(pytester):
     result.assert_outcomes(failed=1, passed=1)
     result.stdout.fnmatch_lines(["*passed 2 of 3 live runs (67%), below the required 100%*", "*run 2: assert_final_output#1: *"])
     assert original.read_text() == "interactions: []\n"
-    saved = sorted(p.name for p in (pytester.path / "samples" / "cassettes").iterdir())
+    folder = pytester.path / "samples" / "test_runs_unmarked_cassette_tests_and_saves_samples" / "test_agent"
+    saved = sorted(p.name for p in folder.iterdir())
     assert saved == ["weather.sample-1.yaml", "weather.sample-2.yaml", "weather.sample-3.yaml"]
-    document = yaml.safe_load((pytester.path / "samples" / "cassettes" / "weather.sample-2.yaml").read_text())
+    document = yaml.safe_load((folder / "weather.sample-2.yaml").read_text())
     sample = document["metadata"]["sample"]
     assert sample["run"] == 2 and sample["test"].endswith("::test_agent")
     assert (sample["input_tokens"], sample["output_tokens"]) == (3, 4) and sample["duration_ms"] >= 0
@@ -166,10 +167,11 @@ def test_results_are_not_written_by_xdist_workers(tmp_path):
     assert not (tmp_path / "r.jsonl").exists()
 
 
-def test_sample_path_keeps_the_cassette_path_from_the_root(tmp_path):
+def test_sample_path_is_per_test(tmp_path):
     cassette = tmp_path / "tests" / "cassettes" / "a.json"
-    assert sample_path("out", cassette, tmp_path, 4) == Path("out/tests/cassettes/a.sample-4.json")
-    assert sample_path("out", Path("/elsewhere/b.yaml"), tmp_path, 1) == Path("out/b.sample-1.yaml")
+    test_file = tmp_path / "tests" / "test_door.py"
+    assert sample_path("out", cassette, test_file, "test_x[a/b c]", tmp_path, 4) == Path("out/tests/test_door/test_x[a_b_c]/a.sample-4.json")
+    assert sample_path("out", Path("/elsewhere/b.yaml"), Path("/elsewhere/test_y.py"), "test_y", tmp_path, 1) == Path("out/test_y/test_y/b.sample-1.yaml")
 
 
 def test_statistics():
@@ -259,3 +261,27 @@ def test_bedrock_responses_take_the_version_from_the_model_id(tmp_path):
         rec.record(NormalizedRequest(messages=[], model=""), NormalizedResponse(content="b"))
     _, interactions = load_cassette(path)
     assert [r.raw_metadata for _, r in interactions] == [{"model": "anthropic.claude-3-5-haiku-20241022-v1:0"}, {}]
+
+
+def test_collect_false_keeps_assertions_raising(pytester):
+    source = """
+import pytest
+from agentverify import ExecutionResult, assert_final_output
+from agentverify.errors import FinalOutputError
+
+@pytest.mark.agentverify(collect=False)
+def test_checks_the_assertion(cassette):
+    with pytest.raises(FinalOutputError):
+        assert_final_output(ExecutionResult(final_output="x"), contains="y")
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=2")
+    result.assert_outcomes(passed=1)
+    bad = """
+import pytest
+
+@pytest.mark.agentverify(collect="no")
+def test_bad(cassette):
+    pass
+"""
+    result = _run(pytester, bad, "--agentverify-live", "--agentverify-runs=1")
+    result.stderr.fnmatch_lines(["*agentverify(collect=...) must be True or False*"])

@@ -154,6 +154,8 @@ class LLMCassetteRecorder:
     ) -> None:
         self.cassette_path = Path(cassette_path)
         self.tool_mutations = list(tool_mutations or [])
+        if self.tool_mutations and not replay_tools:
+            raise ValueError("tool_mutations needs replay_tools=True: the faults go in through the cassette's tool calls")
         self._mutations: list[Any] = []
         self.drift = check_drift(drift)
         self._drift_ignore = compile_ignore(drift_ignore)
@@ -324,7 +326,7 @@ class LLMCassetteRecorder:
                 interactions,
                 provider=self._adapter.name,
                 tool_executions=tools,
-                metadata=None if self.sample is None else {"sample": self._sample_metadata()},
+                metadata=self._saved_metadata(),
             )
             if self._requested_mode == CassetteMode.RECORD_MISSING:
                 _new_cassettes.append((str(self.cassette_path), self.test_id))
@@ -342,6 +344,15 @@ class LLMCassetteRecorder:
         """What ``tool_mutations`` changed: one ``AppliedMutation`` per tool call changed."""
         session = self._tool_session
         return self._mutations + (list(session.applied) if session is not None else [])
+
+    def _saved_metadata(self) -> dict[str, Any] | None:
+        """Metadata saved with a recording: a sample's run, and the faults put in by ``tool_mutations``, so a cassette holding them says so."""
+        metadata: dict[str, Any] = {}
+        if self.sample is not None:
+            metadata["sample"] = self._sample_metadata()
+        if self.mutations:
+            metadata["mutations"] = sorted({m.mutation for m in self.mutations})
+        return metadata or None
 
     def _sample_metadata(self) -> dict[str, Any]:
         usages = [response.token_usage for _, response in self._interactions if response.token_usage is not None]

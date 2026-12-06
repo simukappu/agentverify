@@ -10,6 +10,7 @@ Each run is a full run of the test: its function-scoped fixtures are set up and 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -82,6 +83,16 @@ def _first_line(report: Any) -> str:
     return error.removeprefix("E").strip()
 
 
+def _collects(item: Any) -> bool:
+    """Whether the assertions of *item* record their outcome on live runs; ``agentverify(collect=False)`` keeps them raising (a test that checks an assertion fails)."""
+    marker = next((m for m in item.iter_markers("agentverify") if "collect" in m.kwargs), None)
+    if marker is None:
+        return True
+    if not isinstance(marker.kwargs["collect"], bool):
+        raise pytest.UsageError(f"{item.nodeid}: agentverify(collect=...) must be True or False, got {marker.kwargs['collect']!r}")
+    return marker.kwargs["collect"]
+
+
 def _error_line(error: Any) -> str:
     return next((line.strip() for line in str(error).splitlines() if line.strip()), type(error).__name__)
 
@@ -103,7 +114,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
         if run > 1:
             item._initrequest()  # fresh fixtures for the next run, as pytest-rerunfailures does
         state = _current = _Run(run)
-        collector = _checks.start()
+        collector = _checks.start() if _collects(item) else _checks.Collector()
         try:
             reports = runtestprotocol(item, nextitem=nextitem, log=False)
         finally:
@@ -250,10 +261,11 @@ def write_results(config: Any) -> None:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def sample_path(directory: str, cassette_path: Path, root: Path, run: int) -> Path:
-    """Where run *run* of *cassette_path* is saved: under *directory*, at the cassette's path from *root*, as ``<name>.sample-<run><suffix>``."""
+def sample_path(directory: str, cassette_path: Path, test_file: Path, test_name: str, root: Path, run: int) -> Path:
+    """Where run *run* of a test's cassette is saved: ``DIR/<test file from root, no suffix>/<test name>/<cassette name>.sample-<run><suffix>``, so tests that share a cassette keep their own samples."""
     try:
-        relative = cassette_path.resolve().relative_to(root.resolve())
-    except ValueError:  # a cassette outside the rootdir
-        relative = Path(cassette_path.name)
-    return Path(directory) / relative.parent / f"{relative.stem}.sample-{run}{relative.suffix}"
+        where = test_file.resolve().relative_to(root.resolve()).with_suffix("")
+    except ValueError:  # a test file outside the rootdir
+        where = Path(test_file.stem)
+    name = re.sub(r"[^\w.\-\[\]=,]", "_", test_name)
+    return Path(directory) / where / name / f"{cassette_path.stem}.sample-{run}{cassette_path.suffix}"

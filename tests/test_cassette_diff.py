@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from unittest.mock import patch
 
 from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
 from agentverify.cassette.diff import cassette_diff
@@ -114,3 +115,22 @@ def test_power_needs_a_rate(capsys):
     assert main(["power"]) == 2
     assert "give a results file" in capsys.readouterr().err
     assert main(["power", "--failure-rate", "2"]) == 2
+
+
+def test_the_command_reports_bad_files(tmp_path, capsys):
+    broken = tmp_path / "broken.yaml"
+    broken.write_text("interactions: [\n")
+    a = _cassette(tmp_path / "a.yaml")
+    assert main(["diff", str(a), str(broken)]) == 2
+    results = tmp_path / "r.jsonl"
+    results.write_text('{"type": "summary"}\n')
+    assert main(["power", str(results)]) == 2
+
+
+def test_version_from_a_source_tree(capsys):
+    from importlib.metadata import PackageNotFoundError
+
+    with patch("importlib.metadata.version", side_effect=PackageNotFoundError):
+        with pytest.raises(SystemExit):
+            main(["--version"])
+    assert capsys.readouterr().out == "agentverify (not installed)\n"

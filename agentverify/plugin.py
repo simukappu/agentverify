@@ -73,7 +73,7 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
         "--agentverify-samples",
         default=None,
         metavar="DIR",
-        help="With --agentverify-live, save each live run's cassettes under DIR as <cassette>.sample-<run>.yaml.",
+        help="With --agentverify-live, save each live run's cassettes under DIR/<test file>/<test name>/ as <cassette name>.sample-<run>.yaml.",
     )
     parser.addoption(
         "--agentverify-results",
@@ -90,16 +90,17 @@ def pytest_configure(config):  # type: ignore[no-untyped-def]
     check_options(config)
     config.addinivalue_line(
         "markers",
-        "agentverify(runs=None, min_pass_rate=1.0): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate",
+        "agentverify(runs=None, min_pass_rate=1.0, collect=True): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome)",
     )
 
 
 def pytest_collection_modifyitems(config, items):  # type: ignore[no-untyped-def]
     """Check the live-run settings of every marked test before any runs."""
-    from agentverify.live import live_settings
+    from agentverify.live import _collects, live_settings
 
     for item in items:
-        live_settings(item)
+        if live_settings(item) is not None:
+            _collects(item)
 
 
 @pytest.hookimpl(tryfirst=True)

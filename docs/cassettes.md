@@ -73,7 +73,7 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 `agentverify diff A B` compares two cassettes without running anything: a recording and a live-run sample, two samples, or last week's recording and this week's. It prints the places where B differs from A, never the values, and exits with status 1 when they differ.
 
 ```bash
-agentverify diff tests/cassettes/weather.yaml samples/2026-12-07/tests/cassettes/weather.sample-3.yaml
+agentverify diff tests/cassettes/weather.yaml samples/2026-12-07/tests/test_weather/test_weather/weather.sample-3.yaml
 agentverify diff --all --ignore 'request[*].message[*].tool_result[*].now' a.yaml b.yaml
 ```
 

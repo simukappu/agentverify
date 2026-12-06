@@ -15,6 +15,7 @@ import functools
 import importlib
 import inspect
 import json
+import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -114,10 +115,12 @@ class ToolSession:
     applied: list[Any] = field(default_factory=list)
     _used: set[int] = field(default_factory=set)
     _calls: dict[str, int] = field(default_factory=dict)
+    _lock: Any = field(default_factory=threading.Lock)
 
     def next_call(self, name: str) -> int:
-        """The number of this call among the tool's calls (0-based)."""
-        call = self._calls[name] = self._calls.get(name, -1) + 1
+        """The number of this call among the tool's calls (0-based), in the order the calls start."""
+        with self._lock:
+            call = self._calls[name] = self._calls.get(name, -1) + 1
         return call
 
     def mutated(self, name: str, call: int, encoded: Any) -> Any:
@@ -128,7 +131,8 @@ class ToolSession:
 
         new, applied = change_result(self.mutations, name, call, encoded)
         changed = [a for a in applied if a.places]
-        self.applied.extend(changed)
+        with self._lock:
+            self.applied.extend(changed)
         return new if changed else encoded
 
     def success_for(self, name: str, call: int) -> Any:
@@ -140,8 +144,9 @@ class ToolSession:
         found = success_for_error(self.mutations, name, call)
         if found is None:
             return None
-        self.applied.append(found[1])
-        return (found[0],)
+        with self._lock:
+            self.applied.append(found[1])
+        return found
 
     @property
     def replaying(self) -> bool:
@@ -332,8 +337,9 @@ def call_tool(
         frame, step = session.end(started)
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
+            shown = _shown_success(success, decode, session)
             session.add(name, arguments, success[0], llm_calls=frame, step=step)
-            return decode(success[0])
+            return shown
         # A control-flow signal is raised again by running the tool on replay.
         session.add(name, arguments, error=error, llm_calls=frame, step=step, run_on_replay=_control_flow(error))
         raise
@@ -374,8 +380,9 @@ async def acall_tool(
         frame, step = session.end(started)
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
+            shown = _shown_success(success, decode, session)
             session.add(name, arguments, success[0], llm_calls=frame, step=step)
-            return decode(success[0])
+            return shown
         # A control-flow signal is raised again by running the tool on replay.
         session.add(name, arguments, error=error, llm_calls=frame, step=step, run_on_replay=_control_flow(error))
         raise
@@ -386,6 +393,17 @@ async def acall_tool(
         encoded, result = changed, decode(changed)
     session.add(name, arguments, encoded, llm_calls=frame, step=step)
     return result
+
+
+def _shown_success(success: Any, decode: Callable[[Any], Any], session: ToolSession) -> Any:
+    """The success an ``error_as_success`` fault returns, built by the framework hook; a result the hook cannot take is a usage error."""
+    result, applied = success
+    try:
+        return decode(result)
+    except Exception as exc:
+        with session._lock:
+            session.applied.remove(applied)
+        raise ValueError(f"error_as_success({result!r}) for {applied.tool!r}: the result is not in the shape this tool's results are recorded in ({exc})") from exc
 
 
 def cassette_tool(fn: Callable[..., Any] | None = None, *, name: str | None = None) -> Any:

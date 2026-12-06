@@ -10,7 +10,7 @@ def test_pytest_configure_registers_marker():
     config.getoption.return_value = None
     pytest_configure(config)
     [(kind, line)] = [c[0] for c in config.addinivalue_line.call_args_list]
-    assert kind == "markers" and line.startswith("agentverify(runs=None, min_pass_rate=1.0):")
+    assert kind == "markers" and line.startswith("agentverify(runs=None, min_pass_rate=1.0, collect=True):")
 
 
 def test_cassette_fixture_is_imported():
