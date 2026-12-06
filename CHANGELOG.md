@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-06)
 
 agentverify now measures what a passing replay hides, as well as testing: live samples with every assertion's pass rate, cassette diffs, faults in tool results, judge calibration, and re-check schedules, with a new `agentverify` command.
 
