@@ -48,6 +48,7 @@ from agentverify.assertions import (
 )
 from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
 from agentverify.cassette.sanitize import DEFAULT_PATTERNS, SanitizePattern
+from agentverify.cassette.diff import cassette_diff
 from agentverify.cassette.texts import iter_request_texts
 from agentverify.credentials import assert_no_credential_urls
 from agentverify.cassette.tools import cassette_tool
@@ -123,6 +124,7 @@ __all__ = [
     "CredentialURLError",
     "cassette_tool",
     "iter_request_texts",
+    "cassette_diff",
     "assert_no_credential_urls",
     "SanitizePattern",
     "DEFAULT_PATTERNS",

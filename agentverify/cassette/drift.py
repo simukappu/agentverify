@@ -51,10 +51,14 @@ def drift(recorded: NormalizedRequest, actual: NormalizedRequest, index: int, ig
         places.append(f"request[{index}].messages (roles {','.join(recorded_roles)} → {','.join(actual_roles)})")
     before, after = _compared(recorded, index, normalize), _compared(actual, index, normalize)
     for where in sorted(set(before) | set(after)):
-        plain = _ANNOTATION.sub("", where)  # globs may leave out the (role) and (tool) parts
-        if before.get(where) != after.get(where) and not any(p.match(where) or p.match(plain) for p in ignore):
+        if before.get(where) != after.get(where) and not ignored(where, ignore):
             places.append(where)
     return places
+
+
+def ignored(where: str, ignore: list[re.Pattern[str]]) -> bool:
+    plain = _ANNOTATION.sub("", where)  # globs may leave out the (role) and (tool) parts
+    return any(p.match(where) or p.match(plain) for p in ignore)
 
 
 def describe(places: list[str], limit: int = 5) -> str:

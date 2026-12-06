@@ -68,6 +68,20 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 - `drift_ignore` takes globs over the places as `iter_request_texts` names them (`request[*].message[*].tool_result[*].now`), with or without the `(role)` and `(tool)` parts. `match_ignore` applies too.
 - It is off by default because a tool that runs for real may return something new on every run.
 
+## Comparing Cassettes
+
+`agentverify diff A B` compares two cassettes without running anything: a recording and a live-run sample, two samples, or last week's recording and this week's. It prints the places where B differs from A, never the values, and exits with status 1 when they differ.
+
+```bash
+agentverify diff tests/cassettes/weather.yaml samples/2026-12-07/tests/cassettes/weather.sample-3.yaml
+agentverify diff --all --ignore 'request[*].message[*].tool_result[*].now' a.yaml b.yaml
+```
+
+- By default it compares what [drift](#drift) compares (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions.
+- `--all` adds every text of each request (system prompt, messages, tool definitions) and of each response: its text, tool calls, and model version (`response[2].text`, `response[0].tool_call[0](get_weather).arguments.city`, `response[0].model`).
+- `--ignore` takes the same globs as `drift_ignore`, and may be repeated.
+- In Python: `cassette_diff(a, b, ignore=None, everything=False)` returns the list of places.
+
 ## Expiry and the Cassette Report
 
 - Replaying a cassette recorded longer ago than `max_age` raises `CassetteExpiredError` before the agent runs (`on_expired="warn"` or `--cassette-expired=warn` only warns), and the cassette joins the stale list.

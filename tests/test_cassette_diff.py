@@ -1,0 +1,85 @@
+"""Tests for comparing cassettes offline (cassette_diff, agentverify diff)."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+from agentverify.cassette.diff import cassette_diff
+from agentverify.cassette.io import save_cassette
+from agentverify.cli import main
+
+
+def _cassette(path, *, now="09:00", answer="Sunny", city="Tokyo", turns=2, temperature=0.2, version="gpt-x-1"):
+    history = [
+        {"role": "user", "content": "Weather?"},
+        {"role": "assistant", "tool_calls": [{"id": "c1", "function": {"name": "get_weather", "arguments": json.dumps({"city": city})}}]},
+        {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"temp": 21, "now": now})},
+    ]
+    interactions = [
+        (NormalizedRequest(messages=history[:1], model="gpt-x", parameters={"temperature": temperature}), NormalizedResponse(tool_calls=[{"name": "get_weather", "arguments": json.dumps({"city": city})}], raw_metadata={"model": version})),
+        (NormalizedRequest(messages=history, model="gpt-x", parameters={"temperature": temperature}), NormalizedResponse(content=answer, raw_metadata={"model": version})),
+    ][:turns]
+    save_cassette(path, interactions, provider="openai")
+    return path
+
+
+def test_the_same_cassette_has_no_differences(tmp_path):
+    a = _cassette(tmp_path / "a.yaml")
+    assert cassette_diff(a, a, everything=True) == []
+    unversioned = _cassette(tmp_path / "u.yaml", version="")
+    assert cassette_diff(unversioned, unversioned, everything=True) == []
+
+
+def test_by_default_only_what_drift_compares(tmp_path):
+    a = _cassette(tmp_path / "a.yaml")
+    b = _cassette(tmp_path / "b.json", now="10:00", answer="Rainy", temperature=0.7)
+    assert cassette_diff(a, b) == [
+        "request[0].parameters.temperature",
+        "request[1].message[2](tool).tool_result[0](get_weather).now",
+        "request[1].parameters.temperature",
+    ]
+    assert cassette_diff(a, b, ignore=["request[*].message[*].tool_result[*].now", "*.temperature"]) == []
+
+
+def test_everything_adds_request_and_response_texts(tmp_path):
+    a = _cassette(tmp_path / "a.yaml")
+    b = _cassette(tmp_path / "b.yaml", answer="Rainy", city="Kyoto", version="gpt-x-2")
+    assert cassette_diff(a, b) == []
+    assert cassette_diff(a, b, everything=True) == [
+        "response[0].model",
+        "response[0].tool_call[0](get_weather).arguments.city",
+        "request[1].message[1](assistant).tool_call[0](get_weather).arguments.city",
+        "response[1].model",
+        "response[1].text",
+    ]
+
+
+def test_a_different_number_of_interactions(tmp_path):
+    a = _cassette(tmp_path / "a.yaml")
+    b = _cassette(tmp_path / "b.yaml", turns=1)
+    assert cassette_diff(a, b) == ["interactions (count 2 → 1)"]
+
+
+def test_the_command(tmp_path, capsys):
+    a = _cassette(tmp_path / "a.yaml")
+    b = _cassette(tmp_path / "b.yaml", answer="Rainy")
+    assert main(["diff", str(a), str(a)]) == 0
+    assert capsys.readouterr().out == "no differences\n"
+    assert main(["diff", str(a), str(b)]) == 0
+    assert main(["diff", "--all", str(a), str(b)]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "response[1].text"
+    assert main(["diff", "--all", "--ignore", "response[*].text", str(a), str(b)]) == 0
+
+
+def test_the_command_reports_a_missing_file(tmp_path, capsys):
+    assert main(["diff", str(tmp_path / "none.yaml"), str(tmp_path / "none.yaml")]) == 2
+    assert capsys.readouterr().err.startswith("agentverify diff: ")
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit):
+        main(["--version"])
+    assert capsys.readouterr().out.startswith("agentverify ")
