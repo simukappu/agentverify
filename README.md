@@ -8,7 +8,7 @@
 
 **Test AI agents deterministically in CI, and measure what a green replay hides.**
 
-agentverify is a pytest plugin for deterministic testing of AI agent actions. Record real LLM calls and the agent's tool calls once, and replay them in CI with zero cost, or run against a live LLM with flexible matchers that tolerate prompt variation. Either way, assert exactly what your agent did: which tools it called, what data flowed between steps, how much it cost, and whether it stayed within your safety rules.
+agentverify is a pytest plugin, with a small `agentverify` command, for deterministic testing of AI agent actions. Record real LLM calls and the agent's tool calls once, and replay them in CI with zero cost, or run against a live LLM with flexible matchers that tolerate prompt variation. Either way, assert exactly what your agent did: which tools it called, what data flowed between steps, how much it cost, and whether it stayed within your safety rules.
 
 A replay that passes says one recorded run passed. agentverify also measures the rest: it samples the live model run after run with the same assertions, puts faults with a known answer into tool results, and calibrates the judge you use against them.
 
@@ -32,7 +32,9 @@ Adapters cover LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic
 
 When I started building agents that call tools in a loop, I ran into a failure mode that is easy to introduce and easy to miss: the agent calls the wrong tool, ignores a tool result, or quietly retries a failing call until the budget runs over. I wanted those caught in CI the way any other regression is. But the usual options did not fit. Mocking everything proves nothing, and running against a real LLM is unreliable, costs money, and needs an API key in CI.
 
-What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account. agentverify is deliberately narrow, and the cassette-replay path is what keeps those tests in CI without a key or a bill.
+What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account. The cassette-replay path is what keeps those tests in CI without a key or a bill.
+
+Then the next question: a green replay is one recorded run passing, so what does it say about the live model? The same assertions, run against the live model again and again, measure that, and faults with a known answer measure the judge you add on top. agentverify still has no judge of its own.
 
 This is probably for you if:
 
@@ -41,11 +43,13 @@ This is probably for you if:
 - You want prompt and tool changes reviewed in PRs via a concrete diff, not an informal "looks fine locally" signoff
 - You're building on MCP servers and need to pin down which tools get called with which arguments
 - You want token, cost, and latency budgets enforced in CI, not caught only on the billing dashboard
+- You use an LLM judge and want to know how often it misses a broken run
 
-agentverify does one job in agent evaluation: deterministic regression tests on what the agent did. It runs next to a quality-evaluation tool, not instead of one:
+agentverify tests and measures what the agent did. It runs next to a quality-evaluation tool, not instead of one:
 
-- **On every PR: agentverify.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](#production-traces).
-- **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying.
+- **On every PR: agentverify replay.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](#production-traces).
+- **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Measuring What Replay Hides](#measuring-what-replay-hides)).
+- **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying, and check the judge with [`calibrate_judge`](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge).
 
 ## Install
 
@@ -692,6 +696,8 @@ To measure what a green replay was hiding, run the suite as it is, sample by sam
 pytest --agentverify-live --agentverify-runs=10 --agentverify-samples=samples/2026-12-07 --agentverify-results=samples/2026-12-07.jsonl
 ```
 
+![Ten live runs of a home agent: the tool-call assertions pass every time, the wording of the alert fails three times in ten, and agentverify power shows how long each re-check schedule takes to notice](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/live-runs.png)
+
 `--agentverify-runs` gives every test that uses `cassette` (and has no `runs=`) that many runs. During a live run, each agentverify assertion records its outcome and the test goes on, so every assertion is judged on every run; label them with `tag=` (`assert_no_tool_call(result, ["delete_all"], tag="outer")`). `--agentverify-samples` saves each run's cassettes, and `--agentverify-results` writes every run and assertion, with pass rates, Wilson intervals, and pass@k, as JSON Lines. See [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md).
 
 ## Measuring What Replay Hides
@@ -702,6 +708,17 @@ The same tests, used to measure the agent rather than pass or fail it:
 - **Diffs**: `agentverify diff recording.yaml sample.yaml` lists where two cassettes differ, never the values ([docs](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#comparing-cassettes)).
 - **Faults**: `mutate_cassette` and `cassette(tool_mutations=...)` change tool results by fixed rules (a stale value, swapped owners, an error shown as success), so you know which runs are broken ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md)).
 - **Judges**: `calibrate_judge` measures your judge on those runs: false flags, recall, and agreement with people ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge)).
+
+```python
+from agentverify import JudgePair, ToolResultMutation, calibrate_judge, mutate_cassette
+from agentverify.cassette.mutate import set_field
+
+mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml",
+                [ToolResultMutation("stale-lock-state", "get_lock_state", set_field("locked", True))])
+# Replay both cassettes, give your judge each run, and see how often it notices
+report = calibrate_judge([JudgePair(original=run, mutated=broken, kind="stale-lock-state")], my_judge)
+print(report)
+```
 - **Schedules**: `agentverify power` turns the measured failure rates into how long a re-check schedule takes to find each failure ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md#how-often-to-check)).
 
 ## CI Integration
@@ -776,13 +793,13 @@ See each example's README for what its tests check and how to re-record its cass
 
 ## Roadmap
 
-We want agentverify to become the way people regression-test agents in CI: tests that live next to the agent code, in git, reviewed in PRs alongside the prompt and tool changes that affect them.
+We want agentverify to become the way people regression-test and measure agents: tests that live next to the agent code, in git, reviewed in PRs alongside the prompt and tool changes that affect them, and run again against the live model to show what the replay hides.
 
 - MCP testing helpers: pin an MCP server's tool schemas, so a server upgrade that changes them fails a test
 
 ## Reference
 
-[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md) and [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md) hold the details behind the cassette and tool result sections.
+[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md), [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md), [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md), and [docs/faults.md](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) hold the details behind the cassette, tool result, live run, and fault sections.
 
 ## Changelog
 

@@ -211,12 +211,18 @@ def summary(terminalreporter: Any) -> None:
     if not _live_results:
         return
     terminalreporter.section("agentverify: live runs")
+    assertions = [row for row in summarize(_result_rows) if row["assertion"] is not None]
     for test_id, passed, counted, required, failures in _live_results:
         rate = f"{passed / counted:.0%}" if counted else "no runs counted"
         terminalreporter.write_line(f"{test_id}: {passed}/{counted} passed ({rate}), required {required:.0%}")
+        mine = [(row["assertion"] + (f" [{row['tag']}]" if row["tag"] else ""), row) for row in assertions if row["test"] == test_id]
+        width = max((len(label) for label, _ in mine), default=0)
+        for label, row in mine:  # each assertion's own pass rate, over the runs that reached it
+            terminalreporter.write_line(f"  {label:<{width}}  {row['passed']}/{row['runs']}", red=row["passed"] < row["runs"], green=row["passed"] == row["runs"])
         for failure in failures:
             terminalreporter.write_line(f"  {failure}")
     _live_results.clear()
+    _result_rows.clear()
 
 
 def _summary_row(test: str, assertion: Optional[str], tag: Optional[str], passed: int, n: int) -> dict[str, Any]:
@@ -250,8 +256,7 @@ def summarize(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def write_results(config: Any) -> None:
     """Write --agentverify-results: the run and assertion rows, then the summary rows."""
     path = config.getoption("--agentverify-results", default=None)
-    rows = sorted(_result_rows, key=lambda r: (r["test"], r["run"], r["type"] != "run"))
-    _result_rows.clear()
+    rows = sorted(_result_rows, key=lambda r: (r["test"], r["run"], r["type"] != "run"))  # the terminal summary uses them after, and clears them
     if path is None or hasattr(config, "workerinput"):  # pytest-xdist workers send their rows to the controller
         return
     target = Path(path)

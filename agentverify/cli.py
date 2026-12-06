@@ -22,22 +22,25 @@ def _diff(args: argparse.Namespace) -> int:
     return 1 if places else 0
 
 
-def _rates(args: argparse.Namespace) -> list[tuple[str, float]]:
-    """(label, failure rate) for each summary row of the results file, or the rate given."""
+def _rates(args: argparse.Namespace) -> list[tuple[str, bool, float]]:
+    """(label, is an assertion, failure rate) for each summary row of the results file, or the rate given."""
     import json
 
     if args.failure_rate is not None:
-        return [("given", args.failure_rate)]
+        return [("given", False, args.failure_rate)]
     if args.results is None:
         raise ValueError("give a results file (--agentverify-results) or --failure-rate")
-    rates = []
+    tests: dict[str, list[tuple[str, bool, float]]] = {}  # each test, then its assertions under it
     with open(args.results, encoding="utf-8") as lines:
         for line in lines:
             row = json.loads(line)
             if row.get("type") == "summary" and (args.test is None or args.test in row["test"]):
-                label = row["test"] + (f" {row['assertion']}" if row.get("assertion") else "") + (f" [{row['tag']}]" if row.get("tag") else "")
-                rates.append((label, 1 - float(row["rate"])))
-    return rates
+                rows = tests.setdefault(row["test"], [])
+                if row.get("assertion"):
+                    rows.append((row["assertion"] + (f" [{row['tag']}]" if row.get("tag") else ""), True, 1 - float(row["rate"])))
+                else:
+                    rows.insert(0, (row["test"], False, 1 - float(row["rate"])))
+    return [rate for rows in tests.values() for rate in rows]
 
 
 def _power(args: argparse.Namespace) -> int:
@@ -46,22 +49,24 @@ def _power(args: argparse.Namespace) -> int:
     from agentverify.stats import detection_power
 
     schedules = [(every, runs) for every in args.every or ["30d"] for runs in args.runs or [1]]
-    rows = [(label, [detection_power(p, every, runs, args.horizon) for every, runs in schedules]) for label, p in _rates(args)]
+    rows = [(label, nested, [detection_power(p, every, runs, args.horizon) for every, runs in schedules]) for label, nested, p in _rates(args)]
     if args.json:
-        for label, powers in rows:
+        for label, _, powers in rows:
             print(json.dumps({"subject": label, "schedules": [power.to_dict() for power in powers]}, ensure_ascii=False))
         return 0
+
     def cell(power) -> str:  # type: ignore[no-untyped-def]
         if power.expected_delay is None:
-            return "no failure to find"
+            return "-"
         delay = f"{power.expected_delay.total_seconds() / 86400:.1f}d"
-        return delay if power.miss_probability is None else f"{delay} (miss {power.miss_probability:.0%})"
+        return delay if power.miss_probability is None else f"{delay} ({power.miss_probability:.0%})"
 
-    headers = ["failure rate"] + [f"every {every} x{runs}" for every, runs in schedules]
-    print("expected time to find a failure" + ("" if args.horizon is None else f", and the chance to miss it in {args.horizon}"))
-    for label, powers in rows:
-        print(label)
-        print("  " + "  ".join(f"{h}: {v}" for h, v in zip(headers, [f"{powers[0].p:.1%}"] + [cell(power) for power in powers])))
+    table = [["", "failure rate"] + [f"every {every} x{runs}" for every, runs in schedules]]
+    table += [[("  " if nested else "") + label, f"{powers[0].p:.1%}"] + [cell(power) for power in powers] for label, nested, powers in rows]
+    widths = [max(len(row[i]) for row in table) for i in range(len(table[0]))]
+    print("expected time to find a failure" + ("" if args.horizon is None else f" (in brackets: the chance to miss it in {args.horizon})") + "; -: no failure seen")
+    for row in table:
+        print("  ".join([row[0].ljust(widths[0])] + [value.rjust(width) for value, width in zip(row[1:], widths[1:])]).rstrip())
     return 0
 
 

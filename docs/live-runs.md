@@ -18,6 +18,7 @@ Under `--agentverify-live`:
 
 During a live run, agentverify's `assert_*` functions do not stop the test at the first failure. Each records whether it passed and the test goes on; the run fails at the end if any of them failed, with each failure on the run's line. Outside a live run they raise as usual.
 
+- The end of the session lists each assertion's pass rate under its test, green when it passed every run.
 - An assertion is known by its function and its place in the test: `assert_final_output#2` is the test's second `assert_final_output`.
 - `tag=` labels it for the results (any text, such as `"outer"` for tool calls, arguments, and policies, or `"content"` for the wording of the answer). Every `assert_*` takes it; it does nothing outside a live run.
 - `assert_all` is not counted itself; each assertion inside it is.
@@ -47,16 +48,18 @@ A sample's `metadata.sample` holds the run, the test, and the run's input and ou
 A failure that happens on a share p of runs is found by a check of k runs with chance 1 − (1 − p)^k. `agentverify power` turns the failure rates of a results file into how long a schedule of checks takes, on average, to find each failure after it starts, and with `--horizon`, the chance that no check finds it in that time:
 
 ```bash
-agentverify power samples/2026-12-07.jsonl --every 30d --every 7d --runs 1 --runs 10 --horizon 90d
+agentverify power week1.jsonl --every 30d --every 7d --runs 1 --runs 5 --horizon 90d
 ```
 
 ```
-expected time to find a failure, and the chance to miss it in 90d
-tests/test_door.py::test_reports_unlocked_door
-  failure rate: 10.0%  every 30d x1: 285.0d (miss 73%)  every 30d x10: 31.1d (miss 4%)  every 7d x1: 66.5d (miss 28%)  every 7d x10: 7.2d (miss 0%)
+expected time to find a failure (in brackets: the chance to miss it in 90d); -: no failure seen
+                                                      failure rate  every 30d x1  every 30d x5  every 7d x1  every 7d x5
+tests/test_door_agent.py::test_reports_unlocked_door         30.0%   85.0d (34%)    21.1d (0%)   19.8d (1%)    4.9d (0%)
+  assert_tool_calls#1 [outer]                                 0.0%             -             -            -            -
+  assert_final_output#1 [content]                            30.0%   85.0d (34%)    21.1d (0%)   19.8d (1%)    4.9d (0%)
 ```
 
 - A test's failure rate is 1 − its pass rate; each assertion has its own (`--test TEXT` keeps the tests whose id contains it). `--failure-rate P` takes a rate directly, such as how often drift shows up.
 - The expected time assumes the failure starts anywhere between two checks: every × (1 / (1 − (1 − p)^k) − 1/2).
-- A replayed cassette that is re-recorded every 30 days is the `--every 30d --runs 1` column; use it to choose `agentverify_cassette_max_age`.
+- A cassette re-recorded every 30 days is the `every 30d x1` column; use it to choose `agentverify_cassette_max_age`.
 - `--json` writes one line per test and assertion. In Python: `detection_power(p, every, runs=1, horizon=None)`.

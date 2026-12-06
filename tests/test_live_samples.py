@@ -82,6 +82,8 @@ def test_runs_unmarked_cassette_tests_and_saves_samples(pytester):
 def test_results_file_has_runs_assertions_and_summaries(pytester):
     result = _run(pytester, AGENT, "--agentverify-live", "--agentverify-runs=3", "--agentverify-results=out/results.jsonl")
     result.assert_outcomes(failed=1, passed=1)
+    out = result.stdout.str()
+    assert "  assert_tool_calls#1 [outer]      3/3\n" in out and "  assert_final_output#1 [content]  2/3\n" in out
     rows = _rows(pytester.path / "out" / "results.jsonl")
     runs = [r for r in rows if r["type"] == "run" and r["test"].endswith("::test_agent")]
     assert [r["outcome"] for r in runs] == ["passed", "failed", "passed"]
