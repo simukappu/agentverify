@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+agentverify now measures what a passing replay hides, as well as testing: live samples with every assertion's pass rate, cassette diffs, faults in tool results, judge calibration, and re-check schedules, with a new `agentverify` command.
+
 ### Features
 
 - **Live-run samples**: `--agentverify-runs=K` runs every test that uses `cassette` K times under `--agentverify-live`, and `--agentverify-samples=DIR` saves each run's cassettes there. See [docs/live-runs.md](docs/live-runs.md).

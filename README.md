@@ -6,9 +6,11 @@
 [![Coverage](https://coveralls.io/repos/github/simukappu/agentverify/badge.svg?branch=main)](https://coveralls.io/github/simukappu/agentverify?branch=main)
 [![License](http://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://github.com/simukappu/agentverify/blob/main/LICENSE)
 
-**pytest for AI agents.** Assert agent actions, not vibes.
+**Test AI agents deterministically in CI, and measure what a green replay hides.**
 
 agentverify is a pytest plugin for deterministic testing of AI agent actions. Record real LLM calls and the agent's tool calls once, and replay them in CI with zero cost, or run against a live LLM with flexible matchers that tolerate prompt variation. Either way, assert exactly what your agent did: which tools it called, what data flowed between steps, how much it cost, and whether it stayed within your safety rules.
+
+A replay that passes says one recorded run passed. agentverify also measures the rest: it samples the live model run after run with the same assertions, puts faults with a known answer into tool results, and calibrates the judge you use against them.
 
 ![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
 
@@ -22,6 +24,7 @@ Specifically:
 - **What the model was sent**: no credential URLs, and your own checks on every text in the requests
 - **Cassettes that stay honest**: replay fails when the prompt or a tool schema changed, or when a cassette is past its age limit
 - **Production traces**: the same assertions on OpenTelemetry traces
+- **Measuring what replay hides**: pass rates of every assertion over live samples, cassette diffs, faults in tool results, judge calibration, and how often to re-check
 
 Adapters cover LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, and CrewAI; a small [custom converter](#custom-converters) plugs in anything else. LLM providers: OpenAI (Chat Completions and Responses), Amazon Bedrock, Google Gemini, Anthropic, and LiteLLM, sync or async, streamed or not. Cassettes are human-readable YAML: commit them to git, review them in PRs, run them in CI without an API key.
 
@@ -690,6 +693,16 @@ pytest --agentverify-live --agentverify-runs=10 --agentverify-samples=samples/20
 ```
 
 `--agentverify-runs` gives every test that uses `cassette` (and has no `runs=`) that many runs. During a live run, each agentverify assertion records its outcome and the test goes on, so every assertion is judged on every run; label them with `tag=` (`assert_no_tool_call(result, ["delete_all"], tag="outer")`). `--agentverify-samples` saves each run's cassettes, and `--agentverify-results` writes every run and assertion, with pass rates, Wilson intervals, and pass@k, as JSON Lines. See [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md).
+
+## Measuring What Replay Hides
+
+The same tests, used to measure the agent rather than pass or fail it:
+
+- **Samples**: `--agentverify-runs` and `--agentverify-samples` run the suite against the live model several times and keep each run's cassettes; `--agentverify-results` gives each assertion's pass rate ([above](#live-runs-and-pass-rates)).
+- **Diffs**: `agentverify diff recording.yaml sample.yaml` lists where two cassettes differ, never the values ([docs](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#comparing-cassettes)).
+- **Faults**: `mutate_cassette` and `cassette(tool_mutations=...)` change tool results by fixed rules (a stale value, swapped owners, an error shown as success), so you know which runs are broken ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md)).
+- **Judges**: `calibrate_judge` measures your judge on those runs: false flags, recall, and agreement with people ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge)).
+- **Schedules**: `agentverify power` turns the measured failure rates into how long a re-check schedule takes to find each failure ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md#how-often-to-check)).
 
 ## CI Integration
 
