@@ -27,7 +27,9 @@ _PROPERTY = "agentverify_live"
 _RESULTS_PROPERTY = "agentverify_live_results"
 # The rows of --agentverify-results, gathered from the reports like _live_results.
 _result_rows: list[dict[str, Any]] = []
-_OPTIONS = ("--agentverify-runs", "--agentverify-samples", "--agentverify-results")
+_OPTIONS = ("--agentverify-runs", "--agentverify-max-calls", "--agentverify-max-tokens", "--agentverify-samples", "--agentverify-results")
+# What this process's live runs have used, for --agentverify-max-calls / --agentverify-max-tokens.
+_spent = {"calls": 0, "tokens": 0}
 
 
 @dataclass
@@ -51,9 +53,20 @@ def check_options(config: Any) -> None:
         given = [name for name in _OPTIONS if config.getoption(name, default=None) is not None]
         if given:
             raise pytest.UsageError(f"{', '.join(given)} need --agentverify-live")
-    runs = config.getoption("--agentverify-runs", default=None)
-    if runs is not None and runs < 1:
-        raise pytest.UsageError(f"--agentverify-runs must be a positive integer, got {runs}")
+    for name in ("--agentverify-runs", "--agentverify-max-calls", "--agentverify-max-tokens"):
+        value = config.getoption(name, default=None)
+        if value is not None and value < 1:
+            raise pytest.UsageError(f"{name} must be a positive integer, got {value}")
+    _spent.update(calls=0, tokens=0)
+
+
+def _over_budget(config: Any) -> Optional[str]:
+    """Why no more live runs may start, or None while the session is within its budget."""
+    for name, key, unit in (("--agentverify-max-calls", "calls", "LLM calls"), ("--agentverify-max-tokens", "tokens", "tokens")):
+        limit = config.getoption(name, default=None)
+        if limit is not None and _spent[key] >= limit:
+            return f"the live-run budget of {limit} {unit} is spent ({_spent[key]} used)"
+    return None
 
 
 def live_settings(item: Any) -> tuple[int, float] | None:
@@ -110,9 +123,19 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     passed, counted, failures = 0, 0, []
     reports: list[Any] = []
     rows: list[dict[str, Any]] = []
+    executed = 0
     for run in range(1, runs + 1):
-        if run > 1:
+        stop = _over_budget(item.config)
+        if stop is not None:  # the remaining runs do not call the model
+            rows.extend({"type": "run", "test": item.nodeid, "run": n, "outcome": "skipped", "error": stop, "models": [], "response_models": [], "input_tokens": 0, "output_tokens": 0, "duration_ms": 0.0, "samples": []} for n in range(run, runs + 1))
+            failures.append(f"runs {run}-{runs} skipped: {stop}" if run < runs else f"run {run} skipped: {stop}")
+            if executed == 0:  # nothing ran: report the test as skipped, without running it
+                item.add_marker(pytest.mark.skip(reason=f"agentverify: {stop}"))
+                reports = runtestprotocol(item, nextitem=nextitem, log=False)
+            break
+        if executed:
             item._initrequest()  # fresh fixtures for the next run, as pytest-rerunfailures does
+        executed += 1
         state = _current = _Run(run)
         collector = _checks.start() if _collects(item) else _checks.Collector()
         try:
@@ -120,12 +143,15 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
         finally:
             _checks.stop()
             _current = None
+        row = _run_row(item.nodeid, run, "passed", None, state)
+        _spent["calls"] += sum(len(recorder._interactions) for recorder in state.recorders)
+        _spent["tokens"] += row["input_tokens"] + row["output_tokens"]
         failed = next((r for r in reports if r.failed), None)
         error = _first_line(failed) if failed is not None else None
         if failed is None and collector.failed:  # assertions that recorded a failure instead of raising
             error = "; ".join(f"{check.assertion}: {_error_line(check.error)}" for check in collector.failed)
         skipped = any(r.skipped for r in reports) and failed is None and not collector.failed
-        rows.append(_run_row(item.nodeid, run, "skipped" if skipped else "failed" if error else "passed", error, state))
+        rows.append({**row, "outcome": "skipped" if skipped else "failed" if error else "passed", "error": error})
         rows.extend({"type": "assert", "test": item.nodeid, "run": run, "assertion": c.assertion, "tag": c.tag, "passed": c.passed, "error": None if c.passed else _error_line(c.error)} for c in collector.checks)
         if skipped:
             continue
@@ -138,7 +164,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
         reports = _verdict(reports, passed, counted, min_pass_rate, failures)
     else:  # every run skipped: the last run's skip stands
         skipped_report = next(r for r in reports if r.skipped)
-        skipped_report.user_properties.append((_PROPERTY, (0, 0, min_pass_rate, [])))
+        skipped_report.user_properties.append((_PROPERTY, (0, 0, min_pass_rate, failures)))
     last = next(r for r in reports if r.when == "call" or r.skipped)
     last.user_properties.append((_RESULTS_PROPERTY, rows))
     for report in reports:

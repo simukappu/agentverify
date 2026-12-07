@@ -32,6 +32,8 @@ def test_pytest_addoption_registers_cassette_mode():
         "--cassette-drift",
         "--agentverify-live",
         "--agentverify-runs",
+        "--agentverify-max-calls",
+        "--agentverify-max-tokens",
         "--agentverify-samples",
         "--agentverify-results",
     }

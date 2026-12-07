@@ -287,3 +287,38 @@ def test_bad(cassette):
 """
     result = _run(pytester, bad, "--agentverify-live", "--agentverify-runs=1")
     result.stderr.fnmatch_lines(["*agentverify(collect=...) must be True or False*"])
+
+
+BUDGET = """
+from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+from agentverify.models import TokenUsage
+
+def call(rec):
+    rec.record(NormalizedRequest(messages=[], model="m"), NormalizedResponse(content="a", token_usage=TokenUsage(30, 20)))
+
+def test_first(cassette):
+    with cassette("a.yaml") as rec:
+        call(rec)
+        call(rec)
+
+def test_second(cassette):
+    with cassette("b.yaml") as rec:
+        call(rec)
+"""
+
+
+@pytest.mark.parametrize("option, used", [("--agentverify-max-calls=3", "4 used"), ("--agentverify-max-tokens=150", "200 used")])
+def test_the_budget_skips_the_runs_after_it_is_spent(pytester, option, used):
+    result = _run(pytester, BUDGET, "--agentverify-live", "--agentverify-runs=3", option, "--agentverify-results=r.jsonl")
+    result.assert_outcomes(passed=1, skipped=1)
+    result.stdout.fnmatch_lines([f"*test_first: 2/2 passed (100%), required 100%", f"*run 3 skipped: the live-run budget of * is spent ({used})*", f"*test_second: 0/0 passed (no runs counted)*", f"*runs 1-3 skipped: the live-run budget*"])
+    rows = _rows(pytester.path / "r.jsonl")
+    runs = [(r["test"].split("::")[1], r["run"], r["outcome"]) for r in rows if r["type"] == "run"]
+    assert runs == [("test_first", 1, "passed"), ("test_first", 2, "passed"), ("test_first", 3, "skipped"), ("test_second", 1, "skipped"), ("test_second", 2, "skipped"), ("test_second", 3, "skipped")]
+    assert next(r for r in rows if r["type"] == "summary" and r["test"].endswith("test_first"))["runs"] == 2
+
+
+@pytest.mark.parametrize("option", ["--agentverify-max-calls=0", "--agentverify-max-tokens=-1"])
+def test_the_budget_must_be_positive(pytester, option):
+    result = _run(pytester, "def test_x(): pass\n", "--agentverify-live", option)
+    result.stderr.fnmatch_lines([f"*{option.split('=')[0]} must be a positive integer*"])

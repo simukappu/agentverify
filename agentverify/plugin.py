@@ -70,6 +70,20 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
         help="With --agentverify-live, also run every test that uses the cassette fixture this many times (a runs= marker takes precedence).",
     )
     parser.addoption(
+        "--agentverify-max-calls",
+        type=int,
+        default=None,
+        metavar="N",
+        help="With --agentverify-live, skip the remaining live runs once the session's live runs have made N LLM calls (checked before each run).",
+    )
+    parser.addoption(
+        "--agentverify-max-tokens",
+        type=int,
+        default=None,
+        metavar="N",
+        help="With --agentverify-live, skip the remaining live runs once the session's live runs have used N tokens, input and output (checked before each run).",
+    )
+    parser.addoption(
         "--agentverify-samples",
         default=None,
         metavar="DIR",

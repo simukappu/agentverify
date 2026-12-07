@@ -12,7 +12,13 @@ Under `--agentverify-live`:
 - With `--agentverify-runs=K`, every other test that uses the `cassette` fixture runs K times too. A marker's `runs=` wins over K; a marker with only `min_pass_rate=` gives the rate. Without a marker the rate is 1.0.
 - Tests that use no `cassette` run once, as usual.
 
-`--agentverify-runs`, `--agentverify-samples`, and `--agentverify-results` need `--agentverify-live`.
+`--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, and `--agentverify-results` need `--agentverify-live`.
+
+## A Budget for Live Runs
+
+`--agentverify-max-calls=N` and `--agentverify-max-tokens=N` cap what a session's live runs may use: LLM calls, or input and output tokens, counted from what the live runs' cassettes record. Once the budget is spent, the remaining runs do not start: they are skipped, the summary says why, and the results file has them as `skipped` runs with the reason in `error`, outside the pass rates. A test none of whose runs started is reported as skipped.
+
+The budget is checked before each run, since stopping a run halfway would break it, so a session can go over by one run. Under pytest-xdist each worker counts its own.
 
 ## Every Assertion on Every Run
 
