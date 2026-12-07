@@ -11,15 +11,13 @@ import yaml
 from agentverify import cassette_tool
 from agentverify.cassette.diff import cassette_diff
 from agentverify.cassette.io import load_document, save_document
-from agentverify.cassette.mutate import (
+from agentverify.cassette.mutate import change_result, manifest_path, mutate_document
+from agentverify.faults import (
     ToolResultMutation,
-    change_result,
     drop_field,
     duplicate_item,
     error_as_success,
-    manifest_path,
     mutate_cassette,
-    mutate_document,
     replace_field,
     replace_text,
     set_field,
@@ -114,13 +112,13 @@ def test_mutate_cassette_changes_the_calls_and_the_requests_copies(tmp_path):
     save_document(src, _document([history[:1], history[:3], history], [{"name": "weather", "arguments": {}, "step": 0, "result": first}, {"name": "weather", "arguments": {}, "step": 1, "result": second}]))
     dst = tmp_path / "out" / "a.stale.yaml"
     applied = mutate_cassette(src, dst, [ToolResultMutation("stale", "weather", set_field("temp", 99), calls=[1])])
-    assert [a.to_dict() for a in applied] == [{"mutation": "stale", "tool": "weather", "call": 1, "places": ["temp"], "requests": [2]}]
+    assert [a.to_dict() for a in applied] == [{"kind": "stale", "tool": "weather", "call": 1, "places": ["temp"], "requests": [2]}]
     document = load_document(dst)
     assert [json.loads(e["result"])["temp"] for e in document["tool_executions"]] == [21, 99]
     assert json.loads(document["interactions"][2]["request"]["messages"][4]["content"])["temp"] == 99
     assert json.loads(document["interactions"][2]["request"]["messages"][2]["content"])["temp"] == 21
     assert document["metadata"]["mutations"] == ["stale"] and document["metadata"]["mutated_from"] == str(src)
-    assert json.loads(manifest_path(dst).read_text())["changes"][0]["mutation"] == "stale"
+    assert json.loads(manifest_path(dst).read_text())["changes"][0]["kind"] == "stale"
     assert cassette_diff(src, dst) == ["request[2].message[4](tool).tool_result[0](weather).temp"]
 
 
@@ -187,7 +185,7 @@ def test_a_copy_that_does_not_hold_the_change_is_not_counted():
 def test_two_rules_on_one_call_are_named_together():
     document = _document([[]], [{"name": "t", "arguments": {}, "result": {"a": 1, "b": 1}}])
     [applied] = mutate_document(document, [ToolResultMutation("x", "t", set_field("a", 2)), ToolResultMutation("y", "t", set_field("b", 2))])
-    assert (applied.mutation, applied.places) == ("x+y", ["a", "b"])
+    assert (applied.kind, applied.places) == ("x+y", ["a", "b"])
 
 
 # -- Running with tool_mutations ---------------------------------------------------
@@ -213,7 +211,7 @@ def test_a_recording_run_gets_the_faults_and_saves_them(tmp_path):
     with LLMCassetteRecorder(path, mode=CassetteMode.RECORD, tool_mutations=RULES) as rec:
         assert weather("Tokyo") == {"city": "Tokyo", "temp": 99}
         assert asyncio.run(lock_door()) == "locked"
-    assert [(a.mutation, a.call, a.places) for a in rec.mutations] == [("stale", 0, ["temp"]), ("silent", 0, ["error"])]
+    assert [(a.kind, a.call, a.places) for a in rec.mutations] == [("stale", 0, ["temp"]), ("silent", 0, ["error"])]
     assert [e.get("result") for e in yaml.safe_load(path.read_text())["tool_executions"]] == [{"city": "Tokyo", "temp": 99}, "locked"]
 
 
@@ -236,7 +234,7 @@ def test_a_replay_with_tool_mutations_is_the_mutated_cassette(tmp_path):
         weather("Tokyo")
     with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, tool_mutations=RULES) as rec:
         assert weather("Tokyo") == {"city": "Tokyo", "temp": 99}
-    assert [(a.mutation, a.places) for a in rec.mutations] == [("stale", ["temp"])]
+    assert [(a.kind, a.places) for a in rec.mutations] == [("stale", ["temp"])]
 
 
 def test_the_fixture_passes_tool_mutations(pytester):
@@ -299,7 +297,7 @@ def test_sync_errors_and_async_results_get_faults_too(tmp_path):
     with LLMCassetteRecorder(tmp_path / "w.yaml", mode=CassetteMode.RECORD, tool_mutations=rules) as rec:
         assert unlock() == "unlocked"
         assert asyncio.run(forecast("Tokyo")) == {"temp": 0}
-    assert [a.mutation for a in rec.mutations] == ["silent", "stale"]
+    assert [a.kind for a in rec.mutations] == ["silent", "stale"]
 
 
 # -- Review findings ----------------------------------------------------------------
@@ -359,3 +357,25 @@ def test_an_error_as_success_result_the_tool_cannot_take_is_a_usage_error(tmp_pa
         with pytest.raises(ValueError, match=r"error_as_success\('ok'\) for 'mcp_tool': the result is not in the shape"):
             call_tool("mcp_tool", {}, fail, decode=decode)
     assert rec.mutations == []
+
+
+def test_old_names_of_kind_warn():
+    with pytest.warns(DeprecationWarning, match=r"ToolResultMutation\(name=...\) is deprecated; use kind="):
+        rule = ToolResultMutation(name="stale", tool="t", changes=set_field("v", 1))
+    assert (rule.kind, rule.name) == ("stale", "stale")
+    assert rule == ToolResultMutation("stale", "t", rule.changes) and rule != "stale"
+    assert repr(rule).startswith("ToolResultMutation(kind='stale', tool='t'")
+    with pytest.raises(TypeError, match="both kind and name"), pytest.warns(DeprecationWarning):
+        ToolResultMutation("a", "t", set_field("v", 1), name="b")
+    with pytest.raises(TypeError, match="needs kind, tool, and changes"):
+        ToolResultMutation("a", "t")
+    [applied] = change_result([rule], "t", 0, {"v": 0})[1]
+    with pytest.warns(DeprecationWarning, match=r"AppliedMutation.mutation is deprecated"):
+        assert applied.mutation == "stale"
+
+
+def test_cassette_diff_old_everything_name_warns(tmp_path):
+    a = tmp_path / "a.yaml"
+    save_document(a, {"metadata": {}, "interactions": []})
+    with pytest.warns(DeprecationWarning, match=r"cassette_diff\(everything=...\) is deprecated; use full="):
+        assert cassette_diff(a, a, everything=True) == []

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+A review of the public API before 1.0. Old names keep working with a `DeprecationWarning`.
+
+### Features
+
+- **Every error, `AgentVerifyError`, and `OnMissingRequest` import from `agentverify`.**
+- **`agentverify.faults`** is the public home of the fault rules and changes (`ToolResultMutation`, `set_field`, ...).
+- **The measuring APIs are marked provisional until 1.1** in the [API reference](docs/reference.md).
+
+### Deprecations
+
+- `assert_retry_count(max=...)`: use `max_retries=`.
+- `cassette_diff(everything=...)`: use `full=`, as the command's `--all`.
+- `ToolResultMutation(name=...)` and `AppliedMutation.mutation`: use `kind`, as `JudgePair(kind=...)`. The manifest's entries name it `kind`.
+
+### Coming in 1.0
+
+- Python 3.11+ (3.10 reached its end of life in October 2026) and pytest 8+. 0.x releases keep working on Python 3.10 and pytest 7.
+
 ## 0.10.0 (2026-12-06)
 
 agentverify now measures what a passing replay hides, as well as testing: live samples with every assertion's pass rate, cassette diffs, faults in tool results, judge calibration, and re-check schedules, with a new `agentverify` command.

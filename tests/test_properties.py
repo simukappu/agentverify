@@ -904,11 +904,11 @@ def test_property_tool_outcome_d_retry_count_oracle(names, target):
     oracle_retries = max(max_run - 1, 0)
 
     # At the exact budget it must pass.
-    assert_retry_count(er, tool_name=target, max=oracle_retries)
+    assert_retry_count(er, tool_name=target, max_retries=oracle_retries)
     # One below the budget must fail when there were any retries.
     if oracle_retries > 0:
         try:
-            assert_retry_count(er, tool_name=target, max=oracle_retries - 1)
+            assert_retry_count(er, tool_name=target, max_retries=oracle_retries - 1)
             assert False, "Expected RetryBudgetError"
         except RetryBudgetError as e:
             assert e.observed == oracle_retries

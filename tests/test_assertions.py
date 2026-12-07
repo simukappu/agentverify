@@ -1509,12 +1509,12 @@ class TestAssertToolResultMatches:
 class TestAssertRetryCount:
     def test_within_budget_passes(self):
         r = ExecutionResult(tool_calls=[ToolCall("http"), ToolCall("http"), ToolCall("done")])
-        assert_retry_count(r, tool_name="http", max=1)
+        assert_retry_count(r, tool_name="http", max_retries=1)
 
     def test_exceeds_budget_fails(self):
         r = ExecutionResult(tool_calls=[ToolCall("http"), ToolCall("http"), ToolCall("http")])
         with pytest.raises(RetryBudgetError) as exc:
-            assert_retry_count(r, tool_name="http", max=1)
+            assert_retry_count(r, tool_name="http", max_retries=1)
         assert exc.value.observed == 2
         assert exc.value.limit == 1
 
@@ -1524,27 +1524,27 @@ class TestAssertRetryCount:
             ToolCall("http"), ToolCall("http"), ToolCall("other"),
             ToolCall("http"), ToolCall("http"), ToolCall("http"),
         ])
-        assert_retry_count(r, tool_name="http", max=2)
+        assert_retry_count(r, tool_name="http", max_retries=2)
         with pytest.raises(RetryBudgetError):
-            assert_retry_count(r, tool_name="http", max=1)
+            assert_retry_count(r, tool_name="http", max_retries=1)
 
     def test_zero_retries_passes(self):
         r = ExecutionResult(tool_calls=[ToolCall("http"), ToolCall("other")])
-        assert_retry_count(r, tool_name="http", max=0)
+        assert_retry_count(r, tool_name="http", max_retries=0)
 
     def test_negative_max_rejected(self):
         r = ExecutionResult(tool_calls=[ToolCall("http")])
         with pytest.raises(ValueError):
-            assert_retry_count(r, tool_name="http", max=-1)
+            assert_retry_count(r, tool_name="http", max_retries=-1)
 
     def test_bool_max_rejected(self):
         r = ExecutionResult(tool_calls=[ToolCall("http")])
         with pytest.raises(ValueError):
-            assert_retry_count(r, tool_name="http", max=True)
+            assert_retry_count(r, tool_name="http", max_retries=True)
 
     def test_tool_not_called_passes(self):
         r = ExecutionResult(tool_calls=[ToolCall("other")])
-        assert_retry_count(r, tool_name="http", max=0)
+        assert_retry_count(r, tool_name="http", max_retries=0)
 
 
 class TestToolNameResolution:
@@ -1638,3 +1638,24 @@ class TestToolResultAssertionsIntegration:
         result = from_strands(SimpleNamespace(state=state))
         with pytest.raises(ToolInvocationError):
             assert_tool_invocation_succeeded(result, step=0)
+
+
+def test_assert_retry_count_old_max_name_still_works_with_a_warning():
+    import warnings
+
+    from agentverify import ExecutionResult, ToolCall, assert_retry_count
+
+    r = ExecutionResult.from_flat_tool_calls([ToolCall("http"), ToolCall("http")])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert_retry_count(r, tool_name="http", max=1)
+    [warning] = caught
+    assert warning.category is DeprecationWarning and "max_retries=" in str(warning.message)
+    assert warning.filename == __file__  # points at the caller
+    with pytest.raises(TypeError, match="both max_retries and max"):
+        with pytest.warns(DeprecationWarning):
+            assert_retry_count(r, "http", 1, max=1)
+    with pytest.raises(TypeError, match="unexpected keyword argument 'limit'"):
+        assert_retry_count(r, "http", limit=1)
+    with pytest.raises(ValueError, match="non-negative int, got None"):
+        assert_retry_count(r, "http")

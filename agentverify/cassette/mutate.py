@@ -265,14 +265,31 @@ def error_as_success(result: Any = "ok") -> Change:
     return _ErrorAsSuccess(result)
 
 
-@dataclass
 class ToolResultMutation:
-    """A named fault: *changes* applied to the results of *tool* (``"*"``: any tool), to its calls numbered in *calls* (0-based, among that tool's calls; ``None``: all)."""
+    """A fault of one *kind*: *changes* applied to the results of *tool* (``"*"``: any tool), to its calls numbered in *calls* (0-based, among that tool's calls; ``None``: all). ``name=`` is the old name of *kind*, deprecated."""
 
-    name: str
-    tool: str
-    changes: Union[Change, Sequence[Change]]
-    calls: Optional[Sequence[int]] = None
+    def __init__(self, kind: Optional[str] = None, tool: Optional[str] = None, changes: Union[Change, Sequence[Change], None] = None, calls: Optional[Sequence[int]] = None, *, name: Optional[str] = None) -> None:
+        if name is not None:
+            from agentverify._deprecation import deprecated
+
+            deprecated("ToolResultMutation(name=...)", "kind=")
+            if kind is not None:
+                raise TypeError("ToolResultMutation() got both kind and name")
+            kind = name
+        if kind is None or tool is None or changes is None:
+            raise TypeError("ToolResultMutation() needs kind, tool, and changes")
+        self.kind, self.tool, self.changes, self.calls = kind, tool, changes, calls
+
+    @property
+    def name(self) -> str:
+        """The old name of :attr:`kind`."""
+        return self.kind
+
+    def __repr__(self) -> str:
+        return f"ToolResultMutation(kind={self.kind!r}, tool={self.tool!r}, changes={self.changes!r}, calls={self.calls!r})"
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, ToolResultMutation) and (self.kind, self.tool, self.changes, self.calls) == (other.kind, other.tool, other.changes, other.calls)
 
     def _changes(self) -> list[Change]:
         return [self.changes] if isinstance(self.changes, Change) else list(self.changes)
@@ -283,16 +300,24 @@ class ToolResultMutation:
 
 @dataclass
 class AppliedMutation:
-    """What one mutation changed in one tool call, for the manifest."""
+    """What one fault changed in one tool call, for the manifest: its *kind* (the ``ToolResultMutation``'s), the tool, which of its calls, the places, and the requests whose copy was rewritten."""
 
-    mutation: str
+    kind: str
     tool: str
     call: int
     places: list[str]
     requests: list[int] = field(default_factory=list)
 
+    @property
+    def mutation(self) -> str:
+        """The old name of :attr:`kind`."""
+        from agentverify._deprecation import deprecated
+
+        deprecated("AppliedMutation.mutation", ".kind")
+        return self.kind
+
     def to_dict(self) -> dict[str, Any]:
-        return {"mutation": self.mutation, "tool": self.tool, "call": self.call, "places": self.places, "requests": self.requests}
+        return {"kind": self.kind, "tool": self.tool, "call": self.call, "places": self.places, "requests": self.requests}
 
 
 def change_result(rules: Sequence[ToolResultMutation], tool: str, call: int, result: Any) -> tuple[Any, list[AppliedMutation]]:
@@ -302,7 +327,7 @@ def change_result(rules: Sequence[ToolResultMutation], tool: str, call: int, res
     for rule in rules:
         if rule.applies(tool, call):
             places = [place for change in rule._changes() for place in change.apply(root)]
-            applied.append(AppliedMutation(rule.name, tool, call, places))
+            applied.append(AppliedMutation(rule.kind, tool, call, places))
     return _encode(root[""]), applied
 
 
@@ -312,7 +337,7 @@ def success_for_error(rules: Sequence[ToolResultMutation], tool: str, call: int)
         if rule.applies(tool, call):
             for change in rule._changes():
                 if isinstance(change, _ErrorAsSuccess):
-                    return copy.deepcopy(change.result), AppliedMutation(rule.name, tool, call, ["error"])
+                    return copy.deepcopy(change.result), AppliedMutation(rule.kind, tool, call, ["error"])
     return None
 
 
@@ -415,7 +440,7 @@ def mutate_document(document: dict[str, Any], rules: Sequence[ToolResultMutation
             new, results = change_result(rules, tool, call, execution.get("result"))
             if any(r.places for r in results):
                 execution["result"] = new
-                record = AppliedMutation(results[0].mutation if len(results) == 1 else "+".join(r.mutation for r in results), tool, call, [p for r in results for p in r.places])
+                record = AppliedMutation(results[0].kind if len(results) == 1 else "+".join(r.kind for r in results), tool, call, [p for r in results for p in r.places])
         plans.append((tool, call, success, record, originals[len(plans)]))
         if record is not None:
             applied.append(record)
@@ -449,7 +474,7 @@ def mutate_cassette(src: Union[str, Path], dst: Union[str, Path], rules: Sequenc
     applied = mutate_document(document, rules)
     metadata = document.setdefault("metadata", {})
     metadata["mutated_from"] = str(src)
-    metadata["mutations"] = sorted({a.mutation for a in applied})
+    metadata["mutations"] = sorted({a.kind for a in applied})
     save_document(dst, document)
     manifest = {"source": str(src), "cassette": str(dst), "changes": [a.to_dict() for a in applied]}
     manifest_path(dst).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

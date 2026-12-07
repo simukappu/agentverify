@@ -46,7 +46,7 @@ from agentverify.assertions import (
     assert_tool_invocation_succeeded,
     assert_tool_result_matches,
 )
-from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder, OnMissingRequest
 from agentverify.cassette.sanitize import DEFAULT_PATTERNS, SanitizePattern
 from agentverify.calibration import CalibrationReport, JudgePair, calibrate_judge
 from agentverify.cassette.diff import cassette_diff
@@ -56,6 +56,7 @@ from agentverify.cassette.texts import iter_request_texts
 from agentverify.credentials import assert_no_credential_urls
 from agentverify.cassette.tools import cassette_tool
 from agentverify.errors import (
+    AgentVerifyError,
     CassetteDriftError,
     CassetteExpiredError,
     CassetteMissingRequestError,
@@ -63,14 +64,20 @@ from agentverify.errors import (
     CassetteToolMismatchError,
     CredentialURLError,
     CassetteUnsupportedCallError,
+    CostBudgetError,
+    FinalOutputError,
     HandoffError,
+    LatencyBudgetError,
+    MultipleAssertionError,
     RetryBudgetError,
+    SafetyRuleViolationError,
     StepAgentError,
     StepDependencyError,
     StepIndexError,
     StepNameAmbiguousError,
     StepNameNotFoundError,
     StepOutputError,
+    ToolCallSequenceError,
     ToolInvocationError,
     ToolPolicyError,
     ToolResultMatchError,
@@ -81,6 +88,14 @@ from agentverify.models import ExecutionResult, Handoff, Step, TokenUsage, ToolC
 from agentverify.probe import ProbeHandle, step_probe
 
 __all__ = [
+    "AgentVerifyError",
+    "ToolCallSequenceError",
+    "SafetyRuleViolationError",
+    "CostBudgetError",
+    "LatencyBudgetError",
+    "FinalOutputError",
+    "MultipleAssertionError",
+    "OnMissingRequest",
     # Data models
     "ToolCall",
     "ExecutionResult",

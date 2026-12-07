@@ -29,9 +29,9 @@ def _cassette(path, *, now="09:00", answer="Sunny", city="Tokyo", turns=2, tempe
 
 def test_the_same_cassette_has_no_differences(tmp_path):
     a = _cassette(tmp_path / "a.yaml")
-    assert cassette_diff(a, a, everything=True) == []
+    assert cassette_diff(a, a, full=True) == []
     unversioned = _cassette(tmp_path / "u.yaml", version="")
-    assert cassette_diff(unversioned, unversioned, everything=True) == []
+    assert cassette_diff(unversioned, unversioned, full=True) == []
 
 
 def test_by_default_only_what_drift_compares(tmp_path):
@@ -49,7 +49,7 @@ def test_everything_adds_request_and_response_texts(tmp_path):
     a = _cassette(tmp_path / "a.yaml")
     b = _cassette(tmp_path / "b.yaml", answer="Rainy", city="Kyoto", version="gpt-x-2")
     assert cassette_diff(a, b) == []
-    assert cassette_diff(a, b, everything=True) == [
+    assert cassette_diff(a, b, full=True) == [
         "response[0].model",
         "response[0].tool_call[0](get_weather).arguments.city",
         "request[1].message[1](assistant).tool_call[0](get_weather).arguments.city",

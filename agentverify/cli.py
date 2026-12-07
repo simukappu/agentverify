@@ -14,7 +14,7 @@ from typing import Optional, Sequence
 def _diff(args: argparse.Namespace) -> int:
     from agentverify.cassette.diff import cassette_diff
 
-    places = cassette_diff(args.a, args.b, ignore=args.ignore, everything=args.all)
+    places = cassette_diff(args.a, args.b, ignore=args.ignore, full=args.all)
     for place in places:
         print(place)
     if not places:

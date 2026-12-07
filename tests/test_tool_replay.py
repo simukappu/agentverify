@@ -1014,7 +1014,7 @@ class TestFaultsInFrameworkHooks:
             assert run("open", "d", {"toolUseId": "d", **error})["content"] == [{"text": "opened"}]
             assert run("other", "e", {"toolUseId": "e", **error}) == {"toolUseId": "e", **error}
             assert run("other", "f", {"toolUseId": "f", "status": "success", "content": []})["content"] == []
-        assert [m.mutation for m in rec.mutations] == ["stale", "silent", "silent-text", "shaped"]
+        assert [m.kind for m in rec.mutations] == ["stale", "silent", "silent-text", "shaped"]
 
     def test_crewai_results(self, tmp_path, fake_modules):
         from agentverify.cassette.mutate import ToolResultMutation, replace_text
@@ -1043,4 +1043,4 @@ class TestFaultsInFrameworkHooks:
             assert use_tool("search", "Seattle is rainy") == "Tacoma is rainy"
             assert use_tool("other", "Seattle") == "Seattle"
         assert [e["result"] for e in yaml.safe_load(path.read_text())["tool_executions"]] == ["Tacoma is rainy", "Seattle"]
-        assert [m.mutation for m in rec.mutations] == ["city"]
+        assert [m.kind for m in rec.mutations] == ["city"]

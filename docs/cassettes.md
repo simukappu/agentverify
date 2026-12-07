@@ -80,7 +80,7 @@ agentverify diff --all --ignore 'request[*].message[*].tool_result[*].now' a.yam
 - By default it compares what [drift](#drift) compares (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions.
 - `--all` adds every text of each request (system prompt, messages, tool definitions) and of each response: its text, tool calls, and model version (`response[2].text`, `response[0].tool_call[0](get_weather).arguments.city`, `response[0].model`).
 - `--ignore` takes the same globs as `drift_ignore`, and may be repeated.
-- In Python: `cassette_diff(a, b, ignore=None, everything=False)` returns the list of places.
+- In Python: `cassette_diff(a, b, ignore=None, full=False)` returns the list of places.
 
 ## Expiry and the Cassette Report
 

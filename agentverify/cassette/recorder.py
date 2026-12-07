@@ -351,7 +351,7 @@ class LLMCassetteRecorder:
         if self.sample is not None:
             metadata["sample"] = self._sample_metadata()
         if self.mutations:
-            metadata["mutations"] = sorted({m.mutation for m in self.mutations})
+            metadata["mutations"] = sorted({m.kind for m in self.mutations})
         return metadata or None
 
     def _sample_metadata(self) -> dict[str, Any]:

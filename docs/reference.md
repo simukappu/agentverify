@@ -15,9 +15,9 @@ Every public name, what it is for, and where it is described. Names are imported
 | Handoffs | `assert_handoffs`, `assert_no_handoff` | [Multi-Agent Handoffs](../README.md#multi-agent-handoffs) |
 | Tool results | `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, `assert_retry_count` | [Tool Result Assertions](../README.md#tool-result-assertions), [tool-results.md](tool-results.md) |
 | What the model was sent | `iter_request_texts`, `assert_no_credential_urls` (`agentverify.credentials.CREDENTIAL_QUERY_NAMES`) | [README](../README.md#checking-what-the-model-was-sent), [cassettes.md](cassettes.md#checking-what-the-model-was-sent) |
-| Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS` (`agentverify.cassette.recorder.OnMissingRequest`) | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
+| Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS`, `OnMissingRequest` | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
-| Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.cassette.mutate` | [faults.md](faults.md) |
+| Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.faults` | [faults.md](faults.md) |
 | Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
@@ -25,6 +25,8 @@ Every public name, what it is for, and where it is described. Names are imported
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |
 | pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`), `--agentverify-runs`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-pass-rates), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
+
+Names in the measuring rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
 
 The sections below cover what the README only mentions.
 
@@ -102,29 +104,29 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 
 ## Errors
 
-Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytest reports them as test failures. All are in `agentverify.errors`; the ones marked ✓ are also exported from `agentverify`.
+Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytest reports them as test failures. All are in `agentverify.errors` and exported from `agentverify`.
 
-| Error | Raised by | `agentverify` |
-|---|---|---|
-| `ToolCallSequenceError` | `assert_tool_calls`, and `assert_step` on the step's tool calls | |
-| `SafetyRuleViolationError` | `assert_no_tool_call` | |
-| `ToolPolicyError` | `assert_tool_calls_allowed` | ✓ |
-| `CostBudgetError` | `assert_cost` | |
-| `LatencyBudgetError` | `assert_latency` | |
-| `FinalOutputError` | `assert_final_output` | |
-| `MultipleAssertionError` | `assert_all`, with every failure | |
-| `StepIndexError`, `StepNameNotFoundError`, `StepNameAmbiguousError` | step assertions given a step that does not exist or a name more than one step has | ✓ |
-| `StepOutputError` | `assert_step_output` | ✓ |
-| `StepAgentError` | `assert_step(agent=...)` | ✓ |
-| `StepDependencyError` | `assert_step_uses_result_from` | ✓ |
-| `HandoffError` | `assert_handoffs`, `assert_no_handoff` | ✓ |
-| `ToolInvocationError` | `assert_tool_invocation_succeeded`, `assert_no_tool_errors` | ✓ |
-| `ToolResultMatchError` | `assert_tool_result_matches` | ✓ |
-| `RetryBudgetError` | `assert_retry_count` | ✓ |
-| `CredentialURLError` | `assert_no_credential_urls` | ✓ |
-| `CassetteRequestMismatchError` | replay, when the request changed | ✓ |
-| `CassetteMissingRequestError` | replay or `MockLLM`, out of responses | ✓ |
-| `CassetteToolMismatchError` | replay, a tool call with no recorded result | ✓ |
-| `CassetteExpiredError` | replay, a cassette past its `max_age` | ✓ |
-| `CassetteDriftError` | replay with `drift="fail"` | ✓ |
-| `CassetteUnsupportedCallError` | an LLM call a cassette cannot record or replay | ✓ |
+| Error | Raised by |
+|---|---|
+| `ToolCallSequenceError` | `assert_tool_calls`, and `assert_step` on the step's tool calls |
+| `SafetyRuleViolationError` | `assert_no_tool_call` |
+| `ToolPolicyError` | `assert_tool_calls_allowed` |
+| `CostBudgetError` | `assert_cost` |
+| `LatencyBudgetError` | `assert_latency` |
+| `FinalOutputError` | `assert_final_output` |
+| `MultipleAssertionError` | `assert_all`, with every failure |
+| `StepIndexError`, `StepNameNotFoundError`, `StepNameAmbiguousError` | step assertions given a step that does not exist or a name more than one step has |
+| `StepOutputError` | `assert_step_output` |
+| `StepAgentError` | `assert_step(agent=...)` |
+| `StepDependencyError` | `assert_step_uses_result_from` |
+| `HandoffError` | `assert_handoffs`, `assert_no_handoff` |
+| `ToolInvocationError` | `assert_tool_invocation_succeeded`, `assert_no_tool_errors` |
+| `ToolResultMatchError` | `assert_tool_result_matches` |
+| `RetryBudgetError` | `assert_retry_count` |
+| `CredentialURLError` | `assert_no_credential_urls` |
+| `CassetteRequestMismatchError` | replay, when the request changed |
+| `CassetteMissingRequestError` | replay or `MockLLM`, out of responses |
+| `CassetteToolMismatchError` | replay, a tool call with no recorded result |
+| `CassetteExpiredError` | replay, a cassette past its `max_age` |
+| `CassetteDriftError` | replay with `drift="fail"` |
+| `CassetteUnsupportedCallError` | an LLM call a cassette cannot record or replay |

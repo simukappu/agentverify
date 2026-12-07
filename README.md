@@ -544,7 +544,7 @@ assert_tool_result_matches(result, step=1, matches=r'"temp":\s*\d+')
 assert_tool_result_matches(result, step=1, contains=["temp", "unit"], case_sensitive=False)
 
 # Budget on retries of a flaky tool (counted from consecutive repeat calls)
-assert_retry_count(result, tool_name="http_request", max=2)
+assert_retry_count(result, tool_name="http_request", max_retries=2)
 ```
 
 The adapters and cassette replay read each framework's own tool-error convention, and a result is a known error, a known success, or unknown; the assertions fail only on a known error, so a test gives the same verdict live and on replay ([details](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md)). `assert_no_tool_errors` is a blanket gate: if the agent is meant to recover from a failure (a 429 then a retry), assert the steps that must succeed with `assert_tool_invocation_succeeded(step=N)` instead.
@@ -711,7 +711,7 @@ The same tests, used to measure the agent rather than pass or fail it:
 
 ```python
 from agentverify import JudgePair, ToolResultMutation, calibrate_judge, mutate_cassette
-from agentverify.cassette.mutate import set_field
+from agentverify.faults import set_field
 
 mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml",
                 [ToolResultMutation("stale-lock-state", "get_lock_state", set_field("locked", True))])

@@ -12,6 +12,7 @@ import re
 from typing import Callable, Iterable, Optional
 
 from agentverify._checks import checked
+from agentverify._deprecation import deprecated as _deprecated
 from agentverify.errors import (
     AgentVerifyError,
     CostBudgetError,
@@ -1088,25 +1089,34 @@ def _truncate(value: str, limit: int = 200) -> str:
 def assert_retry_count(
     result: ExecutionResult,
     tool_name: str,
-    max: int,
+    max_retries: Optional[int] = None,
     *,
     tag: Optional[str] = None,
+    **deprecated: int,
 ) -> None:
-    """Verify a tool was retried no more than ``max`` times (retry budget).
+    """Verify a tool was retried no more than ``max_retries`` times (retry budget).
 
-    Retries are inferred structurally from the flattened tool-call sequence: each maximal run of consecutive calls to ``tool_name`` of length ``L`` counts as ``L - 1`` retries.  The assertion compares the largest such retry count across all runs against ``max``.  Retries are never inferred from free-form LLM text.
+    Retries are inferred structurally from the flattened tool-call sequence: each maximal run of consecutive calls to ``tool_name`` of length ``L`` counts as ``L - 1`` retries.  The assertion compares the largest such retry count across all runs against ``max_retries``.  Retries are never inferred from free-form LLM text.
 
     Args:
         tool_name: The tool whose retries to bound.
-        max: Maximum allowed retries (non-negative int).
+        max_retries: Maximum allowed retries (non-negative int). ``max=`` is the old name, deprecated.
 
     Raises:
-        RetryBudgetError: When the observed retry count exceeds ``max``.
+        RetryBudgetError: When the observed retry count exceeds ``max_retries``.
     """
     __tracebackhide__ = True
-    if not isinstance(max, int) or isinstance(max, bool) or max < 0:
+    if "max" in deprecated:
+        _deprecated("assert_retry_count(max=...)", "max_retries=", stacklevel=4)  # past the checked wrapper
+        if max_retries is not None:
+            raise TypeError("assert_retry_count() got both max_retries and max")
+        max_retries = deprecated.pop("max")
+    if deprecated:
+        raise TypeError(f"assert_retry_count() got an unexpected keyword argument {next(iter(deprecated))!r}")
+    limit = max_retries
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
         raise ValueError(
-            f"assert_retry_count requires max to be a non-negative int, got {max!r}"
+            f"assert_retry_count requires max_retries to be a non-negative int, got {limit!r}"
         )
 
     observed_max_retries = 0
@@ -1120,11 +1130,11 @@ def assert_retry_count(
         else:
             run_length = 0
 
-    if observed_max_retries > max:
+    if observed_max_retries > limit:
         raise RetryBudgetError(
             tool_name=tool_name,
             observed=observed_max_retries,
-            limit=max,
+            limit=limit,
         )
 
 

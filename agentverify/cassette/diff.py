@@ -1,6 +1,6 @@
 """Compare two cassettes without running anything: ``cassette_diff`` and ``agentverify diff``.
 
-By default the comparison covers what drift covers (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions. ``everything=True`` also compares every text of each request (system prompt, messages, tool definitions) and each response (its text, tool calls, and model version). Only the places that differ are returned, never the values.
+By default the comparison covers what drift covers (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions. ``full=True`` also compares every text of each request (system prompt, messages, tool definitions) and each response (its text, tool calls, and model version). Only the places that differ are returned, never the values.
 """
 
 from __future__ import annotations
@@ -45,15 +45,20 @@ def _all_texts(request: NormalizedRequest, response: NormalizedResponse, index: 
     return texts
 
 
-def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Iterable[str]] = None, everything: bool = False) -> list[str]:
+def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Iterable[str]] = None, full: bool = False, *, everything: Optional[bool] = None) -> list[str]:
     """The places where cassette *b* differs from cassette *a*, as ``where`` strings (no values).
 
     Args:
         a: The first cassette (the recording, say).
         b: The second (a sample, or next week's recording).
         ignore: Globs over the places, as for ``drift_ignore`` (``request[*].message[*].tool_result[*].now``).
-        everything: Compare every request and response text too, not only what drift compares.
+        full: Compare every request and response text too, not only what drift compares (the command's ``--all``). ``everything=`` is the old name, deprecated.
     """
+    if everything is not None:
+        from agentverify._deprecation import deprecated
+
+        deprecated("cassette_diff(everything=...)", "full=")
+        full = everything
     patterns = compile_ignore(ignore)
     first, second = _load(a), _load(b)
     places: list[str] = []
@@ -61,7 +66,7 @@ def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Ite
         places.append(f"interactions (count {len(first)} → {len(second)})")
     for index, ((request_a, response_a), (request_b, response_b)) in enumerate(zip(first, second)):
         found = drift(request_a, request_b, index, patterns)
-        if everything:
+        if full:
             before, after = _all_texts(request_a, response_a, index), _all_texts(request_b, response_b, index)
             found += [where for where in sorted(set(before) | set(after)) if before.get(where) != after.get(where) and not ignored(where, patterns)]
         places.extend(sorted(set(found)))  # drift's places come again in the full comparison
