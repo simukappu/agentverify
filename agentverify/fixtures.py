@@ -18,6 +18,7 @@ from agentverify.cassette.sanitize import SanitizePattern
 
 STALE_PROPERTY = "agentverify_stale_cassettes"
 NEW_PROPERTY = "agentverify_new_cassettes"
+REREC_PROPERTY = "agentverify_rerecorded_cassettes"
 
 #: Sentinel value to distinguish "caller didn't pass mode" from "caller
 #: explicitly passed CassetteMode.AUTO".
@@ -52,11 +53,11 @@ def cassette(request):
 
     By default the cassette file is stored in a ``cassettes/`` directory next to the test file.  Override with the *cassette_dir* parameter.
     """
-    from agentverify.cassette.recorder import _new_cassettes, _stale_cassettes
+    from agentverify.cassette.recorder import _new_cassettes, _rerecorded, _stale_cassettes
 
     def _report_stale() -> None:
         # The test's stale and newly recorded cassettes travel on its report, so the summary lists them under pytest-xdist too.
-        for entries, name in ((_stale_cassettes, STALE_PROPERTY), (_new_cassettes, NEW_PROPERTY)):
+        for entries, name in ((_stale_cassettes, STALE_PROPERTY), (_new_cassettes, NEW_PROPERTY), (_rerecorded, REREC_PROPERTY)):
             mine = [entry for entry in entries if entry[1] == request.node.nodeid]
             if mine:
                 entries[:] = [entry for entry in entries if entry[1] != request.node.nodeid]

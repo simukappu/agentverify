@@ -48,6 +48,8 @@ class CassetteMode(Enum):
     AUTO = "auto"
     #: Replay the cassette if its file exists, else record it (call the real API and save).
     RECORD_MISSING = "record-missing"
+    #: Record the cassettes that do not exist, are expired, or no longer match (re-running the test), and replay the rest.
+    RECORD_STALE = "record-stale"
 
 
 def _request_to_context(request: NormalizedRequest | None) -> dict[str, Any] | None:
@@ -181,8 +183,15 @@ class LLMCassetteRecorder:
         else:
             self._sanitize_patterns = sanitize
 
-        # Resolve AUTO and RECORD_MISSING based on file existence.
-        if mode == CassetteMode.RECORD_MISSING:
+        # The recording a record-stale run writes over, for the summary's diff.
+        self._previous: str | None = None
+        # Resolve AUTO, RECORD_MISSING, and RECORD_STALE based on file existence (and, for RECORD_STALE, on age and matching).
+        if mode == CassetteMode.RECORD_STALE:
+            self._auto_passthrough = False
+            self.mode = CassetteMode.REPLAY if self.cassette_path.exists() and not self._stale() else CassetteMode.RECORD
+            if self.mode == CassetteMode.RECORD and self.cassette_path.exists():
+                self._previous = self.cassette_path.read_text(encoding="utf-8")
+        elif mode == CassetteMode.RECORD_MISSING:
             self._auto_passthrough = False
             self.mode = CassetteMode.REPLAY if self.cassette_path.exists() else CassetteMode.RECORD
         elif mode == CassetteMode.AUTO:
@@ -279,6 +288,12 @@ class LLMCassetteRecorder:
         self._start_time = time.monotonic()
         return self
 
+    def _stale(self) -> bool:
+        """For record-stale: whether this existing cassette is to be recorded again (expired, or found not to match on an earlier run of the test)."""
+        if str(self.cassette_path) in _rerecord:
+            return True
+        return self.max_age is not None and expiry(load_document(self.cassette_path).get("metadata") or {}, self.max_age) is not None
+
     def _check_expiry(self) -> None:
         """Fail (or warn) before replaying a cassette older than ``max_age``."""
         if self.mode != CassetteMode.REPLAY or self.max_age is None:
@@ -314,7 +329,8 @@ class LLMCassetteRecorder:
         self._pending_streams = []
 
         # record-missing would replay a recording cut short by an error on every later run, so it keeps none.
-        failed_new = self._requested_mode == CassetteMode.RECORD_MISSING and args[0] is not None
+        # record-stale keeps the old recording when the new one is cut short.
+        failed_new = self._requested_mode in (CassetteMode.RECORD_MISSING, CassetteMode.RECORD_STALE) and args[0] is not None
         if self.mode == CassetteMode.RECORD and not failed_new:
             interactions = self._interactions
             tools = None if self._tool_session is None else [e.to_dict() for e in self._tool_session.recorded]
@@ -328,8 +344,10 @@ class LLMCassetteRecorder:
                 tool_executions=tools,
                 metadata=self._saved_metadata(),
             )
-            if self._requested_mode == CassetteMode.RECORD_MISSING:
+            if self._requested_mode in (CassetteMode.RECORD_MISSING, CassetteMode.RECORD_STALE) and self._previous is None:
                 _new_cassettes.append((str(self.cassette_path), self.test_id))
+            elif self._previous is not None:
+                _rerecorded.append((str(self.cassette_path), self.test_id, self._changes_since_previous()))
         # A mismatch raised inside the agent may have been caught by the framework
         # (and a tool error turned into a message for the model); fail the test here instead.
         if args[0] is None and self._request_errors:
@@ -338,6 +356,17 @@ class LLMCassetteRecorder:
             raise self._tool_session.errors[0]
         # AUTO with no cassette file (passthrough): interactions are
         # collected in memory but never persisted to disk.
+
+    def _changes_since_previous(self) -> list[str]:
+        """Where the new recording differs from the one it replaced (``cassette_diff``'s default places)."""
+        import tempfile
+
+        from agentverify.cassette.diff import cassette_diff
+
+        with tempfile.TemporaryDirectory() as folder:
+            previous = Path(folder) / f"previous{self.cassette_path.suffix}"
+            previous.write_text(self._previous or "", encoding="utf-8")
+            return cassette_diff(previous, self.cassette_path)
 
     @property
     def mutations(self) -> list[Any]:
@@ -478,6 +507,7 @@ class LLMCassetteRecorder:
             except CassetteRequestMismatchError as error:
                 self._request_errors.append(error)
                 _stale_cassettes.append((str(self.cassette_path), self.test_id, error.field))
+                self._found_stale()
                 raise
         if self.drift == "off":
             return
@@ -490,7 +520,12 @@ class LLMCassetteRecorder:
 
             error = CassetteDriftError(str(self.cassette_path), index, places)
             self._request_errors.append(error)  # type: ignore[arg-type]
+            self._found_stale()
             raise error
+
+    def _found_stale(self) -> None:
+        if self._requested_mode == CassetteMode.RECORD_STALE:
+            _found_stale.append((self.test_id, str(self.cassette_path)))  # the plugin runs the test again, recording it
 
     def _compare(self, index: int, recorded: NormalizedRequest, actual: NormalizedRequest) -> None:
         __tracebackhide__ = _own_error
@@ -880,6 +915,11 @@ def _tool_calls_in(message: Any) -> list[tuple[str, Any]]:
 _stale_cassettes: list[tuple[str, str | None, str]] = []
 # (cassette path, test id) for each cassette that record-missing recorded in this run, for the pytest summary.
 _new_cassettes: list[tuple[str, str | None]] = []
+# record-stale: cassettes recorded again (path, test id, the places that changed), the (test id, path) of
+# cassettes a replay found stale, and the paths to record on the test's next run.
+_rerecorded: list[tuple[str, str | None, list[str]]] = []
+_found_stale: list[tuple[str | None, str]] = []
+_rerecord: set[str] = set()
 
 
 # How agentverify before 0.7.0 recorded google-genai Content objects: their repr.

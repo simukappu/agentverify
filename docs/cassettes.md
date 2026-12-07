@@ -68,6 +68,18 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 - `drift_ignore` takes globs over the places as `iter_request_texts` names them (`request[*].message[*].tool_result[*].now`), with or without the `(role)` and `(tool)` parts. `match_ignore` applies too.
 - It is off by default because a tool that runs for real may return something new on every run.
 
+## Re-Recording Only the Stale Cassettes
+
+`--cassette-mode=record-stale` (`cassette(mode="record-stale")`, `CassetteMode.RECORD_STALE`) suits a scheduled re-recording:
+
+- A cassette that does not exist is recorded, as with `record-missing`.
+- A cassette past its `max_age` is recorded from the start, without replaying it.
+- The others replay. When a replay finds that a cassette no longer matches (a [request mismatch](#request-matching), or [drift](#drift) with `drift="fail"`), the test runs once more with those cassettes recorded, and only that run is reported. The first run calls no model.
+- A recording cut short by an error is not saved, and the old cassette stays.
+- The end of the session lists the new cassettes, and each re-recorded cassette with the places that changed (what `agentverify diff` shows by default, never the values), to review before committing.
+
+Recording runs the real tools, as `record` does. A `mode=` passed to `cassette(...)` wins over the option.
+
 ## Comparing Cassettes
 
 `agentverify diff A B` compares two cassettes without running anything: a recording and a live-run sample, two samples, or last week's recording and this week's. It prints the places where B differs from A, never the values, and exits with status 1 when they differ.

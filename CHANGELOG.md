@@ -9,6 +9,7 @@ A review of the public API before 1.0. Old names keep working with a `Deprecatio
 - **Every error, `AgentVerifyError`, and `OnMissingRequest` import from `agentverify`.**
 - **`agentverify.faults`** is the public home of the fault rules and changes (`ToolResultMutation`, `set_field`, ...).
 - **The measuring APIs are marked provisional until 1.1** in the [API reference](docs/reference.md).
+- **`--cassette-mode=record-stale`**: records only the cassettes that are missing, expired, or no longer match (running those tests again to record them), and lists where each re-recorded cassette changed. See [docs/cassettes.md](docs/cassettes.md#re-recording-only-the-stale-cassettes).
 - **A budget for live runs**: `--agentverify-max-calls=N` and `--agentverify-max-tokens=N` skip the remaining live runs once the session has used that many LLM calls or tokens. See [docs/live-runs.md](docs/live-runs.md#a-budget-for-live-runs).
 - **`agentverify diff` also compares what request matching compares by default**: the model, tool names and schemas, the system prompt, and the user's text, so a prompt change shows without `--all`.
 

@@ -15,8 +15,8 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
     parser.addoption(
         "--cassette-mode",
         default=None,
-        choices=["auto", "record", "replay", "record-missing"],
-        help="Override cassette mode for all tests (auto, record, replay, record-missing).",
+        choices=["auto", "record", "replay", "record-missing", "record-stale"],
+        help="Override cassette mode for all tests (auto, record, replay, record-missing, record-stale).",
     )
     parser.addoption(
         "--no-cassette-match-requests",
@@ -140,12 +140,17 @@ def pytest_runtest_protocol(item, nextitem):  # type: ignore[no-untyped-def]
     """Under --agentverify-live, run a test marked with runs= repeatedly and judge it by its pass rate."""
     from agentverify.live import run_protocol
 
-    return run_protocol(item, nextitem)
+    handled = run_protocol(item, nextitem)
+    if handled is None and item.config.getoption("--cassette-mode", default=None) == "record-stale":
+        from agentverify.stale import record_stale_protocol
+
+        return record_stale_protocol(item, nextitem)
+    return handled
 
 
 def pytest_runtest_logreport(report):  # type: ignore[no-untyped-def]
-    from agentverify.cassette.recorder import _new_cassettes, _stale_cassettes
-    from agentverify.fixtures import NEW_PROPERTY, STALE_PROPERTY
+    from agentverify.cassette.recorder import _new_cassettes, _rerecorded, _stale_cassettes
+    from agentverify.fixtures import NEW_PROPERTY, REREC_PROPERTY, STALE_PROPERTY
     from agentverify.live import collect
 
     collect(report)
@@ -155,6 +160,8 @@ def pytest_runtest_logreport(report):  # type: ignore[no-untyped-def]
                 _stale_cassettes.extend(tuple(entry) for entry in value)
             elif name == NEW_PROPERTY:
                 _new_cassettes.extend(tuple(entry) for entry in value)
+            elif name == REREC_PROPERTY:
+                _rerecorded.extend((path, test, list(places)) for path, test, places in value)
 
 
 def _new_summary(terminalreporter, new):  # type: ignore[no-untyped-def]
@@ -170,14 +177,31 @@ def _new_summary(terminalreporter, new):  # type: ignore[no-untyped-def]
     new.clear()
 
 
+def _rerecorded_summary(terminalreporter, rerecorded):  # type: ignore[no-untyped-def]
+    """The cassettes record-stale recorded again, and where each changed, to review before committing."""
+    from agentverify.cassette.drift import describe
+    from agentverify.cassette.report import _relative
+
+    if not rerecorded:
+        return
+    terminalreporter.section("agentverify: re-recorded cassettes")
+    root = terminalreporter.config.rootpath
+    for path, _, places in rerecorded:
+        terminalreporter.write_line(f"{_relative(Path(path), root)}: {describe(places, limit=10) if places else 'no changes'}")
+    rerecorded.clear()
+
+
 def pytest_terminal_summary(terminalreporter):  # type: ignore[no-untyped-def]
     """List the cassettes that no longer match the requests the agent makes, with the command to re-record them, and the pass rates of live runs."""
     from agentverify.cassette.recorder import _new_cassettes, _stale_cassettes
     from agentverify.cassette.report import _relative
     from agentverify.live import summary
 
+    from agentverify.cassette.recorder import _rerecorded
+
     summary(terminalreporter)
     _new_summary(terminalreporter, _new_cassettes)
+    _rerecorded_summary(terminalreporter, _rerecorded)
 
     if not _stale_cassettes:
         return

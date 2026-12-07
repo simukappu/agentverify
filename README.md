@@ -232,7 +232,7 @@ pytest --cassette-mode=record
 pytest
 ```
 
-Cassettes are YAML (or JSON). There are four modes:
+Cassettes are YAML (or JSON). There are five modes:
 
 | Mode | Behavior |
 |---|---|
@@ -240,6 +240,7 @@ Cassettes are YAML (or JSON). There are four modes:
 | `RECORD` | Always call real LLM API and save to cassette file. |
 | `REPLAY` | Always replay from cassette file. Raises error if file is missing. |
 | `RECORD_MISSING` (`--cassette-mode=record-missing`) | If cassette file exists → REPLAY. Otherwise → RECORD. Adds new cassettes without re-recording (and paying for) the others; pytest lists the new ones at the end of the run. |
+| `RECORD_STALE` (`--cassette-mode=record-stale`) | RECORD the cassettes that are missing or past their `max_age`; REPLAY the others, and when a replay finds a cassette no longer matches, run that test again recording it. Pays only for the stale cassettes; pytest lists each re-recorded cassette with the places that changed. |
 
 ### Tool Calls
 
@@ -289,6 +290,7 @@ pytest --cassette-max-age=7d         # this run only; cassette(max_age=...) sets
 pytest --cassette-expired=warn       # warn instead of failing, when there is no time to re-record
 pytest --cassette-report             # list the cassettes: recorded when, with which model, expired or not
 pytest --cassette-mode=record-missing  # record only the cassettes that do not exist yet
+pytest --cassette-mode=record-stale    # record only the missing, expired, and no-longer-matching ones, and list what changed
 ```
 
 The rules for ages, the report, and the calls cassettes cannot record are in [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md).

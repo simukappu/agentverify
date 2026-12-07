@@ -45,7 +45,7 @@ result = rec.to_execution_result()
 | Argument | Default | Meaning |
 |---|---|---|
 | `cassette_path` | | The cassette file (`.yaml` or `.json`) |
-| `mode` | `CassetteMode.AUTO` | `AUTO`, `RECORD`, `REPLAY`, or `RECORD_MISSING` (see the [modes](../README.md#record--replay-with-cassettes)). The fixture also takes the values as strings (`mode="replay"`) |
+| `mode` | `CassetteMode.AUTO` | `AUTO`, `RECORD`, `REPLAY`, `RECORD_MISSING`, or `RECORD_STALE` (see the [modes](../README.md#record--replay-with-cassettes)). The fixture also takes the values as strings (`mode="replay"`) |
 | `provider` | `"openai"` | `"openai"`, `"anthropic"`, `"bedrock"`, `"gemini"`, `"litellm"`, or an `LLMProviderAdapter` instance |
 | `on_missing` | `OnMissingRequest.ERROR` | What a replayed request or tool call with no recording does; see below |
 | `match_requests` | `True` | [Request matching](cassettes.md#request-matching) |
