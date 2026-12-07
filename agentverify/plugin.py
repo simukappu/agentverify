@@ -130,9 +130,11 @@ def pytest_runtestloop(session):  # type: ignore[no-untyped-def]
 
 def pytest_sessionfinish(session):  # type: ignore[no-untyped-def]
     """Write the live-run results file (--agentverify-results), once, in the process that gathers every report."""
+    from agentverify.cassette.recorder import _found_stale
     from agentverify.live import write_results
 
     write_results(session.config)
+    _found_stale.clear()  # left by cassette(mode="record-stale") without the option, which does not run tests again
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -141,7 +143,7 @@ def pytest_runtest_protocol(item, nextitem):  # type: ignore[no-untyped-def]
     from agentverify.live import run_protocol
 
     handled = run_protocol(item, nextitem)
-    if handled is None and item.config.getoption("--cassette-mode", default=None) == "record-stale":
+    if handled is None and item.config.getoption("--cassette-mode", default=None) == "record-stale" and "cassette" in getattr(item, "fixturenames", ()):
         from agentverify.stale import record_stale_protocol
 
         return record_stale_protocol(item, nextitem)

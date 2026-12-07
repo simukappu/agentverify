@@ -1657,5 +1657,5 @@ def test_assert_retry_count_old_max_name_still_works_with_a_warning():
             assert_retry_count(r, "http", 1, max=1)
     with pytest.raises(TypeError, match="unexpected keyword argument 'limit'"):
         assert_retry_count(r, "http", limit=1)
-    with pytest.raises(ValueError, match="non-negative int, got None"):
+    with pytest.raises(TypeError, match="missing required argument: 'max_retries'"):
         assert_retry_count(r, "http")

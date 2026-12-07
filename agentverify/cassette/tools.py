@@ -185,6 +185,9 @@ class ToolSession:
         # Frameworks often turn a tool's exception into a message for the model, so the
         # cassette raises it again when it closes.
         self.errors.append(error)
+        found_stale = getattr(self.recorder, "_found_stale", None)
+        if found_stale is not None:  # record-stale records the cassette again
+            found_stale()
         raise error
 
     def begin(self) -> Any:

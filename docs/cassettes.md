@@ -74,11 +74,11 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 
 - A cassette that does not exist is recorded, as with `record-missing`.
 - A cassette past its `max_age` is recorded from the start, without replaying it.
-- The others replay. When a replay finds that a cassette no longer matches (a [request mismatch](#request-matching), or [drift](#drift) with `drift="fail"`), the test runs once more with those cassettes recorded, and only that run is reported. The first run calls no model.
+- The others replay. When a replay finds that a cassette no longer fits (a [request mismatch](#request-matching), [drift](#drift) with `drift="fail"`, more LLM calls than were recorded, or a tool call with no recording), the test runs once more with those cassettes recorded, and only that run is reported. The first run calls no model.
 - A recording cut short by an error is not saved, and the old cassette stays.
 - The end of the session lists the new cassettes, and each re-recorded cassette with the places that changed (what `agentverify diff` shows by default, never the values), to review before committing.
 
-Recording runs the real tools, as `record` does. A `mode=` passed to `cassette(...)` wins over the option.
+Recording runs the real tools, as `record` does. Running a test again takes the command-line option; `cassette(mode="record-stale")` records missing and expired cassettes, but a cassette that no longer fits fails as in replay. A `mode=` passed to `cassette(...)` wins over the option. The listed places leave out what the cassette's `match_ignore` leaves out.
 
 ## Comparing Cassettes
 
@@ -91,7 +91,7 @@ agentverify diff --all --ignore 'request[*].message[*].tool_result[*].now' a.yam
 
 - By default it compares what [request matching](#request-matching) compares (the model, tool names and schemas, the system prompt, the user's text: what makes a cassette need re-recording) and what [drift](#drift) compares (tool results, the number and roles of the messages, the provider's other parameters), and the number of interactions.
 - `--all` adds the rest of each request (the model's earlier answers in the history) and each response: its text, tool calls, and model version (`response[2].text`, `response[0].tool_call[0](get_weather).arguments.city`, `response[0].model`).
-- `--ignore` takes the same globs as `drift_ignore`, and may be repeated.
+- `--ignore` takes the same globs as `drift_ignore`, and may be repeated. A recorder's `match_ignore` is not known here: leave such places out with `--ignore`.
 - In Python: `cassette_diff(a, b, ignore=None, full=False)` returns the list of places.
 
 ## Expiry and the Cassette Report

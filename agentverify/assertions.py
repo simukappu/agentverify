@@ -1113,6 +1113,8 @@ def assert_retry_count(
         max_retries = deprecated.pop("max")
     if deprecated:
         raise TypeError(f"assert_retry_count() got an unexpected keyword argument {next(iter(deprecated))!r}")
+    if max_retries is None:
+        raise TypeError("assert_retry_count() missing required argument: 'max_retries'")
     limit = max_retries
     if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
         raise ValueError(

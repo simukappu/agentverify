@@ -154,3 +154,13 @@ def test_by_default_what_request_matching_compares_too(tmp_path):
     assert cassette_diff(a, b, ignore=["request[*].system", "request[*].model"]) == ["request[0].message[0](user).text", "request[0].tool[get_weather].schema.properties.unit.enum[0]"]
     no_model = cassette(tmp_path / "c.yaml", "Be brief.", "c", "Weather?", "")
     assert cassette_diff(no_model, no_model) == []
+
+
+def test_a_system_or_developer_message_and_only_the_users_text(tmp_path):
+    def cassette(path, system, image_type):
+        messages = [{"role": "system", "content": system}, {"role": "developer", "content": system}, {"role": "user", "content": [{"type": "text", "text": "Hi"}, {"type": "image", "source": {"media_type": image_type}}]}]
+        save_cassette(path, [(NormalizedRequest(messages=messages, model="m"), NormalizedResponse(content="ok"))], provider="openai")
+        return path
+
+    a, b = cassette(tmp_path / "a.yaml", "Be brief.", "image/png"), cassette(tmp_path / "b.yaml", "Be kind.", "image/jpeg")
+    assert cassette_diff(a, b) == ["request[0].message[0](system).text", "request[0].message[1](developer).text"]

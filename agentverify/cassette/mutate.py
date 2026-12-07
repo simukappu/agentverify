@@ -283,6 +283,9 @@ class ToolResultMutation:
     @property
     def name(self) -> str:
         """The old name of :attr:`kind`."""
+        from agentverify._deprecation import deprecated
+
+        deprecated("ToolResultMutation.name", ".kind")
         return self.kind
 
     def __repr__(self) -> str:
@@ -317,7 +320,8 @@ class AppliedMutation:
         return self.kind
 
     def to_dict(self) -> dict[str, Any]:
-        return {"kind": self.kind, "tool": self.tool, "call": self.call, "places": self.places, "requests": self.requests}
+        # "mutation" is the old name of "kind", kept in the manifest for 0.11.x.
+        return {"kind": self.kind, "mutation": self.kind, "tool": self.tool, "call": self.call, "places": self.places, "requests": self.requests}
 
 
 def change_result(rules: Sequence[ToolResultMutation], tool: str, call: int, result: Any) -> tuple[Any, list[AppliedMutation]]:

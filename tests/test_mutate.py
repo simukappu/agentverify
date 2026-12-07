@@ -112,7 +112,7 @@ def test_mutate_cassette_changes_the_calls_and_the_requests_copies(tmp_path):
     save_document(src, _document([history[:1], history[:3], history], [{"name": "weather", "arguments": {}, "step": 0, "result": first}, {"name": "weather", "arguments": {}, "step": 1, "result": second}]))
     dst = tmp_path / "out" / "a.stale.yaml"
     applied = mutate_cassette(src, dst, [ToolResultMutation("stale", "weather", set_field("temp", 99), calls=[1])])
-    assert [a.to_dict() for a in applied] == [{"kind": "stale", "tool": "weather", "call": 1, "places": ["temp"], "requests": [2]}]
+    assert [a.to_dict() for a in applied] == [{"kind": "stale", "mutation": "stale", "tool": "weather", "call": 1, "places": ["temp"], "requests": [2]}]
     document = load_document(dst)
     assert [json.loads(e["result"])["temp"] for e in document["tool_executions"]] == [21, 99]
     assert json.loads(document["interactions"][2]["request"]["messages"][4]["content"])["temp"] == 99
@@ -362,7 +362,8 @@ def test_an_error_as_success_result_the_tool_cannot_take_is_a_usage_error(tmp_pa
 def test_old_names_of_kind_warn():
     with pytest.warns(DeprecationWarning, match=r"ToolResultMutation\(name=...\) is deprecated; use kind="):
         rule = ToolResultMutation(name="stale", tool="t", changes=set_field("v", 1))
-    assert (rule.kind, rule.name) == ("stale", "stale")
+    with pytest.warns(DeprecationWarning, match=r"ToolResultMutation.name is deprecated"):
+        assert (rule.kind, rule.name) == ("stale", "stale")
     assert rule == ToolResultMutation("stale", "t", rule.changes) and rule != "stale"
     assert repr(rule).startswith("ToolResultMutation(kind='stale', tool='t'")
     with pytest.raises(TypeError, match="both kind and name"), pytest.warns(DeprecationWarning):

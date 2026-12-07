@@ -562,6 +562,7 @@ def _replay_or_miss(
         return (replayed or adapter.denormalize_response)(norm_resp)
     if recorder.on_missing == OnMissingRequest.FALLBACK:
         return _REPLAY_MISS
+    recorder._found_stale()  # record-stale records the cassette again
     raise CassetteMissingRequestError(
         f"No matching cassette entry for request #{recorder._replay_index + 1} (model={norm_req.model}): "
         f"{recorder.cassette_path.name} has {len(recorder._interactions)} recorded response(s), all replayed. "

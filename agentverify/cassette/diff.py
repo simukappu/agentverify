@@ -5,8 +5,9 @@ By default the comparison covers what request matching compares (the model, the 
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
-from typing import Iterable, Iterator, Optional, Union
+from typing import Callable, Iterable, Iterator, Optional, Union
 
 from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
 from agentverify.cassette.drift import compile_ignore, drift, ignored
@@ -45,14 +46,18 @@ def _all_texts(request: NormalizedRequest, response: NormalizedResponse, index: 
     return texts
 
 
+_SYSTEM_MESSAGE = re.compile(r"\.message\[\d+\]\((system|developer)\)\.")
+_USER_TEXT = re.compile(r"\.message\[\d+\]\(user\)\.(text|content\[\d+\]\.text)$")
+
+
 def _matched(where: str) -> bool:
-    """A place request matching compares: the system prompt, a tool definition, or the user's text (not a tool result in a user message)."""
+    """A place request matching compares: the system prompt (a parameter, or a system / developer message), a tool definition, or the user's text."""
     after = where.split("]", 1)[1]
-    return after.startswith((".system", ".tool[")) or ("(user)" in after and ".tool_result[" not in after)
+    return after.startswith((".system", ".tool[")) or bool(_SYSTEM_MESSAGE.match(after)) or bool(_USER_TEXT.match(after))
 
 
-def _default_texts(request: NormalizedRequest, index: int) -> dict[str, str]:
-    texts = {where: text for where, text in _all_texts(request, NormalizedResponse(), index).items() if where.startswith("request[") and _matched(where)}
+def _default_texts(request: NormalizedRequest, index: int, normalize: Callable[[str], str]) -> dict[str, str]:
+    texts = {where: normalize(text) for where, text in _all_texts(request, NormalizedResponse(), index).items() if where.startswith("request[") and _matched(where)}
     if request.model:
         texts[f"request[{index}].model"] = request.model
     return texts
@@ -72,14 +77,18 @@ def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Ite
 
         deprecated("cassette_diff(everything=...)", "full=")
         full = everything
-    patterns = compile_ignore(ignore)
+    return _diff(a, b, compile_ignore(ignore), full)
+
+
+def _diff(a: Union[str, Path], b: Union[str, Path], patterns: list[re.Pattern[str]], full: bool, normalize: Callable[[str], str] = lambda text: text) -> list[str]:
+    """``cassette_diff``; *normalize* applies a recorder's ``match_ignore`` (the record-stale summary)."""
     first, second = _load(a), _load(b)
     places: list[str] = []
     if len(first) != len(second):
         places.append(f"interactions (count {len(first)} → {len(second)})")
     for index, ((request_a, response_a), (request_b, response_b)) in enumerate(zip(first, second)):
-        found = drift(request_a, request_b, index, patterns)
-        before, after = _default_texts(request_a, index), _default_texts(request_b, index)
+        found = drift(request_a, request_b, index, patterns, normalize)
+        before, after = _default_texts(request_a, index, normalize), _default_texts(request_b, index, normalize)
         found += [where for where in set(before) | set(after) if before.get(where) != after.get(where) and not ignored(where, patterns)]
         if full:
             before, after = _all_texts(request_a, response_a, index), _all_texts(request_b, response_b, index)

@@ -26,7 +26,8 @@ CALLS = []
 def agent(rec):
     request = NormalizedRequest(messages=[{"role": "user", "content": "Weather?"}], model="m", parameters={"system": os.environ.get("PROMPT", "Be brief.")})
     if rec.mode == CassetteMode.REPLAY:
-        return rec.lookup(request).content
+        from agentverify.cassette.adapters.base import _replay_or_miss
+        return _replay_or_miss(rec, rec._adapter, request, lambda response: response).content
     CALLS.append(1)
     if os.environ.get("BREAK"):
         raise RuntimeError("the model is down")
@@ -125,3 +126,63 @@ def test_the_mode_on_the_recorder(tmp_path):
     from agentverify import LLMCassetteRecorder
 
     assert LLMCassetteRecorder(tmp_path / "none.yaml", mode=CassetteMode.RECORD_STALE).mode == CassetteMode.RECORD
+
+
+def test_more_calls_than_recorded_count_as_stale(project, monkeypatch):
+    _run(project)
+    path = project.path / "cassettes" / "weather.yaml"
+    document = yaml.safe_load(path.read_text())
+    document["interactions"] = []  # the agent now makes a call the cassette does not have
+    path.write_text(yaml.safe_dump(document))
+    result = _run(project)
+    result.assert_outcomes(passed=1)
+    result.stdout.fnmatch_lines(["*LIVE CALLS 1*", "cassettes/weather.yaml: interactions (count 0 → 1)"])
+
+
+def test_a_tool_call_with_no_recording_counts_as_stale(pytester):
+    pytester.makepyfile("""
+import os
+from agentverify import cassette_tool
+
+@cassette_tool
+def lookup(city):
+    return {"city": city}
+
+def test_tools(cassette):
+    with cassette("tools.yaml") as rec:
+        lookup(os.environ.get("CITY", "Tokyo"))
+""")
+    _run(pytester).assert_outcomes(passed=1)
+    import os
+
+    os.environ["CITY"] = "Paris"
+    try:
+        result = _run(pytester)
+    finally:
+        del os.environ["CITY"]
+    result.assert_outcomes(passed=1)
+    result.stdout.fnmatch_lines(["*agentverify: re-recorded cassettes*"])
+
+
+def test_tests_without_a_cassette_are_left_to_pytest(pytester):
+    pytester.makepyfile("def test_plain():\n    pass\n")
+    result = _run(pytester, "-v")
+    result.assert_outcomes(passed=1)
+
+
+def test_an_unreadable_previous_recording_does_not_fail_the_test(tmp_path):
+    from agentverify import LLMCassetteRecorder
+    from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+    from agentverify.cassette.recorder import _rerecord, _rerecorded
+
+    path = tmp_path / "w.yaml"
+    path.write_text("interactions: []\n")
+    _rerecord.add(str(path))
+    try:
+        rec = LLMCassetteRecorder(path, mode=CassetteMode.RECORD_STALE)
+        rec._previous = "interactions: [{request: 5}]\n"  # a layout the reader rejects
+        with rec:
+            rec.record(NormalizedRequest(messages=[], model="m"), NormalizedResponse(content="a"))
+    finally:
+        _rerecord.discard(str(path))
+    assert _rerecorded.pop() == (str(path), None, ["(the previous recording could not be read)"])

@@ -17,7 +17,7 @@ A review of the public API before 1.0. Old names keep working with a `Deprecatio
 
 - `assert_retry_count(max=...)`: use `max_retries=`.
 - `cassette_diff(everything=...)`: use `full=`, as the command's `--all`.
-- `ToolResultMutation(name=...)` and `AppliedMutation.mutation`: use `kind`, as `JudgePair(kind=...)`. The manifest's entries name it `kind`.
+- `ToolResultMutation(name=...)`, `ToolResultMutation.name`, and `AppliedMutation.mutation`: use `kind`, as `JudgePair(kind=...)`. The manifest's entries have both `kind` and, for 0.11.x, `mutation`.
 
 ### Coming in 1.0
 

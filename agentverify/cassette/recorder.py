@@ -361,12 +361,15 @@ class LLMCassetteRecorder:
         """Where the new recording differs from the one it replaced (``cassette_diff``'s default places)."""
         import tempfile
 
-        from agentverify.cassette.diff import cassette_diff
+        from agentverify.cassette.diff import _diff
 
         with tempfile.TemporaryDirectory() as folder:
             previous = Path(folder) / f"previous{self.cassette_path.suffix}"
             previous.write_text(self._previous or "", encoding="utf-8")
-            return cassette_diff(previous, self.cassette_path)
+            try:  # as request matching sees it: match_ignore applies
+                return _diff(previous, self.cassette_path, [], False, self._ignore)
+            except Exception:  # the new recording is saved; a summary line must not fail the test
+                return ["(the previous recording could not be read)"]
 
     @property
     def mutations(self) -> list[Any]:
@@ -524,6 +527,7 @@ class LLMCassetteRecorder:
             raise error
 
     def _found_stale(self) -> None:
+        """Called where a replay finds the cassette out of date (a mismatch, failing drift, a request or tool call with no recording)."""
         if self._requested_mode == CassetteMode.RECORD_STALE:
             _found_stale.append((self.test_id, str(self.cassette_path)))  # the plugin runs the test again, recording it
 

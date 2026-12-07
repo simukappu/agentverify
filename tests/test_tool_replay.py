@@ -1044,3 +1044,11 @@ class TestFaultsInFrameworkHooks:
             assert use_tool("other", "Seattle") == "Seattle"
         assert [e["result"] for e in yaml.safe_load(path.read_text())["tool_executions"]] == ["Tacoma is rainy", "Seattle"]
         assert [m.kind for m in rec.mutations] == ["city"]
+
+
+def test_a_tool_mismatch_on_a_session_without_a_cassette_recorder():
+    from agentverify.cassette.tools import ToolExecution, ToolSession
+
+    session = ToolSession(_Mode(CassetteMode.REPLAY), replayable=[ToolExecution("t", {"a": 1}, result=1)])
+    with pytest.raises(CassetteToolMismatchError):
+        session.take("t", {"a": 2})
