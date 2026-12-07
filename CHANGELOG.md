@@ -9,6 +9,7 @@ A review of the public API before 1.0. Old names keep working with a `Deprecatio
 - **Every error, `AgentVerifyError`, and `OnMissingRequest` import from `agentverify`.**
 - **`agentverify.faults`** is the public home of the fault rules and changes (`ToolResultMutation`, `set_field`, ...).
 - **The measuring APIs are marked provisional until 1.1** in the [API reference](docs/reference.md).
+- **`agentverify diff` also compares what request matching compares by default**: the model, tool names and schemas, the system prompt, and the user's text, so a prompt change shows without `--all`.
 
 ### Deprecations
 

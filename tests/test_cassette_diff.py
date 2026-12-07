@@ -134,3 +134,23 @@ def test_version_from_a_source_tree(capsys):
         with pytest.raises(SystemExit):
             main(["--version"])
     assert capsys.readouterr().out == "agentverify (not installed)\n"
+
+
+def test_by_default_what_request_matching_compares_too(tmp_path):
+    def cassette(path, system, unit, question, model):
+        tools = [{"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object", "properties": {"unit": {"enum": [unit]}}}}}]
+        history = [{"role": "user", "content": question}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": "21"}]}]
+        save_cassette(path, [(NormalizedRequest(messages=history, model=model, tools=tools, parameters={"system": system}), NormalizedResponse(content="ok"))], provider="anthropic")
+        return path
+
+    a = cassette(tmp_path / "a.yaml", "Be brief.", "c", "Weather?", "m-1")
+    b = cassette(tmp_path / "b.yaml", "Be kind.", "f", "Weather now?", "m-2")
+    assert cassette_diff(a, b) == [
+        "request[0].message[0](user).text",
+        "request[0].model",
+        "request[0].system",
+        "request[0].tool[get_weather].schema.properties.unit.enum[0]",
+    ]
+    assert cassette_diff(a, b, ignore=["request[*].system", "request[*].model"]) == ["request[0].message[0](user).text", "request[0].tool[get_weather].schema.properties.unit.enum[0]"]
+    no_model = cassette(tmp_path / "c.yaml", "Be brief.", "c", "Weather?", "")
+    assert cassette_diff(no_model, no_model) == []

@@ -77,8 +77,8 @@ agentverify diff tests/cassettes/weather.yaml samples/2026-12-07/tests/test_weat
 agentverify diff --all --ignore 'request[*].message[*].tool_result[*].now' a.yaml b.yaml
 ```
 
-- By default it compares what [drift](#drift) compares (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions.
-- `--all` adds every text of each request (system prompt, messages, tool definitions) and of each response: its text, tool calls, and model version (`response[2].text`, `response[0].tool_call[0](get_weather).arguments.city`, `response[0].model`).
+- By default it compares what [request matching](#request-matching) compares (the model, tool names and schemas, the system prompt, the user's text: what makes a cassette need re-recording) and what [drift](#drift) compares (tool results, the number and roles of the messages, the provider's other parameters), and the number of interactions.
+- `--all` adds the rest of each request (the model's earlier answers in the history) and each response: its text, tool calls, and model version (`response[2].text`, `response[0].tool_call[0](get_weather).arguments.city`, `response[0].model`).
 - `--ignore` takes the same globs as `drift_ignore`, and may be repeated.
 - In Python: `cassette_diff(a, b, ignore=None, full=False)` returns the list of places.
 

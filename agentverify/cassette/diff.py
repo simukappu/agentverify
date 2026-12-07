@@ -1,6 +1,6 @@
 """Compare two cassettes without running anything: ``cassette_diff`` and ``agentverify diff``.
 
-By default the comparison covers what drift covers (tool results, the number and roles of the messages, the provider's other parameters) and the number of interactions. ``full=True`` also compares every text of each request (system prompt, messages, tool definitions) and each response (its text, tool calls, and model version). Only the places that differ are returned, never the values.
+By default the comparison covers what request matching compares (the model, the tool names and schemas, the system prompt, the user's text) and what drift compares (tool results, the number and roles of the messages, the provider's other parameters), and the number of interactions. ``full=True`` also compares the rest of each request (the model's earlier answers in the history) and each response (its text, tool calls, and model version). Only the places that differ are returned, never the values.
 """
 
 from __future__ import annotations
@@ -45,6 +45,19 @@ def _all_texts(request: NormalizedRequest, response: NormalizedResponse, index: 
     return texts
 
 
+def _matched(where: str) -> bool:
+    """A place request matching compares: the system prompt, a tool definition, or the user's text (not a tool result in a user message)."""
+    after = where.split("]", 1)[1]
+    return after.startswith((".system", ".tool[")) or ("(user)" in after and ".tool_result[" not in after)
+
+
+def _default_texts(request: NormalizedRequest, index: int) -> dict[str, str]:
+    texts = {where: text for where, text in _all_texts(request, NormalizedResponse(), index).items() if where.startswith("request[") and _matched(where)}
+    if request.model:
+        texts[f"request[{index}].model"] = request.model
+    return texts
+
+
 def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Iterable[str]] = None, full: bool = False, *, everything: Optional[bool] = None) -> list[str]:
     """The places where cassette *b* differs from cassette *a*, as ``where`` strings (no values).
 
@@ -52,7 +65,7 @@ def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Ite
         a: The first cassette (the recording, say).
         b: The second (a sample, or next week's recording).
         ignore: Globs over the places, as for ``drift_ignore`` (``request[*].message[*].tool_result[*].now``).
-        full: Compare every request and response text too, not only what drift compares (the command's ``--all``). ``everything=`` is the old name, deprecated.
+        full: Compare every request and response text too, not only what request matching and drift compare (the command's ``--all``). ``everything=`` is the old name, deprecated.
     """
     if everything is not None:
         from agentverify._deprecation import deprecated
@@ -66,6 +79,8 @@ def cassette_diff(a: Union[str, Path], b: Union[str, Path], ignore: Optional[Ite
         places.append(f"interactions (count {len(first)} → {len(second)})")
     for index, ((request_a, response_a), (request_b, response_b)) in enumerate(zip(first, second)):
         found = drift(request_a, request_b, index, patterns)
+        before, after = _default_texts(request_a, index), _default_texts(request_b, index)
+        found += [where for where in set(before) | set(after) if before.get(where) != after.get(where) and not ignored(where, patterns)]
         if full:
             before, after = _all_texts(request_a, response_a, index), _all_texts(request_b, response_b, index)
             found += [where for where in sorted(set(before) | set(after)) if before.get(where) != after.get(where) and not ignored(where, patterns)]

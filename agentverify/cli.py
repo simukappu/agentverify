@@ -81,7 +81,7 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=f"agentverify {installed}")
     commands = top.add_subparsers(dest="command", required=True)
 
-    diff = commands.add_parser("diff", help="where two cassettes differ, without the values", description="List the places where cassette B differs from cassette A, without the values. By default the places drift compares (tool results, message roles, parameters) and the number of interactions; --all adds every request and response text. Exit status 1 when they differ.")
+    diff = commands.add_parser("diff", help="where two cassettes differ, without the values", description="List the places where cassette B differs from cassette A, without the values. By default what request matching compares (model, tool names and schemas, system prompt, user text), what drift compares (tool results, message roles, parameters), and the number of interactions; --all adds every other request and response text. Exit status 1 when they differ.")
     diff.add_argument("a", help="the first cassette (the recording)")
     diff.add_argument("b", help="the second cassette (a sample, or a later recording)")
     diff.add_argument("--ignore", action="append", default=[], metavar="GLOB", help="leave out places matching GLOB, as drift_ignore does (repeatable)")
