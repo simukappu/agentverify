@@ -613,7 +613,7 @@ Provide one `mock_response(content=..., tool_calls=[...])` per LLM call the agen
 
 ### GitHub Actions
 
-Replay on every PR needs no secret. A scheduled job measures the live model with a budget and re-records the stale cassettes for review:
+Replay on every PR needs no secret. A scheduled job re-records the stale cassettes, then measures the live model with a budget (live runs call the model and do not replay, so the fresh recordings are what later samples are compared with):
 
 ```yaml
 name: Agent tests
@@ -643,8 +643,10 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.14"}
       - run: pip install -r requirements.txt
-      - run: pytest --agentverify-live --agentverify-runs=5 --agentverify-max-calls=500 --agentverify-results=results.jsonl || true
       - run: pytest --cassette-mode=record-stale --cassette-max-age=30d
+        continue-on-error: true   # a test that fails after re-recording broke on today's model
+      - run: pytest --agentverify-live --agentverify-runs=5 --agentverify-max-calls=500 --agentverify-results=results.jsonl
+        continue-on-error: true   # a pass rate, not a gate
       - uses: actions/upload-artifact@v7
         with:
           name: measurements
@@ -653,7 +655,7 @@ jobs:
             tests/**/cassettes/
 ```
 
-The job uploads the pass rates and the re-recorded cassettes; review the cassette diffs before committing them. Cassettes live in a `cassettes/` directory next to each test file by default.
+The job uploads the re-recorded cassettes and the pass rates; review the cassette diffs before committing them. Both steps always run, and a failing one shows as failed. Cassettes live in a `cassettes/` directory next to each test file by default.
 
 ## Error Messages
 
