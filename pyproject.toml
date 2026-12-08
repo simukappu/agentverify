@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentverify"
-version = "0.10.0"
+version = "0.11.0"
 description = "Test AI agents deterministically in CI, and measure what a green replay hides: live sampling, fault injection, and judge calibration."
 readme = "README.md"
 license = {text = "MIT"}

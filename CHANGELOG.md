@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 (2026-12-08)
 
 A review of the public API before 1.0. Old names keep working with a `DeprecationWarning`.
 
