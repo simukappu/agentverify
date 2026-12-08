@@ -660,7 +660,7 @@ jobs:
             tests/**/cassettes/
 ```
 
-The job uploads the re-recorded cassettes and the pass rates; review the cassette diffs before committing them. Both steps always run, and a failing one shows as failed. The model here is on Amazon Bedrock, reached through GitHub's OIDC role, so the repository holds no key; for another provider, pass its key from `secrets` in `env:` instead. Cassettes live in a `cassettes/` directory next to each test file by default.
+The job uploads the re-recorded cassettes and the pass rates; review the cassette diffs before committing them. Both steps always run, and a failing one shows as failed. The model here is on Amazon Bedrock, reached through GitHub's OIDC role, so the repository holds no key; for another provider, pass its key from `secrets` in `env:` instead, such as `env: {OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}"}` in place of the AWS step. Cassettes live in a `cassettes/` directory next to each test file by default.
 
 ## Error Messages
 
