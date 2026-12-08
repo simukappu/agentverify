@@ -636,9 +636,14 @@ jobs:
   measure:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    permissions:
+      contents: read
+      id-token: write   # for the AWS role below: no long-lived key in the repository
     steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.BEDROCK_ROLE_ARN }}   # a role that may only invoke the Bedrock models you use
+          aws-region: us-west-2
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: {python-version: "3.14"}
@@ -655,7 +660,7 @@ jobs:
             tests/**/cassettes/
 ```
 
-The job uploads the re-recorded cassettes and the pass rates; review the cassette diffs before committing them. Both steps always run, and a failing one shows as failed. Cassettes live in a `cassettes/` directory next to each test file by default.
+The job uploads the re-recorded cassettes and the pass rates; review the cassette diffs before committing them. Both steps always run, and a failing one shows as failed. The model here is on Amazon Bedrock, reached through GitHub's OIDC role, so the repository holds no key; for another provider, pass its key from `secrets` in `env:` instead. Cassettes live in a `cassettes/` directory next to each test file by default.
 
 ## Error Messages
 
