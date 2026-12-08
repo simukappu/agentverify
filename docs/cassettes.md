@@ -34,6 +34,19 @@ With `previous_response_id` or `conversation`, the API keeps earlier turns on th
 
 ## Async and Concurrent Calls
 
+The cassette is a plain context manager, so it works around `await` calls too, in a sync test that runs the agent with `asyncio.run()` or inside your own async test:
+
+```python
+def test_async_agent(cassette):
+    async def main():
+        with cassette("judge.yaml", provider="openai") as rec:
+            await run_agent("A detective story in space.")
+        return rec.to_execution_result()
+
+    result = asyncio.run(main())
+    assert_final_output(result, contains="detective")
+```
+
 Async clients of OpenAI, Anthropic, Gemini, LiteLLM, and Bedrock (`aiobotocore` / `aioboto3`) are recorded and replayed. agentverify does not depend on `pytest-asyncio` or `anyio`; use whichever you already have, or `asyncio.run()` in a sync test.
 
 Calls may overlap (`asyncio.gather`, threads). Replay matches each request to its recording on the model, tool names, system prompt, user text, and history length, so calls that finish in another order than when recorded still get their own responses; requests identical in all of these replay in recorded order. Concurrent agents keep their own `step_probe` steps and tool results.
@@ -48,6 +61,31 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 - Replay returns the recorded result only. What a tool does to the agent's own state is not replayed: Google ADK `tool_context.state`, Pydantic AI `deps`, an OpenAI Agents SDK context object, or anything else the tool changes in the process. LangChain tool callbacks (`on_tool_start` / `on_tool_end`) do not fire for a replayed call either. Pass `replay_tools=False` when a test depends on these.
 - MCP servers still start on replay, since the agent lists their tools.
 - Cassettes recorded before 0.7.0 have no `tool_executions`, and their tools run for real.
+
+## Sanitization
+
+Cassettes are sanitized by default when recording. Before saving, agentverify redacts:
+
+- values that match a built-in key pattern, anywhere in the cassette
+- call arguments and headers under a credential key, whatever their format: `api_key`, `authorization`, `x-api-key`, `cookie`, and names ending in `token`, `secret`, `password`, and similar (for example in `extra_headers`)
+
+Built-in patterns (`DEFAULT_PATTERNS`) cover OpenAI and Anthropic API keys (`sk-...`, `sk-ant-...`), AWS access keys (`AKIA...`, `ASIA...`), Amazon Bedrock API keys (`ABSK...`, `bedrock-api-key-...`), Google API keys (`AIza...`), GitHub tokens (`ghp_...`, `github_pat_...`), and Bearer tokens.
+
+A custom list replaces the built-in patterns, so extend `DEFAULT_PATTERNS` to keep them. Credential keys in call arguments are redacted either way:
+
+```python
+from agentverify import DEFAULT_PATTERNS, SanitizePattern
+
+custom_patterns = [
+    *DEFAULT_PATTERNS,
+    SanitizePattern(name="internal_token", pattern=r"tok-[a-f0-9]{32}", replacement="tok-***REDACTED***"),
+]
+
+with cassette("test.yaml", provider="openai", sanitize=custom_patterns) as rec:
+    run_my_agent("Do something")
+```
+
+`sanitize=False` turns sanitization off (not recommended). Request matching and drift compare the request sanitized the same way.
 
 ## Request Matching
 

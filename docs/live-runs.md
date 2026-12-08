@@ -1,6 +1,6 @@
 # Live Runs in Detail
 
-The details behind [Live Runs and Pass Rates](../README.md#live-runs-and-pass-rates) in the README.
+The details behind [Live Runs and Measuring](../README.md#live-runs-and-measuring) in the README.
 
 A replayed cassette passing says that one recorded run passed its assertions. Each re-recording draws one more run from the model. Live runs draw several at once, and keep what they saw.
 

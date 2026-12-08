@@ -12,7 +12,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](../README.md#assertion-modes), [Allowed Tools](../README.md#allowed-tools) |
 | Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](../README.md#budgets-and-final-output) |
 | Step assertions | `assert_step`, `assert_step_output`, `assert_step_uses_result_from`, `step_probe`, `ProbeHandle` | [Step-Level Assertions](../README.md#step-level-assertions), [`step_probe`](#step_probe) |
-| Handoffs | `assert_handoffs`, `assert_no_handoff` | [Multi-Agent Handoffs](../README.md#multi-agent-handoffs) |
+| Handoffs | `assert_handoffs`, `assert_no_handoff` | [Multi-Agent Handoffs](../README.md#multi-agent-handoffs), [handoffs.md](handoffs.md) |
 | Tool results | `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, `assert_retry_count` | [Tool Result Assertions](../README.md#tool-result-assertions), [tool-results.md](tool-results.md) |
 | What the model was sent | `iter_request_texts`, `assert_no_credential_urls` (`agentverify.credentials.CREDENTIAL_QUERY_NAMES`) | [README](../README.md#checking-what-the-model-was-sent), [cassettes.md](cassettes.md#checking-what-the-model-was-sent) |
 | Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS`, `OnMissingRequest` | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
@@ -20,10 +20,10 @@ Every public name, what it is for, and where it is described. Names are imported
 | Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.faults` | [faults.md](faults.md) |
 | Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
-| Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm) |
+| Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
-| Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces) |
-| pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-pass-rates), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
+| Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces), [below](#production-traces-from_otel) |
+| pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`, `collect=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-measuring), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
 Names in the measuring rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
@@ -50,7 +50,7 @@ result = rec.to_execution_result()
 | `on_missing` | `OnMissingRequest.ERROR` | What a replayed request or tool call with no recording does; see below |
 | `match_requests` | `True` | [Request matching](cassettes.md#request-matching) |
 | `match_ignore` | `None` | Regular expressions left out of request matching and drift |
-| `sanitize` | `True` | [Sanitization](../README.md#cassette-sanitization): `True`, `False`, or a list of `SanitizePattern` |
+| `sanitize` | `True` | [Sanitization](cassettes.md#sanitization): `True`, `False`, or a list of `SanitizePattern` |
 | `replay_tools` | `True` | [Tool replay](cassettes.md#tool-replay) |
 | `max_age` / `on_expired` | `None` / `"error"` | [Expiry](cassettes.md#expiry-and-the-cassette-report) |
 | `drift` / `drift_ignore` | `"off"` / `None` | [Drift](cassettes.md#drift) |
@@ -94,6 +94,18 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 
 ## Result Objects
 
+`ExecutionResult.from_dict()` accepts these keys (`from_json()` takes the same as JSON, and `to_dict()` / `to_json()` write them):
+
+| Key | Type | Description |
+|---|---|---|
+| `steps` | `list[dict]` | Each step has `index` (int), `source` (`"llm"` / `"probe"` / `"tool"`), `tool_calls` (list), `tool_results` (list), `tool_results_meta` (list or None, see [tool-results.md](tool-results.md)), `output` (str or None), `input_context` (dict or None), `name` (str or None), `agent` (str or None), `token_usage` (dict or None), `duration_ms` (float or None) |
+| `tool_calls` | `list[dict]` | A shortcut for one step: when `steps` is absent, the calls become a single step. Each has `name` (str, required), `arguments` (dict), `result` (any), `call_id` (str) |
+| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}` |
+| `total_cost_usd` | `float` or `None` | Set it yourself: it is not computed from tokens or read from cassettes |
+| `duration_ms` | `float` or `None` | Wall-clock time, filled in by the `cassette` fixture and `MockLLM` |
+| `final_output` | `str` or `None` | The agent's final text |
+| `handoffs` | `list[dict]` or `None` | `{"from_agent", "to_agent", "step"}` entries; without it, handoffs come from the steps' `agent` ([handoffs.md](handoffs.md)) |
+
 - `ExecutionResult.from_dict()`, `from_json()`, `to_dict()`, `to_json()`: see [Build an ExecutionResult](../README.md#build-an-executionresult)
 - `ExecutionResult.from_flat_tool_calls(tool_calls, *, token_usage=None, total_cost_usd=None, duration_ms=None, final_output=None)`: a single-step result from a list of `ToolCall`s
 - `ExecutionResult.tool_calls`: every step's tool calls in order; `steps`, `handoffs`, `final_output`, `token_usage`, `total_cost_usd`, `duration_ms`
@@ -101,6 +113,33 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 - `ToolCall(name, arguments, result=None, call_id=None)`: `call_id` is not compared
 - `TokenUsage(input_tokens, output_tokens)` and its `total_tokens`
 - `Handoff(from_agent, to_agent, step=None)`
+
+## `assert_tool_calls_allowed` Conditions
+
+The conditions are a small part of JSON Schema, as tool parameter schemas use it: `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `required`, `properties`, and `additionalProperties`. Any other keyword raises `ValueError` rather than being ignored. Values are compared strictly: booleans are never numbers, `number` takes no NaN or infinity, `enum` and `const` compare types (`True` is not `1`), and, unlike JSON Schema, `integer` takes no float such as `3.0`. A failure (`ToolPolicyError`) lists each call outside the policy with its position, `call_id`, and reasons.
+
+## `assert_step_uses_result_from`
+
+`assert_step_uses_result_from(result, step, depends_on, via="any")` looks for any value step `depends_on` produced (its `tool_results`, `tool_calls[*].result`, or `output`; `via="tool_result"` or `"output"` keeps one) inside step `step`'s `input_context` or `tool_calls[*].arguments`. Strings are matched as substrings; numbers and booleans structurally, inside containers too; JSON text in tool results is read as the values it holds. `step` and `depends_on` take a step's index or name.
+
+For example, if step 0's `list_issues` returned `[{"number": 1}, {"number": 2}]` and step 1 called `get_issue(issue_number=2)`, the `2` that step 0 produced is in step 1's arguments, and the assertion passes. The [LangChain issue triage example](https://github.com/simukappu/agentverify/tree/main/examples/langchain-issue-triage) checks this. On cassette replay, each step's tool results are read from the request that continues its conversation, where the agent sent them back to the model.
+
+## `MockLLM` and `mock_response`
+
+`MockLLM(responses, provider="openai")` answers the agent's LLM calls with `responses` in order, and raises `CassetteMissingRequestError` when the agent makes more calls than were given. `mock_response()` builds one response:
+
+- `content`: the text the model returns
+- `tool_calls`: `(name, arguments)` tuples or `{"name": ..., "arguments": ...}` dicts; add `"id"` for a fixed tool call id (otherwise each call gets a unique one)
+- `input_tokens` / `output_tokens`: token usage to report
+
+Tools run for real under `MockLLM`.
+
+## Production Traces (`from_otel`)
+
+`agentverify.traces.from_otel(source)` reads an OTLP JSON file or document, or the spans of the OpenTelemetry SDK (`InMemorySpanExporter.get_finished_spans()`), and returns one `ExecutionResult` per trace. Each model call becomes a step with its tool calls, tool results and errors, token usage, and agent; agent changes become [handoffs](handoffs.md). Tested with the traces of Strands Agents, Pydantic AI, and Google ADK, and of the OpenAI Agents SDK through OpenInference and OpenLLMetry.
+
+- Arguments, results, and text are in a trace only when the instrumentation captures message content. Without it, steps still carry tool names, errors, agents, and token usage.
+- Tool results keep the shape the trace stores them in, which can differ from what the framework adapter returns for the same run (Strands stores the result's content blocks, ADK a `{"result": ...}` dict).
 
 ## Errors
 

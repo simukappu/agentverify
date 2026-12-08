@@ -10,8 +10,6 @@
 
 agentverify is a pytest plugin, with a small `agentverify` command, for deterministic testing of AI agent actions. Record real LLM calls and the agent's tool calls once, and replay them in CI with zero cost, or run against a live LLM with flexible matchers that tolerate prompt variation. Either way, assert exactly what your agent did: which tools it called, what data flowed between steps, how much it cost, and whether it stayed within your safety rules.
 
-A replay that passes says one recorded run passed. agentverify also measures the rest: it samples the live model run after run with the same assertions, puts faults with a known answer into tool results, and calibrates the judge you use against them.
-
 ![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
 
 Specifically:
@@ -48,7 +46,7 @@ This is probably for you if:
 agentverify tests and measures what the agent did. It runs next to a quality-evaluation tool, not instead of one:
 
 - **On every PR: agentverify replay.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](#production-traces).
-- **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Measuring What Replay Hides](#measuring-what-replay-hides)).
+- **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Live Runs and Measuring](#live-runs-and-measuring)).
 - **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying, and check the judge with [`calibrate_judge`](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge).
 
 ## Install
@@ -152,30 +150,7 @@ def test_weather_agent(cassette):
     )
 ```
 
-Want to go deeper? Step-level assertions verify the ReAct structure and the data flow between the two steps:
-
-```python
-from agentverify import assert_step, assert_step_uses_result_from
-
-@pytest.mark.agentverify
-def test_weather_agent_steps(cassette):
-    with cassette("weather_seattle.yaml", provider="bedrock") as rec:
-        weather_agent("What's the weather in Seattle?")
-    result = rec.to_execution_result()
-
-    # First step must call /points/ to discover the forecast office
-    assert_step(result, step=0, expected_tool=ToolCall(
-        "http_request", {"method": "GET", "url": MATCHES(r"/points/")},
-    ), partial_args=True)
-
-    # Second step must call /forecast/ AND use data from the first step's result
-    assert_step(result, step=1, expected_tool=ToolCall(
-        "http_request", {"method": "GET", "url": MATCHES(r"/forecast")},
-    ), partial_args=True)
-    assert_step_uses_result_from(result, step=1, depends_on=0)
-```
-
-`MATCHES(pattern)` is a regex matcher. See [Assertion Modes](#assertion-modes) for `ANY`, `MATCHES`, `OrderMode`, and `partial_args`, and [Step-Level Assertions](#step-level-assertions) for the step API. More agents, from an LLM-as-a-judge loop to an ADK agent team, are in the [Examples](#examples).
+`MATCHES(pattern)` is a regex matcher. See [Assertion Modes](#assertion-modes) for `ANY`, `MATCHES`, `OrderMode`, and `partial_args`. The example's tests also check each ReAct step and that the second call uses the first one's result ([Step-Level Assertions](#step-level-assertions)). More agents, from an LLM-as-a-judge loop to an ADK agent team, are in the [Examples](#examples).
 
 ## Build an ExecutionResult
 
@@ -185,19 +160,7 @@ Every agentverify assertion takes an `ExecutionResult`. You can build one three 
 2. **From a built-in adapter**: one-liner for LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, and CrewAI. See [Framework Integration](#framework-integration).
 3. **From a custom converter**: for frameworks or pure-Python agents not covered by a built-in adapter, map your output to the schema below. See [`examples/custom-converter-python-agent/`](https://github.com/simukappu/agentverify/tree/main/examples/custom-converter-python-agent) for a complete walkthrough with an Anthropic SDK agent, including a pre-recorded cassette and step-level tests.
 
-`ExecutionResult.from_dict()` accepts these keys:
-
-| Key | Type | Description |
-|---|---|---|
-| `steps` | `list[dict]` | Each step dict has `index` (int), `source` (`"llm"` / `"probe"` / `"tool"`), `tool_calls` (list), `tool_results` (list), `tool_results_meta` (list or None, see [Tool Result Assertions](#tool-result-assertions)), `output` (str or None), `input_context` (dict or None), `name` (str or None), `agent` (str or None), `token_usage` (dict or None), `duration_ms` (float or None). See [Step-Level Assertions](#step-level-assertions) |
-| `tool_calls` | `list[dict]` | **Shortcut for single-step cases**: when `steps` is absent, a flat `tool_calls` list is wrapped into a single synthetic step. Used throughout the [Quick Start](#quick-start). Each dict has `name` (str, required), `arguments` (dict, optional), `result` (any, optional), `call_id` (str, optional) |
-| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}` |
-| `total_cost_usd` | `float` or `None` | Total cost in USD (must be set manually, not auto-calculated from tokens or populated from cassettes) |
-| `duration_ms` | `float` or `None` | Wall-clock duration in milliseconds (auto-populated by the `cassette` fixture and `MockLLM`) |
-| `final_output` | `str` or `None` | The agent's final text response |
-| `handoffs` | `list[dict]` or `None` | `{"from_agent", "to_agent", "step"}` entries; without it, handoffs are derived from the steps' `agent`. See [Multi-Agent Handoffs](#multi-agent-handoffs) |
-
-`ExecutionResult.from_json(json_string)` and `to_dict()` / `to_json()` are also available for serialization.
+The keys `from_dict()` takes (`steps`, or a flat `tool_calls` for one step, `token_usage`, `total_cost_usd`, `duration_ms`, `final_output`, `handoffs`) are in the [API reference](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#result-objects); `from_json()`, `to_dict()`, and `to_json()` use the same shape.
 
 ## Record & Replay with Cassettes
 
@@ -297,42 +260,50 @@ The rules for ages, the report, and the calls cassettes cannot record are in [do
 
 ### Async Agents
 
-The cassette is a plain context manager, so it works around `await` calls too, in a sync test that runs the agent with `asyncio.run()` or inside your own async test. Async clients of every provider are recorded, and calls that overlap (`asyncio.gather`, threads) replay with their own responses:
-
-```python
-def test_async_agent(cassette):
-    async def main():
-        with cassette("judge.yaml", provider="openai") as rec:
-            await run_agent("A detective story in space.")
-        return rec.to_execution_result()
-
-    result = asyncio.run(main())
-    assert_final_output(result, contains="detective")
-```
+The cassette is a plain context manager, so it works around `await` calls too. Async clients of every provider are recorded, and calls that overlap (`asyncio.gather`, threads) replay with their own responses ([example](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#async-and-concurrent-calls)).
 
 ### Cassette Sanitization
 
-Cassettes are sanitized by default when recording. Before saving, agentverify redacts:
-- values that match a built-in key pattern, anywhere in the cassette
-- call arguments and headers under a credential key, whatever their format: `api_key`, `authorization`, `x-api-key`, `cookie`, and names ending in `token`, `secret`, `password`, and similar (for example in `extra_headers`)
+Recordings are sanitized before they are saved: API keys and tokens of the common providers, Bearer tokens, and call arguments and headers under credential keys (`api_key`, `authorization`, `cookie`, ...) are redacted. Add patterns of your own with `sanitize=[*DEFAULT_PATTERNS, SanitizePattern(...)]` ([details](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#sanitization)).
 
-Built-in patterns (`DEFAULT_PATTERNS`) cover OpenAI and Anthropic API keys (`sk-...`, `sk-ant-...`), AWS access keys (`AKIA...`, `ASIA...`), Amazon Bedrock API keys (`ABSK...`, `bedrock-api-key-...`), Google API keys (`AIza...`), GitHub tokens (`ghp_...`, `github_pat_...`), and Bearer tokens.
+## Live Runs and Measuring
 
-A custom list replaces the built-in patterns, so extend `DEFAULT_PATTERNS` to keep them. Credential keys in call arguments are redacted either way:
+A replay that passes says one recorded run passed. A live model does not take the same path every time: a supervisor may route to the wrong agent one run in ten. The same tests measure that, run against the live model:
 
 ```python
-from agentverify import DEFAULT_PATTERNS, SanitizePattern
-
-custom_patterns = [
-    *DEFAULT_PATTERNS,
-    SanitizePattern(name="internal_token", pattern=r"tok-[a-f0-9]{32}", replacement="tok-***REDACTED***"),
-]
-
-with cassette("test.yaml", provider="openai", sanitize=custom_patterns) as rec:
-    run_my_agent("Do something")
+@pytest.mark.agentverify(runs=10, min_pass_rate=0.9)
+def test_routes_billing_questions(cassette):
+    with cassette("billing.yaml", provider="openai") as rec:
+        run_supervisor("Why was I charged twice?")
+    assert_handoffs(rec.to_execution_result(), expected=[Handoff(ANY, "billing")], order=OrderMode.IN_ORDER)
 ```
 
-Pass `sanitize=False` to disable sanitization entirely (not recommended).
+```bash
+pytest                      # replays the cassette once, as usual
+pytest --agentverify-live   # runs it 10 times against the live model; fails below 90%
+pytest --agentverify-live --agentverify-runs=10 --agentverify-max-calls=2000 \
+       --agentverify-samples=samples/week1 --agentverify-results=samples/week1.jsonl   # the whole suite, sampled
+```
+
+Under `--agentverify-live`, each cassette calls the real model and tools and never writes over the recording. Each run is a full run of the test, fixtures included. `--agentverify-runs` gives every test that uses `cassette` that many runs, and agentverify's assertions record their outcome instead of stopping the test, so each one gets its own pass rate (label them with `tag=`). `--agentverify-samples` keeps each run's cassettes, `--agentverify-results` writes the runs and pass rates (with Wilson intervals and pass@k) as JSON Lines, and `--agentverify-max-calls` / `--agentverify-max-tokens` cap the cost ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md)).
+
+![Ten live runs of a home agent: the tool-call assertions pass every time, the wording of the alert fails three times in ten, and agentverify power shows how long each re-check schedule takes to notice](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/live-runs.png)
+
+Then, from what was measured:
+
+- **Diffs**: `agentverify diff recording.yaml sample.yaml` lists where two cassettes differ, never the values ([docs](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#comparing-cassettes)).
+- **Schedules**: `agentverify power` turns the failure rates into how long a re-check schedule takes to find each failure ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md#how-often-to-check)).
+- **Faults and judges**: `mutate_cassette` changes tool results by fixed rules (a stale value, swapped owners, an error shown as success), so you know which runs are broken, and `calibrate_judge` measures your judge on them: false flags, recall, and agreement with people ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md)).
+
+```python
+from agentverify import JudgePair, ToolResultMutation, calibrate_judge, mutate_cassette
+from agentverify.faults import set_field
+
+mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml",
+                [ToolResultMutation("stale-lock-state", "get_lock_state", set_field("locked", True))])
+# Replay both cassettes, give your judge each run, and see how often it notices
+report = calibrate_judge([JudgePair(original=run, mutated=broken, kind="stale-lock-state")], my_judge)
+```
 
 ## Assertion Modes
 
@@ -400,7 +371,7 @@ assert_tool_calls_allowed(result, allowed={
 
 ![An MCP agent's tool calls outside the allow list: a list_issues call with state 'all', and a get_issue call on another repository](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/safety.png)
 
-The conditions are a small part of JSON Schema, as tool parameter schemas use it: `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `required`, `properties`, and `additionalProperties`. Any other keyword raises `ValueError` rather than being ignored. Values are compared strictly: booleans are never numbers, `number` takes no NaN or infinity, `enum` and `const` compare types (`True` is not `1`), and, unlike JSON Schema, `integer` takes no float such as `3.0`. A failure (`ToolPolicyError`) lists each call outside the policy with its position, `call_id`, and reasons.
+The conditions are the part of JSON Schema that tool parameter schemas use (`type`, `enum`, `minimum`, `maxLength`, `pattern`, `required`, `properties`, `additionalProperties`, ...), compared strictly; an unknown keyword raises `ValueError` ([rules](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#assert_tool_calls_allowed-conditions)). A failure (`ToolPolicyError`) lists each call outside the policy with its position and reasons.
 
 ### Budgets and Final Output
 
@@ -457,11 +428,7 @@ assert_step_uses_result_from(result, step=2, depends_on=1)
 assert_step_uses_result_from(result, step=2, depends_on=1, via="tool_result")
 ```
 
-The check searches for any produced value (step M's `tool_results`, `tool_calls[*].result`, or `output`) inside step N's `input_context` or `tool_calls[*].arguments`. Strings are substring-matched; primitives (numbers, booleans) are matched structurally inside containers; JSON-encoded tool results are descended automatically.
-
-To see this concretely with a different example: if step 0's `list_issues` tool returned `[{"number": 1}, {"number": 2}]` and step 1 called `get_issue(issue_number=2)`, the check finds that the number `2` produced by step 0 shows up in step 1's arguments. Data flows correctly. This is exactly the pattern the [LangChain GitHub issue triage example](https://github.com/simukappu/agentverify/tree/main/examples/langchain-issue-triage) verifies.
-
-This works on cassette replay: each step's tool results are read from the request that continues its conversation, where the agent sent them back to the model, for every provider.
+It looks for a value step 1 produced (a tool result or its output) in step 2's input or tool arguments, and works on cassette replay for every provider ([rules and an example](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#assert_step_uses_result_from)).
 
 ### Workflow-Style Agents with `step_probe`
 
@@ -514,12 +481,7 @@ assert_no_handoff(result, to_agent="admin_expert")
 assert_step(result, step=1, agent="research_expert", expected_tool=ToolCall("web_search", ANY))
 ```
 
-`result.handoffs` lists them, and `Step.agent` names the agent at each step.
-
-- The framework adapters (`from_openai_agents`, `from_langgraph`, `from_google_adk`, `from_crewai`) and `from_otel` take agent names from the framework, and a handoff is a change of acting agent. Tool names are not read, so an ordinary tool named `transfer_to_savings` is not a handoff and a handoff tool renamed with `tool_name_override` still is.
-- A cassette has no agent names. It reads handoffs from the `transfer_to_<agent>` / `transfer_back_to_<agent>` tool calls that the OpenAI Agents SDK and langgraph-supervisor make, and from Google ADK's `transfer_to_agent(agent_name=...)`. It names each step after the last handoff in its request history, or after the previous step's handoff when a new user turn follows that one. The first agent is unnamed (`Handoff(ANY, "research_expert")`), and returns to a supervisor are seen only when the framework writes them into the history, as langgraph-supervisor does by default.
-
-Plain-string names compare as handoff tools spell them: `"Billing Agent"` matches `billing_agent`.
+`result.handoffs` lists them, and `Step.agent` names the agent at each step. The framework adapters and `from_otel` take the names from the framework; a cassette reads them from the handoff tool calls (`transfer_to_<agent>`, ADK's `transfer_to_agent`), so the first agent is unnamed: `Handoff(ANY, "research_expert")`. How each is read, and how names compare, is in [docs/handoffs.md](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md).
 
 ## Tool Result Assertions
 
@@ -581,10 +543,7 @@ for result in from_otel("traces.jsonl"):  # an OTLP JSON export
     assert_no_tool_errors(result)
 ```
 
-It reads an OTLP JSON file or document, or the spans of the OpenTelemetry SDK (`InMemorySpanExporter.get_finished_spans()`). Each model call becomes a step with its tool calls, tool results and errors, token usage, and agent, and agent changes become handoffs (an agent called as a tool, or agents running in parallel, are not handoffs). Tested with the traces of Strands Agents, Pydantic AI, and Google ADK, and of the OpenAI Agents SDK through OpenInference and OpenLLMetry.
-
-- Arguments, results, and text are in a trace only when the instrumentation captures message content. Without it, steps still carry tool names, errors, agents, and token usage.
-- Tool results keep the shape the trace stores them in, which can differ from what the framework adapter returns for the same run (Strands stores the result's content blocks, ADK a `{"result": ...}` dict).
+It reads an OTLP JSON export or the OpenTelemetry SDK's spans, and is tested with the traces of Strands Agents, Pydantic AI, Google ADK, and the OpenAI Agents SDK (through OpenInference and OpenLLMetry). Arguments, results, and text are there only when the instrumentation captures message content ([details](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#production-traces-from_otel)).
 
 ## Framework Integration
 
@@ -605,21 +564,13 @@ agentverify ships with built-in adapters for popular agent frameworks. No conver
 LangChain 1.x `create_agent` returns a LangGraph graph, so pass its result to `from_langgraph`.
 
 ```python
-from agentverify.frameworks.langchain import from_langchain
-from agentverify.frameworks.langgraph import from_langgraph
-from agentverify.frameworks.openai_agents import from_openai_agents
 from agentverify.frameworks.strands import from_strands
 
-execution_result = from_langgraph(app.invoke({"messages": [...]}))
-execution_result = from_openai_agents(Runner.run_sync(agent, "your prompt"))
-
-# Strands: the agent after the call (its messages include earlier calls; clear them between tests)
 weather_agent("What's the weather in Seattle?")
-execution_result = from_strands(weather_agent)
-
-# Legacy AgentExecutor: pass the history to capture token usage
-execution_result = from_langchain(result, messages=memory.chat_memory.messages)
+execution_result = from_strands(weather_agent)  # the agent keeps its messages: clear them between tests
 ```
+
+The legacy LangChain `AgentExecutor` keeps no token usage in its result: pass the history, `from_langchain(result, messages=memory.chat_memory.messages)`.
 
 ### Custom Converters
 
@@ -663,87 +614,55 @@ def test_agent_routes_to_weather_tool():
     assert_no_tool_call(result, forbidden_tools=["delete_user"])
 ```
 
-`mock_response()` accepts:
-
-- `content`: the final text message the LLM should return.
-- `tool_calls`: a list of `(name, arguments)` tuples or `{"name": ..., "arguments": ...}` dicts; add `"id"` for a fixed tool call id (otherwise each call gets a unique one).
-- `input_tokens` / `output_tokens`: optional token usage to report.
-
-Provide one `mock_response(...)` per LLM call your agent is expected to make. If your agent makes more calls than you've queued, `MockLLM` raises [`CassetteMissingRequestError`](#error-messages) so under-specified tests fail loudly.
+Provide one `mock_response(content=..., tool_calls=[...])` per LLM call the agent makes ([arguments](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#mockllm-and-mock_response)); one call too many raises `CassetteMissingRequestError`, so an under-specified test fails loudly.
 
 Use `MockLLM` for routing logic and hypothetical responses written in the test; use cassettes for fidelity with real LLM output and to catch prompt regressions.
-
-## Live Runs and Pass Rates
-
-A live model does not take the same path every time: a supervisor may route to the wrong agent one run in ten. To measure that with the same assertions, mark the test with how many runs it takes and the share that must pass:
-
-```python
-@pytest.mark.agentverify(runs=10, min_pass_rate=0.9)
-def test_routes_billing_questions(cassette):
-    with cassette("billing.yaml", provider="openai") as rec:
-        run_supervisor("Why was I charged twice?")
-    assert_handoffs(rec.to_execution_result(), expected=[Handoff(ANY, "billing")], order=OrderMode.IN_ORDER)
-```
-
-```bash
-pytest                      # replays the cassette once, as usual
-pytest --agentverify-live   # runs it 10 times against the live model; fails below 90%
-```
-
-Under `--agentverify-live`, every `cassette` in a test marked with `runs=` calls the real model and tools and never writes over the cassette, whatever `mode` or `cassette_dir` it was given. Each run is a full run of the test, with its function-scoped fixtures set up again, so async tests (pytest-asyncio, anyio) and parametrized tests work as usual. A run that skips is not counted. The end of the session lists each test's pass rate and failed runs (under pytest-xdist too). It costs one agent run per `runs`, so it fits a nightly job or a check before release, not every PR. `min_pass_rate` defaults to 1.0.
-
-To measure what a green replay was hiding, run the suite as it is, sample by sample:
-
-```bash
-pytest --agentverify-live --agentverify-runs=10 --agentverify-samples=samples/2026-12-07 --agentverify-results=samples/2026-12-07.jsonl
-```
-
-![Ten live runs of a home agent: the tool-call assertions pass every time, the wording of the alert fails three times in ten, and agentverify power shows how long each re-check schedule takes to notice](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/live-runs.png)
-
-`--agentverify-runs` gives every test that uses `cassette` (and has no `runs=`) that many runs. During a live run, each agentverify assertion records its outcome and the test goes on, so every assertion is judged on every run; label them with `tag=` (`assert_no_tool_call(result, ["delete_all"], tag="outer")`). `--agentverify-samples` saves each run's cassettes, and `--agentverify-results` writes every run and assertion, with pass rates, Wilson intervals, and pass@k, as JSON Lines. See [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md).
-
-## Measuring What Replay Hides
-
-The same tests, used to measure the agent rather than pass or fail it:
-
-- **Samples**: `--agentverify-runs` and `--agentverify-samples` run the suite against the live model several times and keep each run's cassettes; `--agentverify-results` gives each assertion's pass rate ([above](#live-runs-and-pass-rates)).
-- **Diffs**: `agentverify diff recording.yaml sample.yaml` lists where two cassettes differ, never the values ([docs](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#comparing-cassettes)).
-- **Faults**: `mutate_cassette` and `cassette(tool_mutations=...)` change tool results by fixed rules (a stale value, swapped owners, an error shown as success), so you know which runs are broken ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md)).
-- **Judges**: `calibrate_judge` measures your judge on those runs: false flags, recall, and agreement with people ([docs](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge)).
-
-```python
-from agentverify import JudgePair, ToolResultMutation, calibrate_judge, mutate_cassette
-from agentverify.faults import set_field
-
-mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml",
-                [ToolResultMutation("stale-lock-state", "get_lock_state", set_field("locked", True))])
-# Replay both cassettes, give your judge each run, and see how often it notices
-report = calibrate_judge([JudgePair(original=run, mutated=broken, kind="stale-lock-state")], my_judge)
-print(report)
-```
-- **Schedules**: `agentverify power` turns the measured failure rates into how long a re-check schedule takes to find each failure ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md#how-often-to-check)).
 
 ## CI Integration
 
 ### GitHub Actions
 
+Replay on every PR needs no secret. A scheduled job measures the live model with a budget and re-records the stale cassettes for review:
+
 ```yaml
-name: Agent Tests
-on: [push, pull_request]
+name: Agent tests
+on:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"   # Mondays
 
 jobs:
-  test:
+  replay:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - run: pip install -r requirements.txt   # your project's deps, including agentverify[...]
+      - run: pytest                            # cassettes replay: no API key, no cost
+
+  measure:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - run: pip install -r requirements.txt
+      - run: pytest --agentverify-live --agentverify-runs=5 --agentverify-max-calls=500 --agentverify-results=results.jsonl || true
+      - run: pytest --cassette-mode=record-stale --cassette-max-age=30d
+      - uses: actions/upload-artifact@v7
         with:
-          python-version: "3.14"
-      - run: pip install -r requirements.txt  # your project's deps, including agentverify[...]
-      - run: pytest --tb=short -v
+          name: measurements
+          path: |
+            results.jsonl
+            tests/**/cassettes/
 ```
 
-Committed cassettes (by default in a `cassettes/` directory next to each test file) are replayed automatically. No API keys or secrets needed in CI.
+The job uploads the pass rates and the re-recorded cassettes; review the cassette diffs before committing them. Cassettes live in a `cassettes/` directory next to each test file by default.
 
 ## Error Messages
 
@@ -761,7 +680,7 @@ Actual:
   [1] search_web(query="Tokyo weather")  ← actual
 ```
 
-Every assertion error follows the same pattern and inherits from `AgentVerifyError`, which extends `AssertionError` so pytest treats it as a normal test failure ([all errors](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#errors)). The cassette errors too: `CassetteRequestMismatchError` (stale cassette), `CassetteMissingRequestError` (cassette or MockLLM ran out of responses), `CassetteToolMismatchError` (a tool call with no recorded result), `CassetteExpiredError` (a cassette past its `max_age`), `CassetteDriftError` (a replayed request that differs, with `drift="fail"`), `CredentialURLError` (from `assert_no_credential_urls`), and `CassetteUnsupportedCallError`.
+Every error, the cassette ones included, extends `AgentVerifyError`, which extends `AssertionError`, so pytest reports it as a test failure. The [API reference](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#errors) lists them with what raises each.
 
 ## Examples
 
@@ -801,7 +720,7 @@ We want agentverify to become the way people regression-test and measure agents:
 
 ## Reference
 
-[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md), [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md), [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md), and [docs/faults.md](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) hold the details behind the cassette, tool result, live run, and fault sections.
+[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, `MockLLM`, `from_otel`, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md), [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md), [docs/handoffs.md](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md), [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md), and [docs/faults.md](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) hold the details behind the cassette, tool result, handoff, live run, and fault sections.
 
 ## Changelog
 

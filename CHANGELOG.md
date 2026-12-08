@@ -13,6 +13,10 @@ A review of the public API before 1.0. Old names keep working with a `Deprecatio
 - **A budget for live runs**: `--agentverify-max-calls=N` and `--agentverify-max-tokens=N` skip the remaining live runs once the session has used that many LLM calls or tokens. See [docs/live-runs.md](docs/live-runs.md#a-budget-for-live-runs).
 - **`agentverify diff` also compares what request matching compares by default**: the model, tool names and schemas, the system prompt, and the user's text, so a prompt change shows without `--all`.
 
+### Documentation
+
+- **A shorter README**: live runs and measuring are one section, right after cassettes; the GitHub Actions example adds a scheduled job that measures the live model with a budget and re-records stale cassettes. Reference details move to the docs: sanitization and async to [docs/cassettes.md](docs/cassettes.md), handoffs to the new [docs/handoffs.md](docs/handoffs.md), and the `from_dict()` keys, allow-list conditions, data-flow rules, `mock_response()`, and `from_otel` to the [API reference](docs/reference.md).
+
 ### Deprecations
 
 - `assert_retry_count(max=...)`: use `max_retries=`.
