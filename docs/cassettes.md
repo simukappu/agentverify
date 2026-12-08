@@ -78,6 +78,8 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 - A recording cut short by an error is not saved, and the old cassette stays.
 - The end of the session lists the new cassettes, and each re-recorded cassette with the places that changed (what `agentverify diff` shows by default, never the values), to review before committing.
 
+Which tests run again: only a test that uses the `cassette` fixture, failed, and had a replay find a stale cassette, and only once. A test without a cassette, or one that failed for another reason, is reported as it ran. Because agentverify runs the cassette tests itself in this mode, pytest-rerunfailures' `--reruns` does not apply to them (pytest warns when both are given), and the code of a re-run test, outside its cassettes too, runs twice.
+
 Recording runs the real tools, as `record` does. Running a test again takes the command-line option; `cassette(mode="record-stale")` records missing and expired cassettes, but a cassette that no longer fits fails as in replay. A `mode=` passed to `cassette(...)` wins over the option. The listed places leave out what the cassette's `match_ignore` leaves out.
 
 ## Comparing Cassettes

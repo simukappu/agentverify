@@ -100,8 +100,10 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
 def pytest_configure(config):  # type: ignore[no-untyped-def]
     """Register the agentverify marker and check the live-run options."""
     from agentverify.live import check_options
+    from agentverify.stale import check_options as check_stale_options
 
     check_options(config)
+    check_stale_options(config)
     config.addinivalue_line(
         "markers",
         "agentverify(runs=None, min_pass_rate=1.0, collect=True): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome)",

@@ -7,6 +7,19 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
+RERUNS_WARNING = (
+    "--cassette-mode=record-stale runs the tests that use the cassette fixture itself (to record a stale cassette, it runs the test again), "
+    "so --reruns does not apply to them; tests without a cassette are rerun as usual"
+)
+
+
+def check_options(config: Any) -> None:
+    """Warn once when record-stale is combined with pytest-rerunfailures' --reruns, which it overrides for cassette tests."""
+    if config.getoption("--cassette-mode", default=None) == "record-stale" and config.getoption("reruns", default=None):
+        config.issue_config_time_warning(pytest.PytestConfigWarning(RERUNS_WARNING), stacklevel=2)
+
 
 def record_stale_protocol(item: Any, nextitem: Any) -> bool:
     """Run *item*; if a replay found stale cassettes and the run failed, run it again recording them. Log the reported run; True."""

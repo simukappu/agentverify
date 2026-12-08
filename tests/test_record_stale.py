@@ -186,3 +186,22 @@ def test_an_unreadable_previous_recording_does_not_fail_the_test(tmp_path):
     finally:
         _rerecord.discard(str(path))
     assert _rerecorded.pop() == (str(path), None, ["(the previous recording could not be read)"])
+
+
+def test_reruns_are_warned_about(tmp_path):
+    from agentverify.stale import RERUNS_WARNING, check_options
+
+    class Config:
+        def __init__(self, options):
+            self.options, self.warnings = options, []
+
+        def getoption(self, name, default=None):
+            return self.options.get(name, default)
+
+        def issue_config_time_warning(self, warning, stacklevel):
+            self.warnings.append(str(warning))
+
+    for options, warned in [({"--cassette-mode": "record-stale", "reruns": 2}, True), ({"--cassette-mode": "record-stale", "reruns": 0}, False), ({"--cassette-mode": "replay", "reruns": 2}, False)]:
+        config = Config(options)
+        check_options(config)
+        assert config.warnings == ([RERUNS_WARNING] if warned else [])
