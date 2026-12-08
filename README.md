@@ -173,19 +173,15 @@ from agentverify import assert_tool_calls, ToolCall, ANY
 @pytest.mark.agentverify
 def test_weather_agent(cassette):
     with cassette("weather_agent.yaml", provider="openai") as rec:
-        # Replace this with your actual agent invocation, e.g.:
-        # agent.run("What's the weather in Tokyo?")
-        run_my_agent("What's the weather in Tokyo?")
-
-    # rec.to_execution_result() is called AFTER the with block exits
-    result = rec.to_execution_result()
+        run_my_agent("What's the weather in Tokyo?")   # your agent, unchanged
+    result = rec.to_execution_result()                # after the block
     assert_tool_calls(result, expected=[
         ToolCall("get_location", {"city": "Tokyo"}),
         ToolCall("get_weather", {"lat": ANY, "lon": ANY}),
     ])
 ```
 
-The `cassette` fixture is provided by the agentverify pytest plugin. It creates an `LLMCassetteRecorder` that intercepts LLM SDK calls (not HTTP; it patches each SDK's call method directly). Use `@pytest.mark.agentverify` to mark your test, and call your agent code inside the `with cassette(...)` block. After the block exits, call `rec.to_execution_result()` to build the result for assertions.
+The `cassette` fixture comes with the plugin. It patches each LLM SDK's call method (not HTTP), so the agent runs as it is.
 
 ```bash
 # First run: record real LLM calls to cassette file
@@ -199,11 +195,13 @@ Cassettes are YAML (or JSON). There are five modes:
 
 | Mode | Behavior |
 |---|---|
-| `AUTO` (default) | If cassette file exists → REPLAY. Otherwise → call real LLM API but don't save (no cassette file is created). |
-| `RECORD` | Always call real LLM API and save to cassette file. |
-| `REPLAY` | Always replay from cassette file. Raises error if file is missing. |
-| `RECORD_MISSING` (`--cassette-mode=record-missing`) | If cassette file exists → REPLAY. Otherwise → RECORD. Adds new cassettes without re-recording (and paying for) the others; pytest lists the new ones at the end of the run. |
-| `RECORD_STALE` (`--cassette-mode=record-stale`) | RECORD the cassettes that are missing or past their `max_age`; REPLAY the others, and when a replay finds a cassette no longer matches, run that test again recording it. Pays only for the stale cassettes; pytest lists each re-recorded cassette with the places that changed. |
+| `AUTO` (default) | Replay if the file exists; otherwise call the real API and save nothing |
+| `RECORD` | Call the real API and save |
+| `REPLAY` | Replay; a missing file is an error |
+| `RECORD_MISSING` | Record only the cassettes that do not exist yet, replay the rest, and list the new ones |
+| `RECORD_STALE` | Record only the missing, expired, and no-longer-matching cassettes (running those tests again), and list where each changed ([details](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#re-recording-only-the-stale-cassettes)) |
+
+On the command line they are `--cassette-mode=auto`, `record`, `replay`, `record-missing`, and `record-stale`.
 
 ### Tool Calls
 
@@ -252,8 +250,7 @@ agentverify_cassette_max_age = "30d"   # replaying an older cassette raises Cass
 pytest --cassette-max-age=7d         # this run only; cassette(max_age=...) sets one cassette
 pytest --cassette-expired=warn       # warn instead of failing, when there is no time to re-record
 pytest --cassette-report             # list the cassettes: recorded when, with which model, expired or not
-pytest --cassette-mode=record-missing  # record only the cassettes that do not exist yet
-pytest --cassette-mode=record-stale    # record only the missing, expired, and no-longer-matching ones, and list what changed
+pytest --cassette-mode=record-stale  # re-record only what is stale, and list what changed
 ```
 
 The rules for ages, the report, and the calls cassettes cannot record are in [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md).
@@ -329,11 +326,9 @@ assert_tool_calls(result, expected=[
     ToolCall("get_weather", {"lat": ANY, "lon": ANY}),
 ])
 
-# MATCHES regex: verify a string argument follows a pattern
-# (re.search semantics; use ^/$ anchors for full match)
+# MATCHES regex (re.search; anchor with ^/$ for a full match)
 assert_tool_calls(result, expected=[
     ToolCall("send_email", {"to": MATCHES(r"^[\w.+-]+@example\.com$")}),
-    ToolCall("log_event", {"event_id": MATCHES(r"^evt_[a-f0-9]{16}$")}),
 ])
 ```
 
@@ -391,9 +386,7 @@ assert_final_output(result, contains=["Tokyo", "22°C"], case_sensitive=False)
 
 ## Step-Level Assertions
 
-For agents that make multiple LLM calls per execution (ReAct, Plan-and-Execute, multi-hop retrieval, workflow-style), agentverify exposes the full step structure, not just a flat list of tool calls.
-
-`ExecutionResult.steps` is the single source of truth; `result.tool_calls` remains as a derived flat view for simpler cases.
+For agents that make several LLM calls per run (ReAct, Plan-and-Execute, multi-hop retrieval), each call is a step in `result.steps`; `result.tool_calls` is the flat view.
 
 ```python
 from agentverify import assert_step, assert_step_output, ToolCall, MATCHES
@@ -461,7 +454,7 @@ def test_cache_miss_path():
     assert_step_output(result, name="postprocess", equals="formatted")
 ```
 
-**`step_probe` is a zero-cost no-op outside of test recording contexts.** When no `LLMCassetteRecorder` or `MockLLM` is active, it's a pass-through context manager. Safe to leave in production code.
+Outside a cassette or `MockLLM`, `step_probe` does nothing, so it is safe to leave in production code.
 
 ## Multi-Agent Handoffs
 
@@ -549,7 +542,7 @@ It reads an OTLP JSON export or the OpenTelemetry SDK's spans, and is tested wit
 
 ### Built-in Adapters
 
-agentverify ships with built-in adapters for popular agent frameworks. No converter function needed. Just import and call:
+One call turns a framework's result into an `ExecutionResult`:
 
 | Framework | Adapter | Input |
 |---|---|---|
@@ -593,7 +586,7 @@ OpenAI models on Bedrock can be reached through boto3 or the OpenAI SDK; see [do
 
 ## LLM Mocking with MockLLM
 
-`MockLLM` replays a list of predefined LLM responses that you define in code. Test your agent's routing logic without a cassette or a real LLM call. Useful when you haven't recorded yet, or when you want to drive the agent through hypothetical responses (errors, edge cases) that would be awkward to elicit from a real model.
+`MockLLM` answers the agent's LLM calls with responses written in the test: for routing logic before anything is recorded, or for responses a real model rarely gives (errors, edge cases). Use cassettes for real model output and to catch prompt regressions.
 
 ```python
 import pytest
@@ -615,8 +608,6 @@ def test_agent_routes_to_weather_tool():
 ```
 
 Provide one `mock_response(content=..., tool_calls=[...])` per LLM call the agent makes ([arguments](https://github.com/simukappu/agentverify/blob/main/docs/reference.md#mockllm-and-mock_response)); one call too many raises `CassetteMissingRequestError`, so an under-specified test fails loudly.
-
-Use `MockLLM` for routing logic and hypothetical responses written in the test; use cassettes for fidelity with real LLM output and to catch prompt regressions.
 
 ## CI Integration
 
