@@ -524,7 +524,7 @@ def _own_error(excinfo: Any) -> bool:
 class TemporalRuleError(AgentVerifyError):
     """Raised by :func:`assert_trajectory` when a trace breaks temporal rules.
 
-    ``violations`` lists each as an ``agentverify.temporal.Violation``: the rule, the event's position (``None`` for the trace as a whole), what the event was, and why. Attribute values are never included.
+    ``violations`` lists each as an ``agentverify.temporal.Violation``: the rule, the event's position (``None`` for the trace as a whole), what the event was, and why. The rules' own conditions are shown; values from the trace never are.
     """
 
     def __init__(self, violations: list[Any], events: int) -> None:
@@ -538,7 +538,10 @@ class TemporalRuleError(AgentVerifyError):
             lines.append(f"  {rule}")
             for v in (v for v in self.violations if v.index == index):
                 where = "the trace" if v.position is None else f"#{v.position} {v.event}"
-                lines.append(f"    {where}: {v.reason}")
+                reason, _, matching = v.reason.partition(" whose ")
+                lines.append(f"    {where}: {reason}")
+                if matching:  # how the two events are tied together, on a line of its own
+                    lines.append(f"      whose {matching}")
         return "\n".join(lines)
 
 

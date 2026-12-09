@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "strands-library-book-renewal"
+version = "0.1.0"
+description = "The Strands Library Book Renewal Agent sample, with its renewal requirements checked by agentverify's runtime verification"
+requires-python = ">=3.10"
+dependencies = [
+    "strands-agents>=1.61",
+    "agentverify[dogwood]",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+py-modules = ["library_agent"]
+
+# Its own pytest config, so the repository's settings (which turn the agentverify plugin off
+# for its own tests) do not apply and --cassette-mode works here.
+[tool.pytest.ini_options]
+testpaths = ["tests"]

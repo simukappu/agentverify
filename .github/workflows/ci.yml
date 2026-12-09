@@ -149,6 +149,7 @@ jobs:
           pip install -e "examples/openai-agents-llm-as-a-judge[dev]"
           pip install -e "examples/custom-converter-python-agent[dev]"
           pip install -e "examples/openai-agents-litellm-provider[dev]"
+          pip install -e "examples/strands-library-book-renewal[dev]"
 
       - name: Run examples smoke tests
         run: python -m pytest examples/tests -v
@@ -170,6 +171,9 @@ jobs:
 
       - name: Run openai-agents-litellm-provider tests
         run: python -m pytest examples/openai-agents-litellm-provider/tests -v
+
+      - name: Run strands-library-book-renewal tests
+        run: python -m pytest examples/strands-library-book-renewal/tests -v
 
   example-google-adk:
     # Google ADK brings its own LiteLLM and Google client versions, so it gets an environment of its own.

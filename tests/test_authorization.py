@@ -184,3 +184,9 @@ def test_record_types_are_found_through_common_types():
     common = {"Ctx": {"type": "Record", "attributes": {"input": {}}}, "Alias": {"type": "Ctx"}, "Loop": {"type": "Loop"}}
     assert set(_attributes({"type": "EntityOrCommon", "name": "Alias"}, common)) == {"input"}
     assert _attributes({"type": "Unknown"}, common) == {} and _attributes(None, common) == {} and _attributes({"type": "Loop"}, common) == {}
+
+
+def test_a_failed_call_is_recorded_as_an_error_not_a_response():
+    failed = [dict(EVENTS[1], error=True), EVENTS[3]]  # the confirmation failed: the lock has no response to look back on
+    assert _denied(failed, POLICIES, tools=TOOLS).violations[0]["position"] == 1
+    assert_tool_calls_authorized([dict(EVENTS[1], error=False), EVENTS[3]], POLICIES, tools=TOOLS)

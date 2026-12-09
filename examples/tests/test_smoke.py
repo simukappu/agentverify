@@ -28,6 +28,10 @@ class TestDirectoryStructure:
     def test_strands_pyproject(self):
         assert (EXAMPLES_DIR / "strands-weather-forecaster" / "pyproject.toml").is_file()
 
+    def test_strands_library_book_renewal(self):
+        assert (EXAMPLES_DIR / "strands-library-book-renewal" / "library_agent.py").is_file()
+        assert (EXAMPLES_DIR / "strands-library-book-renewal" / "policies" / "renewal.cedar").is_file()
+
     def test_strands_conftest(self):
         assert (EXAMPLES_DIR / "strands-weather-forecaster" / "tests" / "conftest.py").is_file()
 

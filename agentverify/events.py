@@ -21,7 +21,7 @@ TOOL_CALL = "tool_call"
 class Event:
     """One thing that happened: its ``kind`` (``"tool_call"``, ``"handoff"``, ``"final_output"``, or one of your own such as ``"confirmation"``), its ``name`` (the tool, the agent handed to, ...), when it happened (``at``, when known), and its ``attributes``.
 
-    A tool call's attributes hold ``arguments``, and from an ``ExecutionResult`` also ``result``, ``call_id``, ``step``, and ``agent``.
+    A tool call's attributes hold ``arguments``, and from an ``ExecutionResult`` also ``result``, ``error`` (``True`` when the call failed, ``None`` when not known), ``call_id``, ``step``, and ``agent``.
     """
 
     kind: str
@@ -33,9 +33,10 @@ class Event:
         object.__setattr__(self, "at", _time(self.at))  # a time without a zone is UTC, as in from_events
 
     def get(self, path: str, default: Any = None) -> Any:
-        """The attribute at a dotted *path* (``"arguments.city"``), or *default*."""
+        """The attribute at a dotted *path* (``"arguments.city"``, ``"result.status"``), or *default*. JSON text on the way (a tool result recorded as text) is read as the value it holds."""
         value: Any = self.attributes
         for part in path.split("."):
+            value = _json_value(value)
             if not isinstance(value, Mapping) or part not in value:
                 return default
             value = value[part]
@@ -44,6 +45,15 @@ class Event:
     def describe(self) -> str:
         kind = "call" if self.kind == TOOL_CALL else self.kind.replace("_", " ")
         return kind if self.name is None else f"{kind} {self.name}"
+
+
+def _json_value(value: Any) -> Any:
+    if isinstance(value, str) and value[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
 
 
 class Trace(Sequence[Event]):
@@ -94,8 +104,10 @@ class Trace(Sequence[Event]):
         events: list[Event] = []
         for i, step in enumerate(steps):
             events.extend(before.get(i, []))
-            for call in step.tool_calls:
-                attributes = {"arguments": dict(call.arguments or {}), "result": call.result, "call_id": call.call_id, "step": step.index, "agent": _agent_name(step.agent)}
+            for number, call in enumerate(step.tool_calls):
+                # A cassette and most adapters keep a step's results in tool_results, in the order of its calls.
+                outcome = call.result if call.result is not None or number >= len(step.tool_results) else step.tool_results[number]
+                attributes = {"arguments": dict(call.arguments or {}), "result": outcome, "error": step.tool_result_is_error(number), "call_id": call.call_id, "step": step.index, "agent": _agent_name(step.agent)}
                 events.append(Event(TOOL_CALL, call.name, attributes=attributes))
             events.extend(after.get(i, []))
         events.extend(trailing)

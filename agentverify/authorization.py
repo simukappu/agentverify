@@ -191,12 +191,14 @@ def assert_tool_calls_authorized(
             rules = decision["determining_rules"]
             deny("Dogwood could not evaluate it" if decision["errors"] else "a forbid policy denies it" if rules else "no policy permits it", rules)
             continue
-        # An allowed call ran: record its response, with the result fields the action declares, so later temporal conditions see it.
+        # An allowed call ran: record its outcome, with the result fields the action declares, so later temporal conditions see it.
         logged: dict[str, Any] = {"input": arguments}
         result, wanted = event.get("result"), gateway.outputs.get(short, set())
         if isinstance(result, Mapping) and wanted:
             logged["output"] = {key: result[key] for key in wanted if key in result}
-        response = {**request, "kind": "response", "logged": logged, "context": {k: v for k, v in context.items() if k != "session"}}
+        # A call that failed is recorded as an error, as a gateway records it, so a formerly ...::response{} condition does not count it.
+        outcome = "error" if event.get("error") is True else "response"
+        response = {**request, "kind": outcome, "logged": logged, "context": {k: v for k, v in context.items() if k != "session"}}
         try:
             gateway.authorizer.is_authorized(response)
         except dogwood.DogwoodError as error:

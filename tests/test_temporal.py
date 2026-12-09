@@ -41,12 +41,13 @@ def test_every_violation_with_its_place_and_no_values():
     assert message.splitlines() == [
         "5 temporal rule violations in a trace of 6 events",
         "",
-        "  before(confirmation[approved, approver], call door.lock[decision], same confirmationId=confirmation_id, within 10m)",
-        "    #4 call door.lock: no confirmation[approved, approver] before it that matches within 10m",
-        "  once_per(call door.lock[decision], confirmation_id)",
+        "  before(confirmation(approved=True, approver='author'), call door.lock(decision='allowed'), same confirmationId=confirmation_id, within 10m)",
+        "    #4 call door.lock: no earlier confirmation(approved=True, approver='author')",
+        "      whose confirmationId is this one's confirmation_id within 10m",
+        "  once_per(call door.lock(decision='allowed'), confirmation_id)",
         "    #4 call door.lock: a second one with the same confirmation_id",
         "  read back after a lock",
-        "    #4 call door.lock: no call door.read_lock after it",
+        "    #4 call door.lock: no later call door.read_lock",
         "  never(call door.unlock)",
         "    #5 call door.unlock: it happened",
         "  eventually(handoff)",
@@ -54,7 +55,7 @@ def test_every_violation_with_its_place_and_no_values():
     ]
     twins = _raised([{"kind": "tool_call", "name": "pay", "decision": "denied"}], never(call("pay")), never(call("pay"), name="never(call pay)"))
     assert twins.count("  never(call pay)") == 2  # two rules with one title stay apart
-    assert "c1" not in message and "author" not in message
+    assert "c1" not in message  # the rule's own conditions are shown, never a value from the trace
     one = _raised(GATEWAY[:1] + GATEWAY[2:3], R1)
     assert one.startswith("1 temporal rule violation in a trace of 2 events")
 
@@ -73,7 +74,7 @@ def test_within_needs_times_and_counts_from_the_earlier_event():
     with pytest.raises(ValueError, match="needs the time of each event"):
         assert_trajectory(untimed, before(event("approval"), call("pay"), within=timedelta(minutes=1)))
     timed = [{"kind": "tool_call", "name": "pay", "at": 0}, {"kind": "approval", "at": 30}]
-    assert "#0 call pay: no approval before it within 1m" in _raised(timed, before(event("approval"), call("pay"), within=timedelta(minutes=1)))
+    assert "#0 call pay: no earlier approval within 1m" in _raised(timed, before(event("approval"), call("pay"), within=timedelta(minutes=1)))
     assert_trajectory(timed, after(call("pay"), event("approval"), within=timedelta(minutes=1)))
     assert "within 0s" in _raised(timed, after(call("pay"), event("approval"), within=timedelta(0)))
 
@@ -104,7 +105,7 @@ def test_a_trace_from_an_execution_result():
     })
     trace = Trace.from_result(result)
     assert [e.describe() for e in trace] == ["call transfer_to_research", "handoff research", "call search", "handoff supervisor", "call finalize", "final output"]
-    assert trace[2].attributes == {"arguments": {"q": "x"}, "result": "r", "call_id": "c", "step": 1, "agent": "research"}
+    assert trace[2].attributes == {"arguments": {"q": "x"}, "result": "r", "error": None, "call_id": "c", "step": 1, "agent": "research"}
     assert repr(trace) == "Trace(6 events)" and len(trace) == 6 and trace[5].get("text") == "done"
     assert_trajectory(result, before(event("handoff", "research"), call("search")), before(event("handoff", "supervisor"), call("finalize")))
     assert "#0 call transfer_to_research" in _raised(result, before(event("handoff", "research"), call("transfer_to_research")))
@@ -112,6 +113,8 @@ def test_a_trace_from_an_execution_result():
     orphan = ExecutionResult.from_dict({"steps": [{"index": 0, "tool_calls": [{"name": "t"}]}], "handoffs": [{"from_agent": "a", "to_agent": "b"}]})
     assert [e.describe() for e in Trace.from_result(orphan)] == ["call t", "handoff b"]
     assert Trace.from_result(ExecutionResult.from_flat_tool_calls([ToolCall("t")])).events[0].attributes["agent"] is None
+    from_results = ExecutionResult.from_dict({"steps": [{"index": 0, "tool_calls": [{"name": "a"}, {"name": "b"}], "tool_results": ['{"ok": true}'], "tool_results_meta": [{"is_error": False}]}]})
+    assert [(e.get("result"), e.get("error")) for e in Trace.from_result(from_results)] == [('{"ok": true}', False), (None, None)]
     assert Trace.from_result(ExecutionResult.from_dict({"steps": [{"index": 0, "agent": Handoff("a", "b"), "tool_calls": [{"name": "t"}]}]}))[0].get("agent").startswith("Handoff(")
 
 
@@ -133,6 +136,8 @@ def test_from_events_reads_json_lines_and_times(tmp_path):
     with pytest.raises(TypeError, match="expected a Trace"):
         as_trace(42)
     assert Event("a", attributes={"x": {"y": 1}}).get("x.y") == 1 and Event("a").get("x.y", "none") == "none"
+    assert Event("tool_call", attributes={"result": '{"status": "ACTIVE"}'}).get("result.status") == "ACTIVE"
+    assert Event("tool_call", attributes={"result": "{not json"}).get("result.status", "none") == "none"
 
 
 def test_live_runs_record_it_with_its_tag():

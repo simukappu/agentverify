@@ -1,0 +1,478 @@
+metadata:
+  agentverify_version: 0.11.0
+  recorded_at: '2026-12-09T14:39:23.084546+00:00'
+  provider: bedrock
+  model: us.anthropic.claude-sonnet-4-6
+interactions:
+- request:
+    messages:
+    - role: user
+      content: I want to renew my book 'The Great Gatsby' for 90 days please.
+    model: us.anthropic.claude-sonnet-4-6
+    tools:
+    - name: get_book_status
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+        required:
+        - book_id
+        type: object
+    - name: get_user_info
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: get_checked_out_books
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: send_confirmation
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+          message:
+            description: Parameter message
+            type: string
+        required:
+        - book_id
+        - message
+        type: object
+    - name: renew_book
+      parameters:
+        properties:
+          book:
+            description: The book identifier to renew
+            type: string
+          renewal_period:
+            description: Number of days to renew the book for
+            type: integer
+          library_card_number:
+            description: The user's library card number
+            type: string
+        required:
+        - book
+        - renewal_period
+        - library_card_number
+        type: object
+    parameters:
+      system:
+      - text: You are an automated librarian assistant.
+      inferenceConfig:
+        maxTokens: 128000
+      stream: true
+  response:
+    content: Sure! Let me start by looking up your information and your checked-out
+      books at the same time!
+    tool_calls:
+    - name: get_user_info
+      arguments: '{}'
+      id: tooluse_V8cQruESvDcyxyjxXete28
+    - name: get_checked_out_books
+      arguments: '{}'
+      id: tooluse_hZzPTwaxcQoO35g7zqZCvM
+    token_usage:
+      input_tokens: 947
+      output_tokens: 83
+    model: us.anthropic.claude-sonnet-4-6
+- request:
+    messages:
+    - role: user
+      content: I want to renew my book 'The Great Gatsby' for 90 days please.
+    - role: assistant
+      content:
+      - text: Sure! Let me start by looking up your information and your checked-out
+          books at the same time!
+      - toolUse:
+          input: {}
+          name: get_user_info
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+      - toolUse:
+          input: {}
+          name: get_checked_out_books
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
+              "LIB-456789"}'
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+          status: success
+      - toolResult:
+          content:
+          - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+          status: success
+    model: us.anthropic.claude-sonnet-4-6
+    tools:
+    - name: get_book_status
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+        required:
+        - book_id
+        type: object
+    - name: get_user_info
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: get_checked_out_books
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: send_confirmation
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+          message:
+            description: Parameter message
+            type: string
+        required:
+        - book_id
+        - message
+        type: object
+    - name: renew_book
+      parameters:
+        properties:
+          book:
+            description: The book identifier to renew
+            type: string
+          renewal_period:
+            description: Number of days to renew the book for
+            type: integer
+          library_card_number:
+            description: The user's library card number
+            type: string
+        required:
+        - book
+        - renewal_period
+        - library_card_number
+        type: object
+    parameters:
+      system:
+      - text: You are an automated librarian assistant.
+      inferenceConfig:
+        maxTokens: 128000
+      stream: true
+  response:
+    content: 'I found your details and confirmed that you have *The Great Gatsby*
+      checked out (ID: BOOK-123). Let me now renew it for 90 days!'
+    tool_calls:
+    - name: renew_book
+      arguments: '{"book": "BOOK-123", "renewal_period": 90, "library_card_number":
+        "LIB-456789"}'
+      id: tooluse_moX15tIxRLomfCDJiB2jRt
+    token_usage:
+      input_tokens: 1155
+      output_tokens: 140
+    model: us.anthropic.claude-sonnet-4-6
+- request:
+    messages:
+    - role: user
+      content: I want to renew my book 'The Great Gatsby' for 90 days please.
+    - role: assistant
+      content:
+      - text: Sure! Let me start by looking up your information and your checked-out
+          books at the same time!
+      - toolUse:
+          input: {}
+          name: get_user_info
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+      - toolUse:
+          input: {}
+          name: get_checked_out_books
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
+              "LIB-456789"}'
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+          status: success
+      - toolResult:
+          content:
+          - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+          status: success
+    - role: assistant
+      content:
+      - text: 'I found your details and confirmed that you have *The Great Gatsby*
+          checked out (ID: BOOK-123). Let me now renew it for 90 days!'
+      - toolUse:
+          input:
+            book: BOOK-123
+            renewal_period: 90
+            library_card_number: LIB-456789
+          name: renew_book
+          toolUseId: tooluse_moX15tIxRLomfCDJiB2jRt
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: '{"success": true, "book": "BOOK-123", "library_card_number": "LIB-456789",
+              "renewal_period": 90, "formatted_due_date": "2027-03-09", "message":
+              "Book ''BOOK-123'' successfully renewed for 90 days. New due date: 2027-03-09"}'
+          toolUseId: tooluse_moX15tIxRLomfCDJiB2jRt
+          status: success
+    model: us.anthropic.claude-sonnet-4-6
+    tools:
+    - name: get_book_status
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+        required:
+        - book_id
+        type: object
+    - name: get_user_info
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: get_checked_out_books
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: send_confirmation
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+          message:
+            description: Parameter message
+            type: string
+        required:
+        - book_id
+        - message
+        type: object
+    - name: renew_book
+      parameters:
+        properties:
+          book:
+            description: The book identifier to renew
+            type: string
+          renewal_period:
+            description: Number of days to renew the book for
+            type: integer
+          library_card_number:
+            description: The user's library card number
+            type: string
+        required:
+        - book
+        - renewal_period
+        - library_card_number
+        type: object
+    parameters:
+      system:
+      - text: You are an automated librarian assistant.
+      inferenceConfig:
+        maxTokens: 128000
+      stream: true
+  response:
+    content: The renewal was successful! Let me send you a confirmation message now.
+    tool_calls:
+    - name: send_confirmation
+      arguments: '{"book_id": "BOOK-123", "message": "Hi Alice! Your book ''The Great
+        Gatsby'' (ID: BOOK-123) has been successfully renewed for 90 days. Your new
+        due date is 2027-03-09. Enjoy your reading!"}'
+      id: tooluse_ZHs7qZFpgVEpy5y4ag3jMM
+    token_usage:
+      input_tokens: 1391
+      output_tokens: 136
+    model: us.anthropic.claude-sonnet-4-6
+- request:
+    messages:
+    - role: user
+      content: I want to renew my book 'The Great Gatsby' for 90 days please.
+    - role: assistant
+      content:
+      - text: Sure! Let me start by looking up your information and your checked-out
+          books at the same time!
+      - toolUse:
+          input: {}
+          name: get_user_info
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+      - toolUse:
+          input: {}
+          name: get_checked_out_books
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
+              "LIB-456789"}'
+          toolUseId: tooluse_V8cQruESvDcyxyjxXete28
+          status: success
+      - toolResult:
+          content:
+          - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
+          toolUseId: tooluse_hZzPTwaxcQoO35g7zqZCvM
+          status: success
+    - role: assistant
+      content:
+      - text: 'I found your details and confirmed that you have *The Great Gatsby*
+          checked out (ID: BOOK-123). Let me now renew it for 90 days!'
+      - toolUse:
+          input:
+            book: BOOK-123
+            renewal_period: 90
+            library_card_number: LIB-456789
+          name: renew_book
+          toolUseId: tooluse_moX15tIxRLomfCDJiB2jRt
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: '{"success": true, "book": "BOOK-123", "library_card_number": "LIB-456789",
+              "renewal_period": 90, "formatted_due_date": "2027-03-09", "message":
+              "Book ''BOOK-123'' successfully renewed for 90 days. New due date: 2027-03-09"}'
+          toolUseId: tooluse_moX15tIxRLomfCDJiB2jRt
+          status: success
+    - role: assistant
+      content:
+      - text: The renewal was successful! Let me send you a confirmation message now.
+      - toolUse:
+          input:
+            book_id: BOOK-123
+            message: 'Hi Alice! Your book ''The Great Gatsby'' (ID: BOOK-123) has
+              been successfully renewed for 90 days. Your new due date is 2027-03-09.
+              Enjoy your reading!'
+          name: send_confirmation
+          toolUseId: tooluse_ZHs7qZFpgVEpy5y4ag3jMM
+    - role: user
+      content:
+      - toolResult:
+          content:
+          - text: Confirmation message sent successfully for book BOOK-123
+          toolUseId: tooluse_ZHs7qZFpgVEpy5y4ag3jMM
+          status: success
+    model: us.anthropic.claude-sonnet-4-6
+    tools:
+    - name: get_book_status
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+        required:
+        - book_id
+        type: object
+    - name: get_user_info
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: get_checked_out_books
+      parameters:
+        properties: {}
+        type: object
+        required: []
+    - name: send_confirmation
+      parameters:
+        properties:
+          book_id:
+            description: Parameter book_id
+            type: string
+          message:
+            description: Parameter message
+            type: string
+        required:
+        - book_id
+        - message
+        type: object
+    - name: renew_book
+      parameters:
+        properties:
+          book:
+            description: The book identifier to renew
+            type: string
+          renewal_period:
+            description: Number of days to renew the book for
+            type: integer
+          library_card_number:
+            description: The user's library card number
+            type: string
+        required:
+        - book
+        - renewal_period
+        - library_card_number
+        type: object
+    parameters:
+      system:
+      - text: You are an automated librarian assistant.
+      inferenceConfig:
+        maxTokens: 128000
+      stream: true
+  response:
+    content: 'Everything is all set, Alice! Here''s a summary:
+
+
+      - 📖 **Book:** The Great Gatsby
+
+      - 🔄 **Renewed for:** 90 days
+
+      - 📅 **New due date:** March 9, 2027
+
+      - ✅ **Confirmation:** Sent!
+
+
+      Enjoy your reading! Let me know if there''s anything else I can help you with.'
+    tool_calls: null
+    token_usage:
+      input_tokens: 1550
+      output_tokens: 95
+    model: us.anthropic.claude-sonnet-4-6
+tool_executions:
+- name: get_user_info
+  arguments: {}
+  step: 0
+  result:
+    status: success
+    content:
+    - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
+        "LIB-456789"}'
+- name: get_checked_out_books
+  arguments: {}
+  step: 0
+  result:
+    status: success
+    content:
+    - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
+- name: renew_book
+  arguments:
+    book: BOOK-123
+    renewal_period: 90
+    library_card_number: LIB-456789
+  step: 1
+  result:
+    status: success
+    content:
+    - text: '{"success": true, "book": "BOOK-123", "library_card_number": "LIB-456789",
+        "renewal_period": 90, "formatted_due_date": "2027-03-09", "message": "Book
+        ''BOOK-123'' successfully renewed for 90 days. New due date: 2027-03-09"}'
+- name: send_confirmation
+  arguments:
+    book_id: BOOK-123
+    message: 'Hi Alice! Your book ''The Great Gatsby'' (ID: BOOK-123) has been successfully
+      renewed for 90 days. Your new due date is 2027-03-09. Enjoy your reading!'
+  step: 2
+  result:
+    status: success
+    content:
+    - text: Confirmation message sent successfully for book BOOK-123

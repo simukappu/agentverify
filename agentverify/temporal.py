@@ -46,10 +46,10 @@ class Pattern:
         return True
 
     def describe(self) -> str:
-        """The kind, the name, and the keys of the conditions (never their values): ``call pay[arguments.amount, decision]``."""
+        """The kind, the name, and the conditions, which come from the rule, not the trace: ``call get_book_status(result.status='ACTIVE')``."""
         label = self.kind.replace("_", " ") if self.kind != TOOL_CALL else "call"
         label = f"{label} {self.name}" if self.name is not None else label
-        return f"{label}[{', '.join(self.conditions)}]" if self.conditions else label
+        return f"{label}({', '.join(f'{key}={value!r}' for key, value in self.conditions.items())})" if self.conditions else label
 
 
 def call(name: Optional[str] = None, args: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
@@ -121,6 +121,16 @@ def _same_label(same: Mapping[str, str]) -> str:
     return ", ".join(key if key == value else f"{key}={value}" for key, value in same.items())
 
 
+def _matching(same: Mapping[str, str], other_is_first: bool) -> str:
+    """How the rule ties the two events together, from the side of the event that has no partner: ``whose arguments.book_id is this call's arguments.book``."""
+    if not same:
+        return ""
+    pairs = [(first, then) for first, then in same.items()]
+    if other_is_first:  # the missing event is the first one; this event is the "then"
+        return " whose " + " and ".join(f"{first} is this one's {then}" for first, then in pairs)
+    return " whose " + " and ".join(f"{then} is this one's {first}" for first, then in pairs)
+
+
 @dataclass(frozen=True)
 class _Before(Rule):
     first: Pattern
@@ -139,7 +149,7 @@ class _Before(Rule):
             if not self.then.matches(later):
                 continue
             if not any(self.first.matches(earlier) and _correlated(earlier, later, self.same) and _close_enough(earlier, later, self.within) for earlier in trace[:position]):
-                violations.append(Violation(self.title, position, later.describe(), f"no {self.first.describe()} before it" + (" that matches" if self.same else "") + (f" within {_span(self.within)}" if self.within is not None else "")))
+                violations.append(Violation(self.title, position, later.describe(), f"no earlier {self.first.describe()}" + _matching(self.same, True) + (f" within {_span(self.within)}" if self.within is not None else "")))
         return violations
 
 
@@ -161,7 +171,7 @@ class _After(Rule):
             if not self.trigger.matches(earlier):
                 continue
             if not any(self.then.matches(later) and _correlated(earlier, later, self.same) and _close_enough(earlier, later, self.within) for later in trace[position + 1 :]):
-                violations.append(Violation(self.title, position, earlier.describe(), f"no {self.then.describe()} after it" + (" that matches" if self.same else "") + (f" within {_span(self.within)}" if self.within is not None else "")))
+                violations.append(Violation(self.title, position, earlier.describe(), f"no later {self.then.describe()}" + _matching(self.same, False) + (f" within {_span(self.within)}" if self.within is not None else "")))
         return violations
 
 

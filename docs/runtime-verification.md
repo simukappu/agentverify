@@ -16,7 +16,7 @@ A trace that keeps the rules says nothing about the runs that were not observed.
 
 A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if known), and attributes.
 
-- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. Each handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), after the tool calls of the step that handed off, or before the first step of the next agent when it happened between steps; each tool call a `tool_call` event (with `arguments`, `result`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
+- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. Each handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), after the tool calls of the step that handed off, or before the first step of the next agent when it happened between steps; each tool call a `tool_call` event (with `arguments`, `result`, `error`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
 - From a log of your own, such as a tool gateway's records together with the approvals a person gave outside the model's conversation: `from_events(path)` reads JSON Lines, one event per line, and `from_events([...])` takes the dicts.
 
 ```json
@@ -30,7 +30,7 @@ A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if 
 
 ## Temporal Rules
 
-`assert_trajectory(trace, *rules, tag=None)` checks rules from `agentverify.temporal` against a trace and raises `TemporalRuleError` with every violation: the rule, the event's position, and the reason, never an attribute's value.
+`assert_trajectory(trace, *rules, tag=None)` checks rules from `agentverify.temporal` against a trace and raises `TemporalRuleError` with every violation: the rule, the event's position, and the reason. The rule's own conditions are shown; a value from the trace never is.
 
 ```python
 from datetime import timedelta
@@ -52,7 +52,7 @@ assert_trajectory(
 | `call(name=None, args=None, **attributes)` | `tool_call` events of the tool `name` (any tool for `None`), with argument conditions in `args` and attribute conditions as keywords |
 | `event(kind, name=None, **attributes)` | events of `kind` (and `name`), with attribute conditions |
 
-Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach inside an attribute (`"arguments.city"`).
+Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach inside an attribute (`"arguments.city"`), through JSON text too (`"result.status"` on a tool result recorded as text).
 
 | Rule | Holds when |
 |---|---|
@@ -64,7 +64,7 @@ Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach insi
 
 - `same={first's key: then's key}` requires the two events' attributes to be equal (the same confirmation id, the same arguments).
 - `within=timedelta(...)` requires the second event no later than that after the first; both events need an `at`, or `ValueError`.
-- `name=` names a rule in the failure message; otherwise the title shows the patterns with the keys of their conditions (`call pay[decision]`), never the values.
+- `name=` names a rule in the failure message; otherwise the title shows the patterns with their conditions (`call pay(decision='denied')`).
 - A rule over the whole trace can say what must happen later (`after`, `eventually`), which a policy decided at each call cannot.
 
 ## Checking Tool Calls Against Dogwood Policies
@@ -94,7 +94,7 @@ permit (principal, action == Home::Action::"door_lock", resource)
 when temporal { formerly within 10m Home::Action::"ask_confirmation"::response{ input.door: context.input.door } };
 ```
 
-- Each `tool_call` event (or each one matching `calls=`, a pattern from `agentverify.temporal`) is decided by Dogwood (the `dogwood-aws` package) in trace order, as a `request` with its arguments in `context.input` and, when the action declares it, its time in `context.system.now`. An allowed call's `response` is recorded too, with the fields of its `result` that the action's `output` declares, so a later `formerly ... ::response{ output.approved: true }` condition can see it. Other events are not decided.
+- Each `tool_call` event (or each one matching `calls=`, a pattern from `agentverify.temporal`) is decided by Dogwood (the `dogwood-aws` package) in trace order, as a `request` with its arguments in `context.input` and, when the action declares it, its time in `context.system.now`. An allowed call's outcome is recorded too, as a gateway records it: an `error` when the call failed (its `error` attribute is `true`), else a `response` with the fields of its `result` that the action's `output` declares, so a later `formerly ... ::response{ output.approved: true }` condition can see it. Other events are not decided.
 - A policy that fails to evaluate is skipped, as in Cedar: a call another policy permits stays allowed.
 - Instead of `action_schema`, `tools=` takes the tools as MCP describes them (`name`, `description`, `inputSchema`), and Dogwood generates the schema (namespace `Drupe`, resource `Gateway`).
 - `principal` is an entity or a function of the event (default: `User::"anonymous"` in the schema's namespace); `resource` defaults to the schema's `Resource` (or `Gateway`) `"agent"`.

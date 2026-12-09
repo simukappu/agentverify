@@ -1,0 +1,11 @@
+// The renewal gateway's tool, as the policy sees it.
+namespace AgentCore {
+  entity User;
+  entity Gateway;
+
+  action "renew_book" appliesTo {
+    principal: [User],
+    resource: [Gateway],
+    context: { input: { book: String, renewal_period: Long, library_card_number: String } }
+  };
+}
