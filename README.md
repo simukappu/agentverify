@@ -6,17 +6,15 @@
 [![Coverage](https://coveralls.io/repos/github/simukappu/agentverify/badge.svg?branch=main)](https://coveralls.io/github/simukappu/agentverify?branch=main)
 [![License](http://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://github.com/simukappu/agentverify/blob/main/LICENSE)
 
-**Test AI agents deterministically in CI, and measure what a green replay hides.**
+**Test AI agents deterministically in CI, measure them on the live model, and verify their runs against rules.**
 
-agentverify is a pytest plugin, with a small `agentverify` command, for deterministic testing of AI agent actions. Record real LLM calls and the agent's tool calls once, and replay them in CI with zero cost, or run against a live LLM with flexible matchers that tolerate prompt variation. Either way, assert exactly what your agent did: which tools it called, what data flowed between steps, how much it cost, and whether it stayed within your safety rules.
-
-![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
-
-It does three things with the same tests:
+agentverify is a pytest plugin, with a small `agentverify` command. The same tests do three things:
 
 - **Test** what the agent did, deterministically: tool call sequences and arguments, step-to-step data flow, handoffs, tool results, cost and latency, and what the model was sent. Cassettes record the LLM and tool calls once and replay them in CI with no key and no cost, and fail when the prompt or a tool schema changed.
-- **Measure** what a green replay hides: run the same tests against the live model again and again for every assertion's pass rate, put faults with a known answer into tool results, and calibrate the judge you use against them.
-- **Verify** runs against rules about their order and timing: an approval before acting, within ten minutes, once per approval, and the Dogwood policies a tool gateway enforces.
+- **Measure** the agent on the live model: run the same tests again and again for every assertion's pass rate, put faults with a known answer into tool results, and calibrate the judge you use against them.
+- **Verify** its runs against rules about order and timing: an approval before acting, within ten minutes, once per approval, and the Dogwood policies a tool gateway enforces.
+
+![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
 
 Adapters cover LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, and CrewAI; LLM providers: OpenAI (Chat Completions and Responses), Amazon Bedrock, Google Gemini, Anthropic, and LiteLLM, sync or async, streamed or not. Cassettes are human-readable YAML: commit them to git and review them in PRs.
 
@@ -26,7 +24,7 @@ When I started building agents that call tools in a loop, I ran into a failure m
 
 What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account. The cassette-replay path is what keeps those tests in CI without a key or a bill.
 
-Then the next question: a green replay is one recorded run passing, so what does it say about the live model? The same assertions, run against the live model again and again, measure that, and faults with a known answer measure the judge you add on top. agentverify still has no judge of its own.
+Then the next questions. A passing replay shows that one recorded run passed: how often does the live model pass? Running the same assertions against it again and again measures that, and faults with a known answer measure the judge you add on top. And some rules are about a whole run, such as an approval before acting: checking each run against them verifies it. agentverify still has no judge of its own.
 
 This is probably for you if:
 
@@ -39,7 +37,7 @@ This is probably for you if:
 
 agentverify tests and measures what the agent did. It runs next to a quality-evaluation tool, not instead of one:
 
-- **On every PR: agentverify replay.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#production-traces).
+- **On every PR: agentverify replay.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest, and check the recorded runs against your rules. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#production-traces).
 - **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Live Runs and Measuring](#live-runs-and-measuring)).
 - **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying, and check the judge with [`calibrate_judge`](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge).
 
@@ -376,7 +374,7 @@ See each example's README for what its tests check and how to re-record its cass
 
 ## Roadmap
 
-We want agentverify to become the way people regression-test and measure agents: tests that live next to the agent code, in git, reviewed in PRs alongside the prompt and tool changes that affect them, and run again against the live model to show what the replay hides.
+We want agentverify to become the way people test, measure, and verify agents: tests that live next to the agent code, in git, reviewed in PRs alongside the prompt and tool changes that affect them, run again against the live model, and checked against the rules each run must keep.
 
 - MCP testing helpers: pin an MCP server's tool schemas, so a server upgrade that changes them fails a test
 

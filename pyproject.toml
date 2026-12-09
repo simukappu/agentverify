@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentverify"
 version = "0.11.0"
-description = "Test AI agents deterministically in CI, and measure what a green replay hides: live sampling, fault injection, and judge calibration."
+description = "Test AI agents deterministically in CI, measure them on the live model, and verify their runs against rules."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -22,6 +22,8 @@ keywords = [
     "cassette",
     "deterministic",
     "ci",
+    "evaluation",
+    "runtime-verification",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",

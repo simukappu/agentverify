@@ -1,6 +1,6 @@
-"""agentverify — deterministic testing for AI agents.
+"""agentverify: test AI agents deterministically in CI, measure them on the live model, and verify their runs against rules.
 
-Covers tool call sequences, workflow logic, and step-to-step data flow.  Public API re-exports for convenient access::
+Public API re-exports for convenient access::
 
     from agentverify import (
         ToolCall, ExecutionResult, Step, TokenUsage,
