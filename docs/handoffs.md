@@ -1,6 +1,6 @@
 # Handoffs in Detail
 
-The details behind [Multi-Agent Handoffs](../README.md#multi-agent-handoffs) in the README: where `result.handoffs` and `Step.agent` come from.
+The details behind [Multi-Agent Handoffs](assertions.md#multi-agent-handoffs) in the README: where `result.handoffs` and `Step.agent` come from.
 
 ## From the Framework Adapters and Traces
 

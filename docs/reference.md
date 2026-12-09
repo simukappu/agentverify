@@ -6,24 +6,24 @@ Every public name, what it is for, and where it is described. Names are imported
 
 | Area | Names | Described in |
 |---|---|---|
-| Results | `ExecutionResult`, `Step`, `ToolCall`, `TokenUsage`, `Handoff` | [Build an ExecutionResult](../README.md#build-an-executionresult), [Result Objects](#result-objects) |
-| Matchers | `ANY`, `MATCHES`, `OrderMode` | [Assertion Modes](../README.md#assertion-modes) |
+| Results | `ExecutionResult`, `Step`, `ToolCall`, `TokenUsage`, `Handoff` | [Build an ExecutionResult](frameworks.md#build-an-executionresult), [Result Objects](#result-objects) |
+| Matchers | `ANY`, `MATCHES`, `OrderMode` | [Assertion Modes](assertions.md#assertion-modes) |
 | Assertion labels | `tag=` on every `assert_*` (live runs) | [live-runs.md](live-runs.md#every-assertion-on-every-run) |
-| Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](../README.md#assertion-modes), [Allowed Tools](../README.md#allowed-tools) |
-| Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](../README.md#budgets-and-final-output) |
-| Step assertions | `assert_step`, `assert_step_output`, `assert_step_uses_result_from`, `step_probe`, `ProbeHandle` | [Step-Level Assertions](../README.md#step-level-assertions), [`step_probe`](#step_probe) |
-| Handoffs | `assert_handoffs`, `assert_no_handoff` | [Multi-Agent Handoffs](../README.md#multi-agent-handoffs), [handoffs.md](handoffs.md) |
-| Tool results | `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, `assert_retry_count` | [Tool Result Assertions](../README.md#tool-result-assertions), [tool-results.md](tool-results.md) |
-| What the model was sent | `iter_request_texts`, `assert_no_credential_urls` (`agentverify.credentials.CREDENTIAL_QUERY_NAMES`) | [README](../README.md#checking-what-the-model-was-sent), [cassettes.md](cassettes.md#checking-what-the-model-was-sent) |
+| Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](assertions.md#assertion-modes), [Allowed Tools](assertions.md#allowed-tools) |
+| Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](assertions.md#budgets-and-final-output) |
+| Step assertions | `assert_step`, `assert_step_output`, `assert_step_uses_result_from`, `step_probe`, `ProbeHandle` | [Step-Level Assertions](assertions.md#step-level-assertions), [`step_probe`](#step_probe) |
+| Handoffs | `assert_handoffs`, `assert_no_handoff` | [Multi-Agent Handoffs](assertions.md#multi-agent-handoffs), [handoffs.md](handoffs.md) |
+| Tool results | `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, `assert_retry_count` | [Tool Result Assertions](assertions.md#tool-result-assertions), [tool-results.md](tool-results.md) |
+| What the model was sent | `iter_request_texts`, `assert_no_credential_urls` (`agentverify.credentials.CREDENTIAL_QUERY_NAMES`) | [README](assertions.md#checking-what-the-model-was-sent), [cassettes.md](cassettes.md#checking-what-the-model-was-sent) |
 | Cassettes | the `cassette` fixture, `LLMCassetteRecorder`, `CassetteMode`, `cassette_tool`, `SanitizePattern`, `DEFAULT_PATTERNS`, `OnMissingRequest` | [Record & Replay](../README.md#record--replay-with-cassettes), [cassettes.md](cassettes.md), [below](#llmcassetterecorder-without-the-fixture) |
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
 | Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.faults` | [faults.md](faults.md) |
 | Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
-| Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
-| Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
+| Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](frameworks.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
+| Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](frameworks.md#built-in-adapters) |
 | Runtime verification | `Trace`, `Event`, `from_events`, `assert_trajectory`, `agentverify.temporal` (`call`, `event`, `before`, `after`, `never`, `eventually`, `once_per`), `assert_tool_calls_authorized` | [Runtime Verification](../README.md#runtime-verification), [runtime-verification.md](runtime-verification.md) |
-| Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces), [below](#production-traces-from_otel) |
+| Traces | `agentverify.traces.from_otel` | [Production Traces](assertions.md#production-traces), [below](#production-traces-from_otel) |
 | pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`, `collect=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-measuring), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
@@ -86,7 +86,7 @@ async def fetch_page(url: str) -> str:
 
 ## `step_probe`
 
-`step_probe(name, output=None)` marks a step of your own in the agent's code ([example](../README.md#workflow-style-agents-with-step_probe)). It yields a `ProbeHandle`:
+`step_probe(name, output=None)` marks a step of your own in the agent's code ([example](assertions.md#workflow-style-agents-with-step_probe)). It yields a `ProbeHandle`:
 
 - `handle.set_tool_result(result, is_error=False)`: attach a tool result to the step; `is_error=True` marks it a failed call for the [tool result assertions](tool-results.md)
 - `handle.set_output(value)`: set the step's text output (the same as `output=`)
@@ -107,7 +107,7 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 | `final_output` | `str` or `None` | The agent's final text |
 | `handoffs` | `list[dict]` or `None` | `{"from_agent", "to_agent", "step"}` entries; without it, handoffs come from the steps' `agent` ([handoffs.md](handoffs.md)) |
 
-- `ExecutionResult.from_dict()`, `from_json()`, `to_dict()`, `to_json()`: see [Build an ExecutionResult](../README.md#build-an-executionresult)
+- `ExecutionResult.from_dict()`, `from_json()`, `to_dict()`, `to_json()`: see [Build an ExecutionResult](frameworks.md#build-an-executionresult)
 - `ExecutionResult.from_flat_tool_calls(tool_calls, *, token_usage=None, total_cost_usd=None, duration_ms=None, final_output=None)`: a single-step result from a list of `ToolCall`s
 - `ExecutionResult.tool_calls`: every step's tool calls in order; `steps`, `handoffs`, `final_output`, `token_usage`, `total_cost_usd`, `duration_ms`
 - `Step.has_tool_error()`: whether any tool result at the step is a known error; `Step.tool_result_is_error(i)`: `True`, `False`, or `None` (unknown) for result `i`

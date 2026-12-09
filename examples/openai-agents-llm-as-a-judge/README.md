@@ -96,4 +96,4 @@ with cassette("detective_in_space.yaml", provider="openai") as rec:
 result = rec.to_execution_result()
 ```
 
-`from_openai_agents` remains the right adapter for single-`Runner.run` workflows; see the [main README's Framework Integration section](../../README.md#framework-integration).
+`from_openai_agents` remains the right adapter for single-`Runner.run` workflows; see the [main README's Framework Integration section](../../docs/frameworks.md#framework-integration).

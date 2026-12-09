@@ -1,10 +1,10 @@
 # Custom Converter — Pure-Python Anthropic ReAct Agent
 
-Reference example for writing a [custom converter](../../README.md#custom-converters) when no built-in framework adapter fits your agent. The agent here uses the [Anthropic Python SDK](https://docs.anthropic.com/en/api/client-sdks) directly (no LangChain, LangGraph, Strands, or OpenAI Agents SDK in sight) and drives a hand-rolled ReAct tool-call loop over the Messages API. The companion [`converter.py`](converter.py) maps the agent's raw conversation history into an agentverify `ExecutionResult` that every assertion, including step-level ones, accepts unchanged.
+Reference example for writing a [custom converter](../../docs/frameworks.md#custom-converters) when no built-in framework adapter fits your agent. The agent here uses the [Anthropic Python SDK](https://docs.anthropic.com/en/api/client-sdks) directly (no LangChain, LangGraph, Strands, or OpenAI Agents SDK in sight) and drives a hand-rolled ReAct tool-call loop over the Messages API. The companion [`converter.py`](converter.py) maps the agent's raw conversation history into an agentverify `ExecutionResult` that every assertion, including step-level ones, accepts unchanged.
 
 ## Why this example?
 
-agentverify ships [built-in adapters](../../README.md#built-in-adapters) for LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, and CrewAI, and [`from_otel`](../../README.md#production-traces) for frameworks that export OpenTelemetry traces. If you're using any of those, you don't need this example: each turns the framework's native output into an `ExecutionResult` in one call.
+agentverify ships [built-in adapters](../../docs/frameworks.md#built-in-adapters) for LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, and CrewAI, and [`from_otel`](../../docs/assertions.md#production-traces) for frameworks that export OpenTelemetry traces. If you're using any of those, you don't need this example: each turns the framework's native output into an `ExecutionResult` in one call.
 
 If your agent is built without any of those frameworks (a pure-Python script calling an LLM SDK directly, a custom orchestrator, or an in-house framework), you write a small converter function that does the same job. This example shows what that converter looks like and how much code it actually takes (about 80 lines of real logic).
 

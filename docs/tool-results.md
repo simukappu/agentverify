@@ -1,6 +1,6 @@
 # Tool Result Error Signals
 
-The details behind [Tool Result Assertions](../README.md#tool-result-assertions) in the README.
+The details behind [Tool Result Assertions](assertions.md#tool-result-assertions) in the README.
 
 agentverify reads a per-result error signal that the built-in adapters populate from each framework's native tool-error convention:
 

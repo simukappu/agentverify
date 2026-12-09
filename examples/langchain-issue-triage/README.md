@@ -76,7 +76,7 @@ The mock-server tests run the agent against the mock GitHub MCP server, replayin
 | `TestIssueTriageToolResults` | `test_list_issues_result_content` | `assert_tool_result_matches()` | The issue list came back with the labels the triage logic needs |
 | `TestIssueTriageToolResults` | `test_get_issue_returned_requested_number` | `assert_tool_result_matches()` | Step 1's `get_issue` calls returned the issues they asked for, #2 among them |
 
-The step-level tests work on cassette replay because each step's tool results are read from the request that continues its conversation. No adapter setup needed. See [Step-Level Assertions](../../README.md#step-level-assertions) in the main README for details.
+The step-level tests work on cassette replay because each step's tool results are read from the request that continues its conversation. No adapter setup needed. See [Step-Level Assertions](../../docs/assertions.md#step-level-assertions) in the main README for details.
 
 ### Recording Mode (Real LLM)
 

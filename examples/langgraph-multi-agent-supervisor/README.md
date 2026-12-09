@@ -58,7 +58,7 @@ The cassette replays deterministically. No OpenAI API calls, zero cost.
 | `TestSupervisorRouting` | `test_route_from_the_framework_adapter` | `assert_handoffs()` + `assert_no_handoff()` + `assert_step(agent=...)` | `from_langgraph` reads each message's agent name: supervisor → research expert → supervisor → math expert → supervisor, never the admin expert |
 | `TestSupervisorRouting` | `test_route_from_the_cassette` | `assert_handoffs()` | The cassette alone infers the same route; only the first agent is unnamed |
 
-Step-level testing works on cassette replay because agentverify backfills tool results from the next step's LLM input. See [Step-Level Assertions](../../README.md#step-level-assertions) in the main README.
+Step-level testing works on cassette replay because agentverify backfills tool results from the next step's LLM input. See [Step-Level Assertions](../../docs/assertions.md#step-level-assertions) in the main README.
 
 ### Recording Mode (Real OpenAI API)
 
@@ -88,4 +88,4 @@ raw = app.invoke({"messages": [{"role": "user", "content": query}]})
 execution_result = from_langgraph(raw)
 ```
 
-The adapter walks the `messages` list, promoting each `AIMessage` to a `Step` and attaching subsequent `ToolMessage` content as the step's `tool_results`. See [Framework Integration](../../README.md#framework-integration) in the main README for details.
+The adapter walks the `messages` list, promoting each `AIMessage` to a `Step` and attaching subsequent `ToolMessage` content as the step's `tool_results`. See [Framework Integration](../../docs/frameworks.md#framework-integration) in the main README for details.

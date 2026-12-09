@@ -7,6 +7,10 @@
 - **Runtime verification of agent traces**: `assert_trajectory` checks temporal rules (`agentverify.temporal`: `before`, `after`, `never`, `eventually`, `once_per`, with `same=` and `within=`) against a trace: an `ExecutionResult`, or a log of your own read with `from_events` (`Trace`, `Event`). See [docs/runtime-verification.md](docs/runtime-verification.md).
 - **`assert_tool_calls_authorized`**: decides each tool call in a trace against Dogwood (or Cedar) policies, the ones a gateway enforces at run time (`pip install "agentverify[dogwood]"`).
 
+### Documentation
+
+- **The README is a landing page** (768 → about 400 lines): what agentverify tests, measures, and verifies, with one example each. The assertions move to [docs/assertions.md](docs/assertions.md), building an `ExecutionResult`, the adapters, the providers, and `MockLLM` to [docs/frameworks.md](docs/frameworks.md), and the CI workflow to [docs/ci.md](docs/ci.md).
+
 ## 0.11.0 (2026-12-08)
 
 A review of the public API before 1.0. Old names keep working with a `DeprecationWarning`.
@@ -54,7 +58,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 ### Features
 
 - **`--cassette-mode=record-missing`**: records only the cassettes that do not exist yet and replays the rest.
-- **`iter_request_texts`**: every text a request sent the model, with where it sits, for any provider. See [README "Checking What the Model Was Sent"](README.md#checking-what-the-model-was-sent).
+- **`iter_request_texts`**: every text a request sent the model, with where it sits, for any provider. See [README "Checking What the Model Was Sent"](docs/assertions.md#checking-what-the-model-was-sent).
 - **`assert_no_credential_urls`**: fails when a URL sent to the model carries a token, key, or signature. Values are never printed.
 - **Cassette drift**: `drift="warn"` or `"fail"` also compares replayed tool results, message roles, and parameters with the recording. Off by default. See [README "Stale Cassette Detection"](README.md#stale-cassette-detection).
 
@@ -74,7 +78,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 ### Features
 
 - **Cassettes can expire**: replaying a cassette older than `max_age` raises `CassetteExpiredError` (or warns). Set it in `agentverify_cassette_max_age`, `--cassette-max-age`, or `cassette(max_age=...)`. `pytest --cassette-report` lists each cassette's age and model. See [README "Keeping Cassettes Current"](README.md#keeping-cassettes-current).
-- **`assert_tool_calls_allowed`**: fails on calls to tools outside an allow list, or with arguments outside a JSON Schema subset. See [README "Allowed Tools"](README.md#allowed-tools).
+- **`assert_tool_calls_allowed`**: fails on calls to tools outside an allow list, or with arguments outside a JSON Schema subset. See [README "Allowed Tools"](docs/assertions.md#allowed-tools).
 - **`ToolCall.call_id`**: the provider's or framework's id for each tool call, from cassettes, `MockLLM`, the adapters, and `from_otel`. Not compared in assertions.
 
 ### Bug Fixes
@@ -103,10 +107,10 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 
 - **Tool calls are recorded and replayed**: replay returns each tool's recorded result instead of running the tool. Built in for LangChain / LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic AI, Google ADK, CrewAI, and MCP; `@cassette_tool` covers hand-written tools. A call with no recorded match raises `CassetteToolMismatchError`. See [README "Tool Calls"](README.md#tool-calls).
 - **Stale cassettes are caught when the prompt changes**: replay now also compares each tool's schema, the system prompt, and user message text, and shows a diff. pytest lists the stale cassettes and the command to re-record them. `match_ignore` leaves changing text out. See [README "Stale Cassette Detection"](README.md#stale-cassette-detection).
-- **`from_otel` builds `ExecutionResult`s from OpenTelemetry traces**, so the assertions run on production and staging runs. Reads the GenAI conventions and OpenInference. See [README "Production Traces"](README.md#production-traces).
+- **`from_otel` builds `ExecutionResult`s from OpenTelemetry traces**, so the assertions run on production and staging runs. Reads the GenAI conventions and OpenInference. See [README "Production Traces"](docs/assertions.md#production-traces).
 - **Framework adapters for Pydantic AI, Google ADK, and CrewAI**: `from_pydantic_ai`, `from_google_adk`, `from_crewai`.
 - **Concurrent LLM calls are recorded and replayed** (`asyncio.gather`, threads): replay matches each request to its recording, so calls that finish in another order still get their own responses. Async Bedrock clients (`aiobotocore` / `aioboto3`) are recorded too.
-- **Live runs judged by pass rate**: `@pytest.mark.agentverify(runs=10, min_pass_rate=0.9)` with `--agentverify-live` runs a test against the live model and passes at the required rate. See [README "Live Runs and Pass Rates"](README.md#live-runs-and-pass-rates).
+- **Live runs judged by pass rate**: `@pytest.mark.agentverify(runs=10, min_pass_rate=0.9)` with `--agentverify-live` runs a test against the live model and passes at the required rate. See [README "Live Runs and Pass Rates"](README.md#live-runs-and-measuring).
 - **Streamed responses are recorded and replayed** for every provider, so frameworks that stream by default work without turning streaming off. A cassette recorded either way replays either way.
 
 ### Bug Fixes
@@ -126,7 +130,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 
 - **Async agents**: the async clients of Anthropic, Gemini, and LiteLLM are recorded and replayed, as OpenAI's already were.
 - **OpenAI Responses API** is recorded and replayed, so the OpenAI Agents SDK works on its default model. See [README "OpenAI Responses API"](docs/cassettes.md#openai-responses-api).
-- **Multi-agent handoff assertions**: `assert_handoffs`, `assert_no_handoff`, and `assert_step(agent=...)`, via `ExecutionResult.handoffs` and `Step.agent`. See [README "Multi-Agent Handoffs"](README.md#multi-agent-handoffs).
+- **Multi-agent handoff assertions**: `assert_handoffs`, `assert_no_handoff`, and `assert_step(agent=...)`, via `ExecutionResult.handoffs` and `Step.agent`. See [README "Multi-Agent Handoffs"](docs/assertions.md#multi-agent-handoffs).
 
 ### Bug Fixes
 
@@ -149,7 +153,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 ### Bug Fixes
 
 - **Replay no longer reaches the real API.** Calls a cassette cannot replay, such as streaming, the Responses API, embeddings, or async Anthropic and Gemini clients, now raise `CassetteUnsupportedCallError` instead of calling the provider. See [README "Recorded and Unsupported Calls"](docs/cassettes.md#recorded-and-unsupported-calls).
-- **Credentials passed as call arguments are redacted from cassettes**, such as `api_key=` or an `x-api-key` header. Default patterns also cover Google, Bedrock, AWS temporary, and GitHub keys. See [README "Cassette Sanitization"](README.md#cassette-sanitization).
+- **Credentials passed as call arguments are redacted from cassettes**, such as `api_key=` or an `x-api-key` header. Default patterns also cover Google, Bedrock, AWS temporary, and GitHub keys. See [README "Cassette Sanitization"](docs/cassettes.md#sanitization).
 - **OpenAI Agents SDK tool failures are detected**, so `assert_no_tool_errors` and `assert_tool_invocation_succeeded` no longer pass on them.
 
 ### Dependency
@@ -160,7 +164,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 
 ### Features
 
-- **Tool result assertions** verify that tool calls actually succeeded, not just that they were made: `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, and `assert_retry_count`. See [README "Tool Result Assertions"](README.md#tool-result-assertions).
+- **Tool result assertions** verify that tool calls actually succeeded, not just that they were made: `assert_tool_invocation_succeeded`, `assert_no_tool_errors`, `assert_tool_result_matches`, and `assert_retry_count`. See [README "Tool Result Assertions"](docs/assertions.md#tool-result-assertions).
 - **Per-result error signal on `Step`** via the additive `tool_results_meta` field, populated by the built-in adapters, reconstructed on cassette replay, and settable from custom converters and `step_probe`.
 
 ### Bug Fixes
@@ -171,7 +175,7 @@ agentverify now measures what a passing replay hides, as well as testing: live s
 
 ### Features
 
-- **Step-level assertions** for agents making multiple LLM calls per run. New `assert_step`, `assert_step_output`, and `assert_step_uses_result_from` verify tool calls, intermediate outputs, and step-to-step data flow. See [README "Step-Level Assertions"](README.md#step-level-assertions).
+- **Step-level assertions** for agents making multiple LLM calls per run. New `assert_step`, `assert_step_output`, and `assert_step_uses_result_from` verify tool calls, intermediate outputs, and step-to-step data flow. See [README "Step-Level Assertions"](docs/assertions.md#step-level-assertions).
 - **`step_probe` context manager** to mark logical step boundaries in agent code, including LLM-free steps like cache hits, state management, and validation. Zero-cost no-op outside of recorder/MockLLM contexts, safe to leave in production code.
 - **Data-flow matching** in `assert_step_uses_result_from` tolerates common serialization differences: numeric tool results encoded as strings match their int/float consumers, and multi-line produced strings match consumers that hold them inside a container.
 - **`MATCHES(pattern)` regex matcher** for verifying string tool-call arguments against a regex, with the same semantics as `ANY`.
