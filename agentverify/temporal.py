@@ -46,8 +46,10 @@ class Pattern:
         return True
 
     def describe(self) -> str:
+        """The kind, the name, and the keys of the conditions (never their values): ``call pay[arguments.amount, decision]``."""
         label = self.kind.replace("_", " ") if self.kind != TOOL_CALL else "call"
-        return f"{label} {self.name}" if self.name is not None else label
+        label = f"{label} {self.name}" if self.name is not None else label
+        return f"{label}[{', '.join(self.conditions)}]" if self.conditions else label
 
 
 def call(name: Optional[str] = None, args: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
@@ -70,6 +72,8 @@ class Violation:
     position: Optional[int]
     event: Optional[str]
     reason: str
+    #: Which of the rules given to ``assert_trajectory`` (0-based), so rules with the same title stay apart.
+    index: int = 0
 
 
 class Rule:
@@ -235,4 +239,6 @@ def once_per(pattern: Pattern, key: str, name: Optional[str] = None) -> Rule:
 
 
 def check(trace: Trace, rules: Sequence[Rule]) -> list[Violation]:
-    return [violation for rule in rules for violation in rule.check(trace)]
+    from dataclasses import replace
+
+    return [replace(violation, index=index) for index, rule in enumerate(rules) for violation in rule.check(trace)]

@@ -10,7 +10,7 @@ pytest.importorskip("dogwood")
 
 from agentverify import ExecutionResult, ToolAuthorizationError, ToolCall, assert_tool_calls_authorized, from_events
 from agentverify import _checks
-from agentverify.authorization import _rule_names
+from agentverify.authorization import _attributes, _rule_names
 
 TOOLS = [
     {"name": "door_lock", "description": "Lock a door", "inputSchema": {"type": "object", "properties": {"door": {"type": "string"}}, "required": ["door"]}},
@@ -65,7 +65,10 @@ def test_forbid_rules_are_named_and_files_are_read(tmp_path):
     assert error.violations == [{"position": 0, "tool_name": "door_lock", "rules": ["no_back_door"], "reason": "a forbid policy denies it"}]
     assert "(rule no_back_door)" in str(error)
     assert_tool_calls_authorized([{"kind": "tool_call", "name": "door_lock", "arguments": {"door": "front"}}], policies, schema)
-    assert _rule_names('permit(principal, action, resource);\n@id("x") @doc("d") forbid (principal, action, resource);') == ["0", "x"]
+    assert _rule_names('permit(principal, action, resource)\n  when { true };\n@doc("see (x)")\n@id("x")\nforbid (principal, action, resource);') == ["0", "x"]
+    # Ids come from the lowered policies, so strings that look like policies or comments do not shift them.
+    tricky = '@id("a") permit(principal, action == Drupe::Action::"door_lock", resource) when { context.input.door != "https://x // forbid(" };\n@doc("see (x)") @id("b") forbid(principal, action == Drupe::Action::"door_lock", resource) when { context.input.door == "back" };'
+    assert _denied([{"kind": "tool_call", "name": "door_lock", "arguments": {"door": "back"}}], tricky, tools=TOOLS).violations[0]["rules"] == ["b"]
 
 
 def test_principals_resources_and_session_context():
@@ -117,3 +120,67 @@ def test_an_execution_result_and_live_runs():
     finally:
         _checks.stop()
     assert [(c.assertion, c.tag, c.passed) for c in collector.checks] == [("assert_tool_calls_authorized#1", "outer", False)]
+
+
+def test_a_policy_that_fails_to_evaluate_does_not_deny_what_another_permits():
+    import dogwood
+
+    # Validation rejects most such policies; a decision can still carry errors, and an allowed one stands, as in Cedar.
+    real = dogwood.DogwoodAuthorizer.is_authorized
+
+    def decide(self, event):
+        decision = real(self, event)
+        return None if decision is None else {**decision, "errors": ["a skipped policy"]}
+
+    with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", decide):
+        assert_tool_calls_authorized(EVENTS[1:4], POLICIES, tools=TOOLS)  # the lock still sees the confirmation's response
+        assert _denied(EVENTS[:1], POLICIES, tools=TOOLS).violations[0]["reason"] == "Dogwood could not evaluate it"
+
+
+def test_only_the_calls_the_gateway_ran():
+    from agentverify.temporal import call
+
+    log = [dict(e, decision="needs_confirmation") if i == 0 else dict(e, decision="allowed") for i, e in enumerate(EVENTS[:4])]
+    _denied(log, POLICIES, tools=TOOLS)
+    assert_tool_calls_authorized(log, POLICIES, tools=TOOLS, calls=call(decision="allowed"))
+
+
+def test_results_the_schema_declares_reach_temporal_conditions():
+    schema = '''namespace Home {
+  entity User; entity Resource;
+  type AskInput = { door: String };
+  type AskOutput = { approved: Bool };
+  type AskContext = { input: AskInput, output?: AskOutput };
+  type LockContext = { input: { door: String } };
+  action "ask_confirmation" appliesTo { principal: [User], resource: [Resource], context: AskContext };
+  action "door_lock" appliesTo { principal: [User], resource: [Resource], context: LockContext };
+}'''
+    policies = '''permit(principal, action == Home::Action::"ask_confirmation", resource);
+@id("approved") permit(principal, action == Home::Action::"door_lock", resource)
+when temporal { formerly within 10m Home::Action::"ask_confirmation"::response{ input.door: context.input.door, output.approved: true } };'''
+    def run(approved):
+        return [{"kind": "tool_call", "name": "ask_confirmation", "at": 0, "arguments": {"door": "front"}, "result": {"approved": approved, "note": "not declared"}},
+                {"kind": "tool_call", "name": "door_lock", "at": 60, "arguments": {"door": "front"}}]
+    assert_tool_calls_authorized(run(True), policies, schema)
+    assert _denied(run(False), policies, schema).violations[0]["position"] == 1
+
+
+def test_a_response_dogwood_rejects_is_a_denial():
+    import dogwood
+
+    calls = iter([{"index": 0, "timestamp": 0, "verdict": "allow", "allowed": True, "determining_rules": [0], "errors": []}, dogwood.DogwoodError("bad response")])
+
+    def decide(self, event):
+        outcome = next(calls)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", decide):
+        assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0]["reason"] == "Dogwood could not record its response (DogwoodError)"
+
+
+def test_record_types_are_found_through_common_types():
+    common = {"Ctx": {"type": "Record", "attributes": {"input": {}}}, "Alias": {"type": "Ctx"}, "Loop": {"type": "Loop"}}
+    assert set(_attributes({"type": "EntityOrCommon", "name": "Alias"}, common)) == {"input"}
+    assert _attributes({"type": "Unknown"}, common) == {} and _attributes(None, common) == {} and _attributes({"type": "Loop"}, common) == {}

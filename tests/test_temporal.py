@@ -41,9 +41,9 @@ def test_every_violation_with_its_place_and_no_values():
     assert message.splitlines() == [
         "5 temporal rule violations in a trace of 6 events",
         "",
-        "  before(confirmation, call door.lock, same confirmationId=confirmation_id, within 10m)",
-        "    #4 call door.lock: no confirmation before it that matches within 10m",
-        "  once_per(call door.lock, confirmation_id)",
+        "  before(confirmation[approved, approver], call door.lock[decision], same confirmationId=confirmation_id, within 10m)",
+        "    #4 call door.lock: no confirmation[approved, approver] before it that matches within 10m",
+        "  once_per(call door.lock[decision], confirmation_id)",
         "    #4 call door.lock: a second one with the same confirmation_id",
         "  read back after a lock",
         "    #4 call door.lock: no call door.read_lock after it",
@@ -52,6 +52,8 @@ def test_every_violation_with_its_place_and_no_values():
         "  eventually(handoff)",
         "    the trace: no handoff in the trace",
     ]
+    twins = _raised([{"kind": "tool_call", "name": "pay", "decision": "denied"}], never(call("pay")), never(call("pay"), name="never(call pay)"))
+    assert twins.count("  never(call pay)") == 2  # two rules with one title stay apart
     assert "c1" not in message and "author" not in message
     one = _raised(GATEWAY[:1] + GATEWAY[2:3], R1)
     assert one.startswith("1 temporal rule violation in a trace of 2 events")
@@ -91,19 +93,24 @@ def test_rules_are_checked_for():
 
 
 def test_a_trace_from_an_execution_result():
+    # Handoffs read from the steps: a transfer_to_* call (step 0), then the supervisor acting again without one (step=None).
     result = ExecutionResult.from_dict({
         "steps": [
             {"index": 0, "agent": "supervisor", "tool_calls": [{"name": "transfer_to_research", "arguments": {}}]},
             {"index": 1, "agent": "research", "tool_calls": [{"name": "search", "arguments": {"q": "x"}, "result": "r", "call_id": "c"}]},
+            {"index": 2, "agent": "supervisor", "tool_calls": [{"name": "finalize"}]},
         ],
-        "handoffs": [{"from_agent": "supervisor", "to_agent": "research", "step": 1}, {"from_agent": None, "to_agent": "supervisor"}, {"from_agent": "research", "to_agent": "late", "step": 9}],
         "final_output": "done",
     })
     trace = Trace.from_result(result)
-    assert [e.describe() for e in trace] == ["handoff supervisor", "call transfer_to_research", "handoff research", "call search", "handoff late", "final output"]
-    assert trace[3].attributes == {"arguments": {"q": "x"}, "result": "r", "call_id": "c", "step": 1, "agent": "research"}
+    assert [e.describe() for e in trace] == ["call transfer_to_research", "handoff research", "call search", "handoff supervisor", "call finalize", "final output"]
+    assert trace[2].attributes == {"arguments": {"q": "x"}, "result": "r", "call_id": "c", "step": 1, "agent": "research"}
     assert repr(trace) == "Trace(6 events)" and len(trace) == 6 and trace[5].get("text") == "done"
-    assert_trajectory(result, before(event("handoff", "research"), call("search")))
+    assert_trajectory(result, before(event("handoff", "research"), call("search")), before(event("handoff", "supervisor"), call("finalize")))
+    assert "#0 call transfer_to_research" in _raised(result, before(event("handoff", "research"), call("transfer_to_research")))
+    # A handoff whose agent never acts afterwards goes at the end.
+    orphan = ExecutionResult.from_dict({"steps": [{"index": 0, "tool_calls": [{"name": "t"}]}], "handoffs": [{"from_agent": "a", "to_agent": "b"}]})
+    assert [e.describe() for e in Trace.from_result(orphan)] == ["call t", "handoff b"]
     assert Trace.from_result(ExecutionResult.from_flat_tool_calls([ToolCall("t")])).events[0].attributes["agent"] is None
     assert Trace.from_result(ExecutionResult.from_dict({"steps": [{"index": 0, "agent": Handoff("a", "b"), "tool_calls": [{"name": "t"}]}]}))[0].get("agent").startswith("Handoff(")
 
@@ -114,10 +121,13 @@ def test_from_events_reads_json_lines_and_times(tmp_path):
     trace = from_events(path)
     assert len(trace) == 4 and trace[1].get("approver") == "author" and trace[0].at == datetime(2026, 12, 9, 10, tzinfo=timezone.utc)
     assert as_trace(str(path))[3].name == "door.read_lock" and as_trace(trace) is trace
-    times = from_events([{"kind": "a", "at": "2026-12-09T19:00:00+09:00"}, {"kind": "a", "at": "2026-12-09T10:00:00"}, {"kind": "a", "at": 1.5}, {"kind": "a", "at": datetime(2026, 1, 1)}])
-    assert [e.at.utcoffset() for e in times] == [timedelta(hours=9), timedelta(0), timedelta(0), timedelta(0)]
+    times = from_events([{"kind": "a", "at": "2026-12-09T19:00:00+09:00"}, {"kind": "a", "at": "2026-12-09T10:00:00"}, {"kind": "a", "at": 1.5}, {"kind": "a", "at": datetime(2026, 1, 1)},
+                         {"kind": "a", "at": "2026-12-09T10:00:00.123456789Z"}, {"kind": "a", "at": "2026-12-09 10:00+0900"}, {"kind": "a", "at": "2026-12-09"}])
+    assert [e.at.utcoffset() for e in times] == [timedelta(hours=9), timedelta(0), timedelta(0), timedelta(0), timedelta(0), timedelta(hours=9), timedelta(0)]
+    assert times[4].at.microsecond == 123456 and times[6].at == datetime(2026, 12, 9, tzinfo=timezone.utc)
+    assert Event("a", at=datetime(2026, 1, 1)).at.tzinfo is timezone.utc
     assert as_trace([Event("a")])[0].kind == "a"
-    for bad, message in [({"name": "x"}, "an event is an object with a 'kind'"), ({"kind": "a", "at": True}, "ISO 8601 text or epoch seconds, got True"), ({"kind": "a", "at": [1]}, "got list")]:
+    for bad, message in [({"name": "x"}, "an event is an object with a 'kind'"), ({"kind": "a", "at": True}, "ISO 8601 text or epoch seconds, got True"), ({"kind": "a", "at": [1]}, "got list"), ({"kind": "a", "at": "yesterday"}, "got 'yesterday'")]:
         with pytest.raises(ValueError, match=message):
             from_events([bad])
     with pytest.raises(TypeError, match="expected a Trace"):

@@ -70,7 +70,7 @@ class TestAssertion:
 
 
 class TestValues:
-    """Agreed with agent-toolgate so the two do not disagree."""
+    """Values are compared strictly, so a policy and its tests never disagree on a type."""
 
     def test_booleans_are_not_numbers(self):
         assert violations(True, {"type": "integer"}) == ["arguments: expected integer, got True"]

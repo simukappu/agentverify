@@ -543,7 +543,7 @@ assert_trajectory(
 )
 
 # The Dogwood (or Cedar) policies the gateway enforces, decided call by call (pip install "agentverify[dogwood]")
-assert_tool_calls_authorized(trace, policies="policies/home.dw", action_schema="policies/home.cedarschema")
+assert_tool_calls_authorized(trace, policies="policies/home.dw", action_schema="policies/home.cedarschema", calls=call(decision="allowed"))
 ```
 
 This is runtime verification, a lightweight formal method: the rules have a precise meaning, and each check is deterministic, but it covers the runs you observe, not every possible run (that would take formal verification, a proof). The trace format, the rules, Dogwood, and related work are in [docs/runtime-verification.md](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md).

@@ -6,6 +6,7 @@ A ``Trace`` comes from an ``ExecutionResult`` (a cassette, a framework adapter, 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,9 @@ class Event:
     name: Optional[str] = None
     at: Optional[datetime] = None
     attributes: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "at", _time(self.at))  # a time without a zone is UTC, as in from_events
 
     def get(self, path: str, default: Any = None) -> Any:
         """The attribute at a dotted *path* (``"arguments.city"``), or *default*."""
@@ -62,22 +66,39 @@ class Trace(Sequence[Event]):
 
     @classmethod
     def from_result(cls, result: ExecutionResult) -> "Trace":
-        """The events of an ``ExecutionResult``: each step's handoff (if any) and tool calls, in order, then the final output."""
-        handoffs: dict[Optional[int], list[Any]] = {}
+        """The events of an ``ExecutionResult``: each step's tool calls, each handoff where it happened, then the final output.
+
+        A handoff credited to a step (a ``transfer_to_*`` call, or the last step of the agent handing off) comes after that step's tool calls; one between steps (``step=None``, the acting agent changed) comes before the first step of the agent it handed to.
+        """
+        from agentverify.models import _same_agent
+
+        steps = list(result.steps)
+        position = {step.index: i for i, step in enumerate(steps)}
+        before: dict[int, list[Event]] = {}
+        after: dict[int, list[Event]] = {}
+        trailing: list[Event] = []
+        cursor = 0
         for handoff in result.handoffs:
-            handoffs.setdefault(handoff.step, []).append(handoff)
+            attributes = {"from_agent": _agent_name(handoff.from_agent), "step": handoff.step}
+            entry = Event("handoff", _agent_name(handoff.to_agent), attributes=attributes)
+            if handoff.step in position:
+                after.setdefault(position[handoff.step], []).append(entry)
+                cursor = position[handoff.step] + 1
+                continue
+            target = next((i for i in range(cursor, len(steps)) if steps[i].agent is not None and _same_agent(steps[i].agent, handoff.to_agent)), None)
+            if target is None:
+                trailing.append(entry)
+            else:
+                before.setdefault(target, []).append(entry)
+                cursor = target
         events: list[Event] = []
-        for handoff in handoffs.pop(None, []):
-            events.append(Event("handoff", _agent_name(handoff.to_agent), attributes={"from_agent": _agent_name(handoff.from_agent)}))
-        for step in result.steps:
-            for handoff in handoffs.pop(step.index, []):
-                events.append(Event("handoff", _agent_name(handoff.to_agent), attributes={"from_agent": _agent_name(handoff.from_agent), "step": step.index}))
+        for i, step in enumerate(steps):
+            events.extend(before.get(i, []))
             for call in step.tool_calls:
                 attributes = {"arguments": dict(call.arguments or {}), "result": call.result, "call_id": call.call_id, "step": step.index, "agent": _agent_name(step.agent)}
                 events.append(Event(TOOL_CALL, call.name, attributes=attributes))
-        for remaining in handoffs.values():
-            for handoff in remaining:
-                events.append(Event("handoff", _agent_name(handoff.to_agent), attributes={"from_agent": _agent_name(handoff.from_agent), "step": handoff.step}))
+            events.extend(after.get(i, []))
+        events.extend(trailing)
         if result.final_output is not None:
             events.append(Event("final_output", attributes={"text": result.final_output}))
         return cls(events)
@@ -85,6 +106,23 @@ class Trace(Sequence[Event]):
 
 def _agent_name(agent: Any) -> Any:
     return agent if agent is None or isinstance(agent, str) else str(agent)
+
+
+_ISO = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?)(?:[.,](\d+))?)?\s*(Z|z|[+-]\d{2}:?\d{2})?$")
+
+
+def _iso(text: str) -> str:
+    """ISO 8601 as every supported Python reads it: any number of fraction digits, ``Z``, ``+0900``, a space before the time."""
+    match = _ISO.match(text.strip())
+    if not match:
+        raise ValueError(f"an event's 'at' must be ISO 8601 text or epoch seconds, got {text!r}")
+    day, clock, fraction, zone = match.groups()
+    if clock is None:
+        return day
+    clock = clock if clock.count(":") == 2 else clock + ":00"
+    fraction = f".{(fraction + '000000')[:6]}" if fraction else ""
+    zone = "" if zone is None else "+00:00" if zone in "Zz" else zone if ":" in zone else f"{zone[:3]}:{zone[3:]}"
+    return f"{day}T{clock}{fraction}{zone}"
 
 
 def _time(value: Any) -> Optional[datetime]:
@@ -96,7 +134,7 @@ def _time(value: Any) -> Optional[datetime]:
     if isinstance(value, (int, float)):
         return datetime.fromtimestamp(value, timezone.utc)
     if isinstance(value, str):
-        moment = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+        moment = datetime.fromisoformat(_iso(value))
         return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
     raise ValueError(f"an event's 'at' must be ISO 8601 text or epoch seconds, got {type(value).__name__}")
 

@@ -17,8 +17,8 @@ from agentverify._checks import checked
 from agentverify.events import TOOL_CALL, Event, Trace
 
 EntityRef = Mapping[str, str]
-_RULE = re.compile(r'(?:@id\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*(?:@\w+\([^)]*\)\s*)*)?\b(permit|forbid)\s*\(')
-_COMMENT = re.compile(r"//[^\n]*")
+_ANNOTATION = re.compile(r'^@(\w+)\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*$')
+_POLICY = re.compile(r"^(permit|forbid)\s*\(")
 
 
 def _dogwood() -> Any:
@@ -36,9 +36,32 @@ def _source(value: Union[str, Path], extensions: Sequence[str]) -> str:
     return value
 
 
-def _rule_names(policies: str) -> list[str]:
-    """Each policy's ``@id``, in order, or its position when it has none; Dogwood names the deciding rules by position."""
-    return [identifier or str(position) for position, (identifier, _) in enumerate(_RULE.findall(_COMMENT.sub("", policies)))]
+def _rule_names(lowered: str) -> list[str]:
+    """Each policy's ``@id``, or its position when it has none, from the Cedar that Dogwood lowers the policies to (one annotation per line, then the policy), in the order Dogwood numbers the deciding rules."""
+    names: list[str] = []
+    identifier: Optional[str] = None
+    for line in lowered.splitlines():
+        annotation = _ANNOTATION.match(line)
+        if annotation:
+            identifier = annotation.group(2) if annotation.group(1) == "id" else identifier
+        elif _POLICY.match(line):
+            names.append(identifier or str(len(names)))
+            identifier = None
+    return names
+
+
+def _attributes(shape: Any, common: Mapping[str, Any]) -> dict[str, Any]:
+    """The attributes of a record type in Cedar's JSON schema, through common-type references."""
+    for _ in range(16):  # a reference chain, not a cycle
+        if not isinstance(shape, Mapping):
+            return {}
+        if shape.get("type") == "Record":
+            return dict(shape.get("attributes") or {})
+        name = shape.get("name") if shape.get("type") in ("EntityOrCommon", "CommonType") else shape.get("type")
+        if name not in common:
+            return {}
+        shape = common[name]
+    return {}
 
 
 def _now(timestamp: int) -> dict[str, Any]:
@@ -55,15 +78,21 @@ class _Gateway:
         if report["errors"]:
             raise ValueError("the policies do not type-check against the action schema: " + "; ".join(e["message"] for e in report["errors"]))
         self.authorizer = dogwood.DogwoodAuthorizer(policies, action_schema)
-        lowered = json.loads(dogwood.lower(policies, action_schema)["cedar_schema_json"])
+        artifacts = dogwood.lower(policies, action_schema)
+        self.names = _rule_names(artifacts["cedar_policies"])
+        lowered = json.loads(artifacts["cedar_schema_json"])
         self.groups: dict[str, set[str]] = {}
+        self.outputs: dict[str, set[str]] = {}
         entity_types: set[str] = set()
         self.prefix = ""
         for namespace, declaration in lowered.items():
             prefix = f"{namespace}::" if namespace else ""
             entity_types.update(prefix + name for name in declaration.get("entityTypes", {}))
+            common = declaration.get("commonTypes", {})
             for action, spec in declaration.get("actions", {}).items():
-                self.groups[action] = set(spec.get("appliesTo", {}).get("context", {}).get("attributes", {}))
+                context = _attributes(spec.get("appliesTo", {}).get("context"), common)
+                self.groups[action] = set(context)
+                self.outputs[action] = set(_attributes(context.get("output"), common))
                 self.prefix = prefix
         self.actions = {action.rsplit("::", 1)[-1].strip('"'): action for action in self.authorizer.actions}
         self.principal = principal if principal is not None else {"type": f"{self.prefix}User", "id": "anonymous"}
@@ -84,6 +113,7 @@ def assert_tool_calls_authorized(
     principal: Union[EntityRef, Callable[[Event], Optional[EntityRef]], None] = None,
     resource: Optional[EntityRef] = None,
     context_for: Optional[Callable[[Event, Trace], Mapping[str, Any]]] = None,
+    calls: Any = None,
     tag: Optional[str] = None,
 ) -> None:
     """Verify that the policies allow every tool call in a trace, deciding each in order as the gateway would.
@@ -96,6 +126,7 @@ def assert_tool_calls_authorized(
         principal: Who makes each call: an entity (``{"type": "User", "id": "author"}``) or a function of the event. Default: the schema's ``User::"anonymous"``.
         resource: The resource of each call. Default: the schema's ``Resource`` (or ``Gateway``) ``"agent"``.
         context_for: A function of the call event and the trace returning more context, read by a policy as ``context.session.<field>`` (the action must declare a ``session`` context group). For facts outside the call, such as the approval a person gave.
+        calls: Which tool calls to decide, as an ``agentverify.temporal`` pattern (``call(decision="allowed")``): in a gateway's log, the calls it ran, not the ones it held back. Default: every ``tool_call`` event.
 
     Raises:
         ToolAuthorizationError: With every call the policies denied, a call to a tool the schema does not declare, and a call Dogwood could not decide (fail-closed).
@@ -111,12 +142,12 @@ def assert_tool_calls_authorized(
     policy_text = _source(policies, (".dw", ".cedar"))
     schema = _source(action_schema, (".cedarschema",)) if action_schema is not None else dogwood.mcp_to_cedar_schema([dict(t) for t in tools or []])
     gateway = _Gateway(policy_text, schema, principal, resource)
-    names = _rule_names(policy_text)
+    names = gateway.names
     trace = as_trace(source)
     violations: list[dict[str, Any]] = []
     last = 0
     for position, event in enumerate(trace):
-        if event.kind != TOOL_CALL:
+        if event.kind != TOOL_CALL or (calls is not None and not calls.matches(event)):
             continue
         name = str(event.name)
 
@@ -133,7 +164,8 @@ def assert_tool_calls_authorized(
             continue
         # Epoch seconds, never going backwards (Dogwood rejects an out-of-order event); the position stands in when there is no time.
         last = timestamp = max(last, int(event.at.timestamp()) if event.at is not None else position)
-        declared = gateway.groups.get(action.rsplit("::", 1)[-1].strip('"'), set())
+        short = action.rsplit("::", 1)[-1].strip('"')
+        declared = gateway.groups.get(short, set())
         arguments = dict(event.get("arguments") or {})
         context: dict[str, Any] = {}
         if "input" in declared:
@@ -154,12 +186,20 @@ def assert_tool_calls_authorized(
             continue
         if decision is None:
             deny("Dogwood returned no decision")
-        elif decision["errors"]:
-            deny("Dogwood could not evaluate it", decision["determining_rules"])
-        elif not decision["allowed"]:
+            continue
+        if not decision["allowed"]:  # a policy that fails to evaluate is skipped, as Cedar does; it matters only when nothing permits
             rules = decision["determining_rules"]
-            deny("a forbid policy denies it" if rules else "no policy permits it", rules)
-        else:  # an allowed call ran: later temporal conditions can see its response
-            gateway.authorizer.is_authorized({**request, "kind": "response", "context": {k: v for k, v in context.items() if k != "session"}})
+            deny("Dogwood could not evaluate it" if decision["errors"] else "a forbid policy denies it" if rules else "no policy permits it", rules)
+            continue
+        # An allowed call ran: record its response, with the result fields the action declares, so later temporal conditions see it.
+        logged: dict[str, Any] = {"input": arguments}
+        result, wanted = event.get("result"), gateway.outputs.get(short, set())
+        if isinstance(result, Mapping) and wanted:
+            logged["output"] = {key: result[key] for key in wanted if key in result}
+        response = {**request, "kind": "response", "logged": logged, "context": {k: v for k, v in context.items() if k != "session"}}
+        try:
+            gateway.authorizer.is_authorized(response)
+        except dogwood.DogwoodError as error:
+            deny(f"Dogwood could not record its response ({type(error).__name__})")
     if violations:
         raise ToolAuthorizationError(violations)

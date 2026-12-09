@@ -16,7 +16,7 @@ A trace that keeps the rules says nothing about the runs that were not observed.
 
 A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if known), and attributes.
 
-- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. Each step's handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), each tool call a `tool_call` event (with `arguments`, `result`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
+- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. Each handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), after the tool calls of the step that handed off, or before the first step of the next agent when it happened between steps; each tool call a `tool_call` event (with `arguments`, `result`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
 - From a log of your own, such as a tool gateway's records together with the approvals a person gave outside the model's conversation: `from_events(path)` reads JSON Lines, one event per line, and `from_events([...])` takes the dicts.
 
 ```json
@@ -26,7 +26,7 @@ A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if 
 {"kind": "tool_call", "name": "door.read_lock", "at": "2026-12-09T10:04:05Z", "decision": "allowed"}
 ```
 
-`kind` is required. `at` is ISO 8601 text (`Z` or an offset; without one it is UTC) or epoch seconds. Every other key is an attribute; a tool call's arguments go in `arguments`.
+`kind` is required. `at` is ISO 8601 text (`Z`, `+09:00`, or `+0900`; without one it is UTC; any number of fraction digits) or epoch seconds. Every other key is an attribute; a tool call's arguments go in `arguments`.
 
 ## Temporal Rules
 
@@ -64,7 +64,7 @@ Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach insi
 
 - `same={first's key: then's key}` requires the two events' attributes to be equal (the same confirmation id, the same arguments).
 - `within=timedelta(...)` requires the second event no later than that after the first; both events need an `at`, or `ValueError`.
-- `name=` names a rule in the failure message.
+- `name=` names a rule in the failure message; otherwise the title shows the patterns with the keys of their conditions (`call pay[decision]`), never the values.
 - A rule over the whole trace can say what must happen later (`after`, `eventually`), which a policy decided at each call cannot.
 
 ## Checking Tool Calls Against Dogwood Policies
@@ -75,9 +75,11 @@ The policies are [Dogwood](https://github.com/dogwood-policy/dogwood), the open-
 
 ```python
 from agentverify import assert_tool_calls_authorized
+from agentverify.temporal import call
 
 assert_tool_calls_authorized(
     "gateway.jsonl",
+    calls=call(decision="allowed"),        # the calls the gateway ran, not the ones it held back
     policies="policies/home.dw",          # or plain Cedar, .cedar
     action_schema="policies/home.cedarschema",
     principal=lambda event: {"type": "Home::User", "id": event.get("caller")},
@@ -92,12 +94,13 @@ permit (principal, action == Home::Action::"door_lock", resource)
 when temporal { formerly within 10m Home::Action::"ask_confirmation"::response{ input.door: context.input.door } };
 ```
 
-- Each `tool_call` event is decided by Dogwood (the `dogwood-aws` package) in trace order, as a `request` with its arguments in `context.input` and, when the action declares it, its time in `context.system.now`. An allowed call's `response` is recorded too, so a later `formerly ... ::response{}` condition can see it. Other events are not decided.
+- Each `tool_call` event (or each one matching `calls=`, a pattern from `agentverify.temporal`) is decided by Dogwood (the `dogwood-aws` package) in trace order, as a `request` with its arguments in `context.input` and, when the action declares it, its time in `context.system.now`. An allowed call's `response` is recorded too, with the fields of its `result` that the action's `output` declares, so a later `formerly ... ::response{ output.approved: true }` condition can see it. Other events are not decided.
+- A policy that fails to evaluate is skipped, as in Cedar: a call another policy permits stays allowed.
 - Instead of `action_schema`, `tools=` takes the tools as MCP describes them (`name`, `description`, `inputSchema`), and Dogwood generates the schema (namespace `Drupe`, resource `Gateway`).
 - `principal` is an entity or a function of the event (default: `User::"anonymous"` in the schema's namespace); `resource` defaults to the schema's `Resource` (or `Gateway`) `"agent"`.
 - `context_for(event, trace)` adds fields read as `context.session.<field>`, for facts outside the call such as an approval; the action must declare a `session` context group.
 - An event with no `at` takes its position in the trace as its time, so time windows mean little there.
-- `ToolAuthorizationError` lists each denied call: its position, the tool, the `@id` (or position) of the policies that decided it, and why. A tool the schema does not declare, a call with no principal, and a call Dogwood cannot decide are denials too (fail-closed).
+- `ToolAuthorizationError` lists each denied call: its position, the tool, the `@id` (or position) of the policies that decided it, and why. A tool the schema does not declare, a call with no principal, a call Dogwood cannot decide, and a response it will not record are denials too (fail-closed).
 
 **Which one.** Write a rule the gateway also enforces in Dogwood, and check the same file here. Write a rule only a whole trace can show (a read-back after a lock, no unlock anywhere in the run) as a temporal rule. Dogwood looks only at what came before each call, and its temporal conditions become context fields when lowered to Cedar, so Cedar's policy analysis does not reason about them.
 

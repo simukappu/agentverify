@@ -534,9 +534,9 @@ class TemporalRuleError(AgentVerifyError):
     def _build_message(self, events: int) -> str:
         n = len(self.violations)
         lines = [f"{n} temporal rule violation{'s' if n != 1 else ''} in a trace of {events} event{'s' if events != 1 else ''}", ""]
-        for rule in dict.fromkeys(v.rule for v in self.violations):
+        for index, rule in dict.fromkeys((v.index, v.rule) for v in self.violations):
             lines.append(f"  {rule}")
-            for v in (v for v in self.violations if v.rule == rule):
+            for v in (v for v in self.violations if v.index == index):
                 where = "the trace" if v.position is None else f"#{v.position} {v.event}"
                 lines.append(f"    {where}: {v.reason}")
         return "\n".join(lines)
