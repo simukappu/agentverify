@@ -54,6 +54,7 @@ anthropic = ["anthropic"]
 gemini = ["google-genai"]
 bedrock = ["boto3"]
 litellm = ["litellm"]
+dogwood = ["dogwood-aws>=1.2,<2"]
 all = [
     "openai",
     "anthropic",
@@ -62,6 +63,7 @@ all = [
     "litellm",
 ]
 dev = [
+    "dogwood-aws>=1.2,<2",
     "hypothesis",
     "pytest-cov",
 ]

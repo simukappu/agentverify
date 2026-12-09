@@ -1,0 +1,132 @@
+# Runtime Verification of Agent Traces
+
+The details behind [Runtime Verification](../README.md#runtime-verification) in the README.
+
+Some rules are about a whole run, not a single call: a lock only after the owner approved it, within ten minutes, once per approval, and read back afterwards; never an unlock at all. agentverify checks such rules against a **trace**, what the agent system did, in order. This is **runtime verification**: a lightweight formal method that checks one or a few observed runs against a precise specification. Each check is deterministic, so it runs in CI on recorded runs, and it also runs on live runs and their samples.
+
+| | What it shows | agentverify |
+|---|---|---|
+| Testing | Chosen inputs give the expected results | the assertions on an `ExecutionResult` |
+| Runtime verification | Observed runs keep a formal specification | `assert_trajectory`, `assert_tool_calls_authorized` |
+| Formal verification | Every possible run keeps the specification (a proof) | not in scope |
+
+A trace that keeps the rules says nothing about the runs that were not observed. How much the observed runs cover is what [live runs](live-runs.md) measure, and a run's rules are only as good as the trace: they can check an approval only if the trace records it.
+
+## Traces
+
+A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if known), and attributes.
+
+- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. Each step's handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), each tool call a `tool_call` event (with `arguments`, `result`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
+- From a log of your own, such as a tool gateway's records together with the approvals a person gave outside the model's conversation: `from_events(path)` reads JSON Lines, one event per line, and `from_events([...])` takes the dicts.
+
+```json
+{"kind": "tool_call", "name": "door.lock", "at": "2026-12-09T10:00:00Z", "decision": "needs_confirmation", "call_id": "A"}
+{"kind": "confirmation", "at": "2026-12-09T10:03:00Z", "confirmationId": "c1", "approved": true, "approver": "author"}
+{"kind": "tool_call", "name": "door.lock", "at": "2026-12-09T10:04:00Z", "decision": "allowed", "confirmation_id": "c1", "arguments": {}}
+{"kind": "tool_call", "name": "door.read_lock", "at": "2026-12-09T10:04:05Z", "decision": "allowed"}
+```
+
+`kind` is required. `at` is ISO 8601 text (`Z` or an offset; without one it is UTC) or epoch seconds. Every other key is an attribute; a tool call's arguments go in `arguments`.
+
+## Temporal Rules
+
+`assert_trajectory(trace, *rules, tag=None)` checks rules from `agentverify.temporal` against a trace and raises `TemporalRuleError` with every violation: the rule, the event's position, and the reason, never an attribute's value.
+
+```python
+from datetime import timedelta
+from agentverify import assert_trajectory, from_events
+from agentverify.temporal import after, before, call, event, never, once_per
+
+assert_trajectory(
+    from_events("gateway.jsonl"),
+    before(event("confirmation", approved=True, approver="author"), call("door.lock", decision="allowed"),
+           same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10)),
+    once_per(call("door.lock", decision="allowed"), key="confirmation_id"),
+    after(call("door.lock", decision="allowed"), call("door.read_lock"), name="read back after a lock"),
+    never(call("door.unlock")),
+)
+```
+
+| Pattern | Matches |
+|---|---|
+| `call(name=None, args=None, **attributes)` | `tool_call` events of the tool `name` (any tool for `None`), with argument conditions in `args` and attribute conditions as keywords |
+| `event(kind, name=None, **attributes)` | events of `kind` (and `name`), with attribute conditions |
+
+Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach inside an attribute (`"arguments.city"`).
+
+| Rule | Holds when |
+|---|---|
+| `before(first, then, same=None, within=None)` | every `then` event has a `first` event earlier in the trace |
+| `after(trigger, then, same=None, within=None)` | every `trigger` event is followed later by a `then` event |
+| `never(pattern)` | no event matches |
+| `eventually(pattern)` | some event matches |
+| `once_per(pattern, key)` | at most one matching event for each value of the attribute `key`; one without `key` is a violation |
+
+- `same={first's key: then's key}` requires the two events' attributes to be equal (the same confirmation id, the same arguments).
+- `within=timedelta(...)` requires the second event no later than that after the first; both events need an `at`, or `ValueError`.
+- `name=` names a rule in the failure message.
+- A rule over the whole trace can say what must happen later (`after`, `eventually`), which a policy decided at each call cannot.
+
+## Checking Tool Calls Against Dogwood Policies
+
+`assert_tool_calls_authorized(trace, policies, action_schema)` checks each tool call in a trace against the policies a tool gateway enforces at run time, so the same policy file serves the gateway and the tests. It needs `pip install "agentverify[dogwood]"`.
+
+The policies are [Dogwood](https://github.com/dogwood-policy/dogwood), the open-source policy language for agents and their tools: Cedar policies, which it evaluates as they are, plus `when temporal { ... }` conditions over the calls before each one. Strands Agents' `DogwoodAuthorization` handler and Amazon Bedrock AgentCore Policy enforce Dogwood at run time.
+
+```python
+from agentverify import assert_tool_calls_authorized
+
+assert_tool_calls_authorized(
+    "gateway.jsonl",
+    policies="policies/home.dw",          # or plain Cedar, .cedar
+    action_schema="policies/home.cedarschema",
+    principal=lambda event: {"type": "Home::User", "id": event.get("caller")},
+    context_for=lambda event, trace: {"approved": approval_for(event, trace)},
+)
+```
+
+```text
+// policies/home.dw
+@id("lock_after_confirmation")
+permit (principal, action == Home::Action::"door_lock", resource)
+when temporal { formerly within 10m Home::Action::"ask_confirmation"::response{ input.door: context.input.door } };
+```
+
+- Each `tool_call` event is decided by Dogwood (the `dogwood-aws` package) in trace order, as a `request` with its arguments in `context.input` and, when the action declares it, its time in `context.system.now`. An allowed call's `response` is recorded too, so a later `formerly ... ::response{}` condition can see it. Other events are not decided.
+- Instead of `action_schema`, `tools=` takes the tools as MCP describes them (`name`, `description`, `inputSchema`), and Dogwood generates the schema (namespace `Drupe`, resource `Gateway`).
+- `principal` is an entity or a function of the event (default: `User::"anonymous"` in the schema's namespace); `resource` defaults to the schema's `Resource` (or `Gateway`) `"agent"`.
+- `context_for(event, trace)` adds fields read as `context.session.<field>`, for facts outside the call such as an approval; the action must declare a `session` context group.
+- An event with no `at` takes its position in the trace as its time, so time windows mean little there.
+- `ToolAuthorizationError` lists each denied call: its position, the tool, the `@id` (or position) of the policies that decided it, and why. A tool the schema does not declare, a call with no principal, and a call Dogwood cannot decide are denials too (fail-closed).
+
+**Which one.** Write a rule the gateway also enforces in Dogwood, and check the same file here. Write a rule only a whole trace can show (a read-back after a lock, no unlock anywhere in the run) as a temporal rule. Dogwood looks only at what came before each call, and its temporal conditions become context fields when lowered to Cedar, so Cedar's policy analysis does not reason about them.
+
+## Measuring a Formal Checker
+
+A rule-based or formal checker can still miss. To measure how often, give it to [`calibrate_judge`](faults.md#calibrating-a-judge) as the judge, on pairs of runs with a known fault:
+
+```python
+from agentverify import JudgePair, calibrate_judge, assert_trajectory, TemporalRuleError
+
+def rules_flag(trace):
+    try:
+        assert_trajectory(trace, *HOME_RULES)
+        return False
+    except TemporalRuleError:
+        return True
+
+report = calibrate_judge([JudgePair(original=run, mutated=broken, kind="stale-approval") for run, broken in pairs], rules_flag)
+```
+
+The faults come from [`mutate_cassette`](faults.md) or a mutated log. Recall below 1 says which kinds of fault the rules do not describe.
+
+## Related Work
+
+Checked on 2026-12-09. agentverify borrows the idea, not the code, unless noted.
+
+- Runtime verification as a field: the [Runtime Verification conference](https://runtime-verification.github.io/) ("lightweight formal methods applied during the execution of programs").
+- Dogwood: M. Brooker, J. Tassarotti, J.-B. Tristan, [Introducing Dogwood: runtime verification for AI agents](https://aws.amazon.com/blogs/opensource/introducing-dogwood-runtime-verification-for-ai-agents/), AWS Open Source Blog, 2026-08-06; [dogwood-policy/dogwood](https://github.com/dogwood-policy/dogwood) (a bounded, past-only fragment of metric first-order temporal logic; a Lean 4 specification). agentverify calls it through `dogwood-aws`.
+- Cedar: [Cedar: A New Language for Expressive, Fast, Safe, and Analyzable Authorization](https://arxiv.org/abs/2403.04651) and [How We Built Cedar: A Verification-Guided Approach](https://arxiv.org/abs/2407.01688).
+- Temporal rules over LLM agent traces: ContrAgent, LTLf assume-guarantee contracts for online gating and offline trace evaluation ([arXiv:2609.18128](https://arxiv.org/abs/2609.18128)); AgentLTL, a first-order LTL language scoring completed traces ([arXiv:2607.02599](https://arxiv.org/abs/2607.02599)); AgentSpec, a runtime-enforcement DSL ([arXiv:2503.18666](https://arxiv.org/abs/2503.18666)).
+- Offline monitoring of recorded agent runs with MFOTL and MonPoly, which finds that temporal monitoring helps exactly when the trace records approvals and times ([arXiv:2610.09793](https://arxiv.org/abs/2610.09793)).
+- Limits: the recall of a fixed set of LTL monitors is bounded by how concentrated the attacks are ([arXiv:2608.01388](https://arxiv.org/abs/2608.01388)); runtime enforcement can carry a wrong policy across the trust boundary ([arXiv:2612.01151](https://arxiv.org/abs/2612.01151)).

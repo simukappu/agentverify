@@ -43,6 +43,7 @@ from agentverify.assertions import (
     assert_step_uses_result_from,
     assert_tool_calls,
     assert_tool_calls_allowed,
+    assert_trajectory,
     assert_tool_invocation_succeeded,
     assert_tool_result_matches,
 )
@@ -50,6 +51,8 @@ from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder, OnM
 from agentverify.cassette.sanitize import DEFAULT_PATTERNS, SanitizePattern
 from agentverify.calibration import CalibrationReport, JudgePair, calibrate_judge
 from agentverify.cassette.diff import cassette_diff
+from agentverify.authorization import assert_tool_calls_authorized
+from agentverify.events import Event, Trace, from_events
 from agentverify.stats import DetectionPower, detection_power
 from agentverify.cassette.mutate import AppliedMutation, ToolResultMutation, mutate_cassette
 from agentverify.cassette.texts import iter_request_texts
@@ -57,6 +60,8 @@ from agentverify.credentials import assert_no_credential_urls
 from agentverify.cassette.tools import cassette_tool
 from agentverify.errors import (
     AgentVerifyError,
+    TemporalRuleError,
+    ToolAuthorizationError,
     CassetteDriftError,
     CassetteExpiredError,
     CassetteMissingRequestError,
@@ -88,6 +93,13 @@ from agentverify.models import ExecutionResult, Handoff, Step, TokenUsage, ToolC
 from agentverify.probe import ProbeHandle, step_probe
 
 __all__ = [
+    "assert_trajectory",
+    "assert_tool_calls_authorized",
+    "Trace",
+    "Event",
+    "from_events",
+    "TemporalRuleError",
+    "ToolAuthorizationError",
     "AgentVerifyError",
     "ToolCallSequenceError",
     "SafetyRuleViolationError",

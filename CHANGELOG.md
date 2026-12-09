@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Runtime verification of agent traces**: `assert_trajectory` checks temporal rules (`agentverify.temporal`: `before`, `after`, `never`, `eventually`, `once_per`, with `same=` and `within=`) against a trace: an `ExecutionResult`, or a log of your own read with `from_events` (`Trace`, `Event`). See [docs/runtime-verification.md](docs/runtime-verification.md).
+- **`assert_tool_calls_authorized`**: decides each tool call in a trace against Dogwood (or Cedar) policies, the ones a gateway enforces at run time (`pip install "agentverify[dogwood]"`).
+
 ## 0.11.0 (2026-12-08)
 
 A review of the public API before 1.0. Old names keep working with a `DeprecationWarning`.

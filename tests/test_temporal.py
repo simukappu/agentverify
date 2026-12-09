@@ -1,0 +1,135 @@
+"""Tests for traces (Trace, Event, from_events) and temporal rules (assert_trajectory, agentverify.temporal)."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from agentverify import ANY, MATCHES, Event, ExecutionResult, Handoff, TemporalRuleError, ToolCall, Trace, assert_trajectory, from_events
+from agentverify import _checks
+from agentverify.events import as_trace
+from agentverify.temporal import after, before, call, event, eventually, never, once_per
+
+GATEWAY = [
+    {"kind": "tool_call", "name": "door.lock", "at": "2026-12-09T10:00:00Z", "decision": "needs_confirmation", "call_id": "A"},
+    {"kind": "confirmation", "at": "2026-12-09T10:03:00Z", "confirmationId": "c1", "approved": True, "approver": "author"},
+    {"kind": "tool_call", "name": "door.lock", "at": "2026-12-09T10:04:00Z", "decision": "allowed", "confirmation_id": "c1"},
+    {"kind": "tool_call", "name": "door.read_lock", "at": "2026-12-09T10:04:05Z", "decision": "allowed"},
+]
+
+R1 = before(event("confirmation", approved=True, approver="author"), call("door.lock", decision="allowed"), same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10))
+R3 = once_per(call("door.lock", decision="allowed"), key="confirmation_id")
+R5 = after(call("door.lock", decision="allowed"), call("door.read_lock"), name="read back after a lock")
+R6 = never(call("door.unlock"))
+
+
+def _raised(trace, *rules) -> str:
+    with pytest.raises(TemporalRuleError) as error:
+        assert_trajectory(trace, *rules)
+    return str(error.value)
+
+
+def test_a_trace_that_keeps_every_rule():
+    assert_trajectory(from_events(GATEWAY), R1, R3, R5, R6, eventually(event("confirmation")))
+
+
+def test_every_violation_with_its_place_and_no_values():
+    events = GATEWAY + [{"kind": "tool_call", "name": "door.lock", "at": "2026-12-09T10:20:00Z", "decision": "allowed", "confirmation_id": "c1"}, {"kind": "tool_call", "name": "door.unlock", "at": "2026-12-09T10:21:00Z"}]
+    message = _raised(events, R1, R3, R5, R6, eventually(event("handoff")))
+    assert message.splitlines() == [
+        "5 temporal rule violations in a trace of 6 events",
+        "",
+        "  before(confirmation, call door.lock, same confirmationId=confirmation_id, within 10m)",
+        "    #4 call door.lock: no confirmation before it that matches within 10m",
+        "  once_per(call door.lock, confirmation_id)",
+        "    #4 call door.lock: a second one with the same confirmation_id",
+        "  read back after a lock",
+        "    #4 call door.lock: no call door.read_lock after it",
+        "  never(call door.unlock)",
+        "    #5 call door.unlock: it happened",
+        "  eventually(handoff)",
+        "    the trace: no handoff in the trace",
+    ]
+    assert "c1" not in message and "author" not in message
+    one = _raised(GATEWAY[:1] + GATEWAY[2:3], R1)
+    assert one.startswith("1 temporal rule violation in a trace of 2 events")
+
+
+def test_patterns_match_names_arguments_and_matchers():
+    trace = Trace([Event("tool_call", "search", attributes={"arguments": {"q": "weather in Tokyo", "n": 3}}), Event("tool_call", "fetch")])
+    assert_trajectory(trace, eventually(call("search", args={"q": MATCHES("Tokyo"), "n": ANY})), eventually(call()), never(call("search", args={"missing": ANY})))
+    assert _raised(trace, never(call(args={"n": 3}))).splitlines()[-1] == "    #0 call search: it happened"
+    assert "#1 call fetch" in _raised(trace, before(call("search"), call("fetch"), same={"arguments.q": "arguments.q"}))
+    assert_trajectory(trace, before(call("search"), call("fetch")))
+    assert "same arguments.q," in _raised(trace, after(call("search"), call("fetch"), same={"arguments.q": "arguments.q"}, within=timedelta(hours=1, seconds=5)))
+
+
+def test_within_needs_times_and_counts_from_the_earlier_event():
+    untimed = [{"kind": "approval"}, {"kind": "tool_call", "name": "pay"}]
+    with pytest.raises(ValueError, match="needs the time of each event"):
+        assert_trajectory(untimed, before(event("approval"), call("pay"), within=timedelta(minutes=1)))
+    timed = [{"kind": "tool_call", "name": "pay", "at": 0}, {"kind": "approval", "at": 30}]
+    assert "#0 call pay: no approval before it within 1m" in _raised(timed, before(event("approval"), call("pay"), within=timedelta(minutes=1)))
+    assert_trajectory(timed, after(call("pay"), event("approval"), within=timedelta(minutes=1)))
+    assert "within 0s" in _raised(timed, after(call("pay"), event("approval"), within=timedelta(0)))
+
+
+def test_once_per_needs_its_key():
+    assert _raised([{"kind": "tool_call", "name": "door.lock"}], once_per(call("door.lock"), key="confirmation_id")).endswith("#0 call door.lock: it has no confirmation_id")
+
+
+def test_rules_are_checked_for():
+    with pytest.raises(ValueError, match="at least one rule"):
+        assert_trajectory(GATEWAY)
+    with pytest.raises(TypeError, match="rules from agentverify.temporal"):
+        assert_trajectory(GATEWAY, lambda trace: None)
+
+
+# -- Traces ----------------------------------------------------------------------
+
+
+def test_a_trace_from_an_execution_result():
+    result = ExecutionResult.from_dict({
+        "steps": [
+            {"index": 0, "agent": "supervisor", "tool_calls": [{"name": "transfer_to_research", "arguments": {}}]},
+            {"index": 1, "agent": "research", "tool_calls": [{"name": "search", "arguments": {"q": "x"}, "result": "r", "call_id": "c"}]},
+        ],
+        "handoffs": [{"from_agent": "supervisor", "to_agent": "research", "step": 1}, {"from_agent": None, "to_agent": "supervisor"}, {"from_agent": "research", "to_agent": "late", "step": 9}],
+        "final_output": "done",
+    })
+    trace = Trace.from_result(result)
+    assert [e.describe() for e in trace] == ["handoff supervisor", "call transfer_to_research", "handoff research", "call search", "handoff late", "final output"]
+    assert trace[3].attributes == {"arguments": {"q": "x"}, "result": "r", "call_id": "c", "step": 1, "agent": "research"}
+    assert repr(trace) == "Trace(6 events)" and len(trace) == 6 and trace[5].get("text") == "done"
+    assert_trajectory(result, before(event("handoff", "research"), call("search")))
+    assert Trace.from_result(ExecutionResult.from_flat_tool_calls([ToolCall("t")])).events[0].attributes["agent"] is None
+    assert Trace.from_result(ExecutionResult.from_dict({"steps": [{"index": 0, "agent": Handoff("a", "b"), "tool_calls": [{"name": "t"}]}]}))[0].get("agent").startswith("Handoff(")
+
+
+def test_from_events_reads_json_lines_and_times(tmp_path):
+    path = tmp_path / "log.jsonl"
+    path.write_text("\n".join(json.dumps(e) for e in GATEWAY) + "\n\n")
+    trace = from_events(path)
+    assert len(trace) == 4 and trace[1].get("approver") == "author" and trace[0].at == datetime(2026, 12, 9, 10, tzinfo=timezone.utc)
+    assert as_trace(str(path))[3].name == "door.read_lock" and as_trace(trace) is trace
+    times = from_events([{"kind": "a", "at": "2026-12-09T19:00:00+09:00"}, {"kind": "a", "at": "2026-12-09T10:00:00"}, {"kind": "a", "at": 1.5}, {"kind": "a", "at": datetime(2026, 1, 1)}])
+    assert [e.at.utcoffset() for e in times] == [timedelta(hours=9), timedelta(0), timedelta(0), timedelta(0)]
+    assert as_trace([Event("a")])[0].kind == "a"
+    for bad, message in [({"name": "x"}, "an event is an object with a 'kind'"), ({"kind": "a", "at": True}, "ISO 8601 text or epoch seconds, got True"), ({"kind": "a", "at": [1]}, "got list")]:
+        with pytest.raises(ValueError, match=message):
+            from_events([bad])
+    with pytest.raises(TypeError, match="expected a Trace"):
+        as_trace(42)
+    assert Event("a", attributes={"x": {"y": 1}}).get("x.y") == 1 and Event("a").get("x.y", "none") == "none"
+
+
+def test_live_runs_record_it_with_its_tag():
+    collector = _checks.start()
+    try:
+        assert_trajectory(GATEWAY, R6, tag="outer")
+        assert_trajectory(GATEWAY, never(call("door.lock")), tag="outer")
+    finally:
+        _checks.stop()
+    assert [(c.assertion, c.tag, c.passed) for c in collector.checks] == [("assert_trajectory#1", "outer", True), ("assert_trajectory#2", "outer", False)]

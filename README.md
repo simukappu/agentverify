@@ -21,6 +21,7 @@ Specifically:
 - **Budgets**: token counts, cost in USD, end-to-end latency
 - **What the model was sent**: no credential URLs, and your own checks on every text in the requests
 - **Cassettes that stay honest**: replay fails when the prompt or a tool schema changed, or when a cassette is past its age limit
+- **Runtime verification**: temporal rules over a run (approval before acting, within ten minutes, once per approval), and the Dogwood policies a gateway enforces, checked against recorded runs
 - **Production traces**: the same assertions on OpenTelemetry traces
 - **Measuring what replay hides**: pass rates of every assertion over live samples, cassette diffs, faults in tool results, judge calibration, and how often to re-check
 
@@ -523,6 +524,30 @@ assert_no_credential_urls("tests/cassettes/camera_history.yaml")
 
 `assert_no_credential_urls` names where each URL was and its host, never the value. It also takes a recorder after the run; `extra_patterns` and `ignore` adjust what counts ([details](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#checking-what-the-model-was-sent)).
 
+## Runtime Verification
+
+Some rules are about a whole run: a lock only after the owner approved it, within ten minutes, once per approval, and read back afterwards. `assert_trajectory` checks temporal rules like these against a trace: a cassette's run, or a log of your own, such as a tool gateway's records with the approvals a person gave outside the model's conversation.
+
+```python
+from datetime import timedelta
+from agentverify import assert_trajectory, assert_tool_calls_authorized, from_events
+from agentverify.temporal import after, before, call, event, never, once_per
+
+trace = from_events("gateway.jsonl")   # or an ExecutionResult
+assert_trajectory(
+    trace,
+    before(event("confirmation", approved=True), call("door.lock"), same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10)),
+    once_per(call("door.lock"), key="confirmation_id"),
+    after(call("door.lock"), call("door.read_lock")),
+    never(call("door.unlock")),
+)
+
+# The Dogwood (or Cedar) policies the gateway enforces, decided call by call (pip install "agentverify[dogwood]")
+assert_tool_calls_authorized(trace, policies="policies/home.dw", action_schema="policies/home.cedarschema")
+```
+
+This is runtime verification, a lightweight formal method: the rules have a precise meaning, and each check is deterministic, but it covers the runs you observe, not every possible run (that would take formal verification, a proof). The trace format, the rules, Dogwood, and related work are in [docs/runtime-verification.md](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md).
+
 ## Production Traces
 
 `from_otel` turns OpenTelemetry traces of agent runs into `ExecutionResult`s, one per trace, so the same assertions run on what the agent did in production or on staging, without a judge model:
@@ -718,7 +743,7 @@ We want agentverify to become the way people regression-test and measure agents:
 
 ## Reference
 
-[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, `MockLLM`, `from_otel`, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md), [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md), [docs/handoffs.md](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md), [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md), and [docs/faults.md](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) hold the details behind the cassette, tool result, handoff, live run, and fault sections.
+[docs/reference.md](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) is the API reference: every public name and pytest option, with where it is described, plus what this README only mentions (`LLMCassetteRecorder` without the fixture, `on_missing`, `@cassette_tool`, `step_probe`, the result objects, `MockLLM`, `from_otel`, every error). [docs/cassettes.md](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md), [docs/tool-results.md](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md), [docs/handoffs.md](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md), [docs/runtime-verification.md](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md), [docs/live-runs.md](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md), and [docs/faults.md](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) hold the details behind the cassette, tool result, handoff, runtime verification, live run, and fault sections.
 
 ## Changelog
 

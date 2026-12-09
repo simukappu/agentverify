@@ -22,11 +22,12 @@ Every public name, what it is for, and where it is described. Names are imported
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](../README.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](../README.md#built-in-adapters) |
+| Runtime verification | `Trace`, `Event`, `from_events`, `assert_trajectory`, `agentverify.temporal` (`call`, `event`, `before`, `after`, `never`, `eventually`, `once_per`), `assert_tool_calls_authorized` | [Runtime Verification](../README.md#runtime-verification), [runtime-verification.md](runtime-verification.md) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](../README.md#production-traces), [below](#production-traces-from_otel) |
 | pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`, `collect=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-measuring), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
-Names in the measuring rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
+Names in the measuring and runtime verification rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules, traces, temporal rules, Dogwood checks) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
 
 The sections below cover what the README only mentions.
 
@@ -163,6 +164,8 @@ Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytes
 | `ToolResultMatchError` | `assert_tool_result_matches` |
 | `RetryBudgetError` | `assert_retry_count` |
 | `CredentialURLError` | `assert_no_credential_urls` |
+| `TemporalRuleError` | `assert_trajectory` |
+| `ToolAuthorizationError` | `assert_tool_calls_authorized` |
 | `CassetteRequestMismatchError` | replay, when the request changed |
 | `CassetteMissingRequestError` | replay or `MockLLM`, out of responses |
 | `CassetteToolMismatchError` | replay, a tool call with no recorded result |

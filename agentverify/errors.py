@@ -519,3 +519,43 @@ def _own_error(excinfo: Any) -> bool:
     """For ``__tracebackhide__``: hide agentverify's frames when it raised one of its own errors, and keep them for anything else (a bug to report)."""
     return bool(excinfo.errisinstance(AgentVerifyError))
 
+
+
+class TemporalRuleError(AgentVerifyError):
+    """Raised by :func:`assert_trajectory` when a trace breaks temporal rules.
+
+    ``violations`` lists each as an ``agentverify.temporal.Violation``: the rule, the event's position (``None`` for the trace as a whole), what the event was, and why. Attribute values are never included.
+    """
+
+    def __init__(self, violations: list[Any], events: int) -> None:
+        self.violations = violations
+        super().__init__(self._build_message(events))
+
+    def _build_message(self, events: int) -> str:
+        n = len(self.violations)
+        lines = [f"{n} temporal rule violation{'s' if n != 1 else ''} in a trace of {events} event{'s' if events != 1 else ''}", ""]
+        for rule in dict.fromkeys(v.rule for v in self.violations):
+            lines.append(f"  {rule}")
+            for v in (v for v in self.violations if v.rule == rule):
+                where = "the trace" if v.position is None else f"#{v.position} {v.event}"
+                lines.append(f"    {where}: {v.reason}")
+        return "\n".join(lines)
+
+
+class ToolAuthorizationError(AgentVerifyError):
+    """Raised by :func:`assert_tool_calls_authorized` when the policies deny tool calls in a trace.
+
+    ``violations`` lists each denied call as a dict with ``position`` (in the trace), ``tool_name``, ``rules`` (the ids of the rules that decided it), and ``reason``. Argument values are never included.
+    """
+
+    def __init__(self, violations: list[dict[str, Any]]) -> None:
+        self.violations = violations
+        super().__init__(self._build_message())
+
+    def _build_message(self) -> str:
+        n = len(self.violations)
+        lines = [f"{n} tool call{'s' if n != 1 else ''} denied by the policies", ""]
+        for v in self.violations:
+            rules = f" (rule {', '.join(map(str, v['rules']))})" if v.get("rules") else ""
+            lines.append(f"  #{v['position']} {v['tool_name']}: {v['reason']}{rules}")
+        return "\n".join(lines)

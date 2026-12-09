@@ -1219,3 +1219,36 @@ def assert_no_handoff(
     ]
     if found:
         raise HandoffError("Forbidden handoff happened", actual=found)
+
+
+# ---------------------------------------------------------------------------
+# Temporal rules
+# ---------------------------------------------------------------------------
+
+
+@checked
+def assert_trajectory(source, *rules, tag: Optional[str] = None) -> None:  # type: ignore[no-untyped-def]
+    """Verify that a trace keeps every temporal rule (``agentverify.temporal``).
+
+    Args:
+        source: A ``Trace``, an ``ExecutionResult`` (from a cassette, a framework adapter, or ``from_otel``), a JSON Lines path, or events (see ``from_events``).
+        *rules: The rules, such as ``before(...)``, ``after(...)``, ``never(...)``, ``eventually(...)``, ``once_per(...)``.
+
+    Raises:
+        TemporalRuleError: With every violation of every rule.
+        ValueError: When no rule is given, or a rule with ``within=`` meets an event with no time.
+    """
+    __tracebackhide__ = True
+    from agentverify.errors import TemporalRuleError
+    from agentverify.events import as_trace
+    from agentverify.temporal import Rule, check
+
+    if not rules:
+        raise ValueError("assert_trajectory needs at least one rule")
+    for rule in rules:
+        if not isinstance(rule, Rule):
+            raise TypeError(f"assert_trajectory takes rules from agentverify.temporal, got {type(rule).__name__}")
+    trace = as_trace(source)
+    violations = check(trace, rules)
+    if violations:
+        raise TemporalRuleError(violations, len(trace))
