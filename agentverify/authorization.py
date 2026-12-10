@@ -72,6 +72,23 @@ def _attributes(shape: Any, common: Mapping[str, Any]) -> dict[str, Any]:
     return {}
 
 
+def _allow_absent_input(schema: str, tools: Sequence[Mapping[str, Any]]) -> str:
+    """The generated schema with ``input`` optional for every tool whose arguments are all optional, as Strands' ``DogwoodAuthorization`` does.
+
+    Dogwood drops an empty record from a request, so a call with no arguments arrives with no ``input`` group, which a required ``input`` would deny. A tool with a required argument keeps ``input`` required: an empty call there is a real mismatch.
+    """
+    for tool in tools:
+        spec = tool.get("inputSchema") or {}
+        if (spec.get("json", spec) or {}).get("required"):
+            continue
+        name = re.escape(str(tool.get("name")))
+        relaxed, found = re.subn(rf"\binput: {name}Input(?=[,\s])", f"input?: {tool.get('name')}Input", schema)
+        if found != 1:
+            raise ValueError(f"expected one 'input: {tool.get('name')}Input' in the schema Dogwood generated, found {found}; this dogwood-aws generates a shape agentverify does not know")
+        schema = relaxed
+    return schema
+
+
 def _now(timestamp: int) -> dict[str, Any]:
     moment = datetime.fromtimestamp(timestamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"__extn": {"fn": "datetime", "arg": moment}}
@@ -152,7 +169,11 @@ def assert_tool_calls_authorized(
         raise ValueError("give the action schema, or the tools to generate it from (not both)")
     dogwood = _dogwood()
     policy_text = _source(policies, (".dw", ".cedar"))
-    schema = _source(action_schema, (".cedarschema",)) if action_schema is not None else dogwood.mcp_to_cedar_schema([dict(t) for t in tools or []])
+    if action_schema is not None:
+        schema = _source(action_schema, (".cedarschema",))
+    else:
+        tools = [dict(t) for t in tools or []]
+        schema = _allow_absent_input(dogwood.mcp_to_cedar_schema(tools), tools)
     gateway = _Gateway(policy_text, schema, principal, resource)
     names = gateway.names
     trace = as_trace(source)

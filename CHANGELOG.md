@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **`assert_tool_calls_authorized(tools=...)` no longer denies a call to a tool with no arguments.** Dogwood drops an empty record from a request, so `input` is now optional for a tool with no required argument, as in Strands' `DogwoodAuthorization`.
+
 ## 0.12.0 (2026-12-10)
 
 ### Features

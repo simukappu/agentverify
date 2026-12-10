@@ -216,3 +216,19 @@ when temporal { formerly within 10m Home::Action::"ask"::response{ input.door: c
     run = [{"kind": "tool_call", "name": "ask", "at": 0, "arguments": {"door": "front"}, "result": '{"approved": true}'},
            {"kind": "tool_call", "name": "lock", "at": 60, "arguments": {"door": "front"}}]
     assert_tool_calls_authorized(run, policies, schema)  # a JSON-text result reaches the temporal condition, through a qualified common type
+
+
+def test_a_tool_called_with_no_arguments():
+    # Dogwood drops an empty input record; with tools=, input is optional for a tool with no required argument.
+    tools = TOOLS + [{"name": "get_user_info", "description": "Who is calling", "inputSchema": {"type": "object", "properties": {}}},
+                     {"name": "list_doors", "description": "Every door", "inputSchema": {"json": {"type": "object"}}}]
+    calls = [{"kind": "tool_call", "name": "get_user_info", "arguments": {}}, {"kind": "tool_call", "name": "list_doors"},
+             {"kind": "tool_call", "name": "ask_confirmation", "arguments": {}}]
+    assert_tool_calls_authorized(calls, "permit(principal, action, resource);", tools=tools)
+    # A tool with a required argument still needs it.
+    error = _denied([{"kind": "tool_call", "name": "door_lock", "arguments": {}}], "permit(principal, action, resource);", tools=tools)
+    assert error.violations[0]["reason"] == "Dogwood could not evaluate it"
+    # A generated shape agentverify does not recognize is an error, not a silent pass.
+    with patch("dogwood.mcp_to_cedar_schema", return_value="namespace Drupe { }"):
+        with pytest.raises(ValueError, match="get_user_info"):
+            assert_tool_calls_authorized(calls, "permit(principal, action, resource);", tools=tools[2:3])
