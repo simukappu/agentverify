@@ -1,17 +1,11 @@
 # Changelog
 
-## Unreleased
-
-### Bug Fixes
-
-- **`assert_tool_calls_authorized(tools=...)` no longer denies a call to a tool with no arguments.** Dogwood drops an empty record from a request, so `input` is now optional for a tool with no required argument, as in Strands' `DogwoodAuthorization`.
-
 ## 0.12.0 (2026-12-10)
 
 ### Features
 
 - **Runtime verification of agent traces**: `assert_trajectory` checks temporal rules (`agentverify.temporal`: `before`, `after`, `never`, `eventually`, `once_per`, with `same=` and `within=`) against a trace: an `ExecutionResult`, or a log of your own read with `from_events` (`Trace`, `Event`). See [docs/runtime-verification.md](docs/runtime-verification.md).
-- **`assert_tool_calls_authorized`**: decides each tool call in a trace against Dogwood (or Cedar) policies, the ones a gateway enforces at run time (`pip install "agentverify[dogwood]"`).
+- **`assert_tool_calls_authorized`**: decides each tool call in a trace against Dogwood (or Cedar) policies, the ones a gateway enforces at run time (`pip install "agentverify[dogwood]"`). With `tools=`, a tool with no required argument may be called with none, as in Strands' `DogwoodAuthorization`.
 
 ### Documentation
 
