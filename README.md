@@ -22,22 +22,22 @@ Adapters cover LangChain, LangGraph, Strands Agents, OpenAI Agents SDK, Pydantic
 
 When I started building agents that call tools in a loop, I ran into a failure mode that is easy to introduce and easy to miss: the agent calls the wrong tool, ignores a tool result, or quietly retries a failing call until the budget runs over. I wanted those caught in CI the way any other regression is. But the usual options did not fit. Mocking everything proves nothing, and running against a real LLM is unreliable, costs money, and needs an API key in CI.
 
-What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account. The cassette-replay path is what keeps those tests in CI without a key or a bill.
+What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account.
 
 Then the next questions. A passing replay shows that one recorded run passed: how often does the live model pass? Running the same assertions against it again and again measures that, and faults with a known answer measure the judge you add on top. And some rules are about a whole run, such as an approval before acting: checking each run against them verifies it. agentverify still has no judge of its own.
 
 This is probably for you if:
 
-- You've shipped an agent that calls tools in a loop and need CI-safe regression tests for it
-- You've hit bugs like "it ignored the tool result" or "it called the wrong tool"
+- You've shipped an agent that calls tools in a loop and need CI-safe regression tests for bugs like "it ignored the tool result" or "it called the wrong tool"
 - You want prompt and tool changes reviewed in PRs via a concrete diff, not an informal "looks fine locally" signoff
 - You're building on MCP servers and need to pin down which tools get called with which arguments
 - You want token, cost, and latency budgets enforced in CI, not caught only on the billing dashboard
 - You use an LLM judge and want to know how often it misses a broken run
+- Your agent must keep rules about order, such as an approval before acting or the policies its tool gateway enforces, and you want each run checked against them
 
-agentverify tests and measures what the agent did. It runs next to a quality-evaluation tool, not instead of one:
+agentverify tests, measures, and verifies what the agent did. It runs next to a quality-evaluation tool, not instead of one:
 
-- **On every PR: agentverify replay.** Assert tool calls, arguments, step-to-step data flow, handoffs, cost, and latency in pytest, and check the recorded runs against your rules. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#production-traces).
+- **On every PR: agentverify replay.** Assert what the agent did in pytest, and check the recorded runs against your rules. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#production-traces).
 - **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Live Runs and Measuring](#live-runs-and-measuring)).
 - **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying, and check the judge with [`calibrate_judge`](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge).
 
@@ -51,7 +51,7 @@ Requires Python 3.10+ and pytest 7+.
 
 ## Quick Start
 
-After [installing](#install), copy this into `test_agent.py` and run `pytest`. No LLM calls, no API keys, no cassettes needed. Just pure assertions on an `ExecutionResult`.
+Copy this into `test_agent.py` and run `pytest`: no LLM calls, no API keys, no cassettes, just assertions on an `ExecutionResult`.
 
 ```python
 from agentverify import (
@@ -94,7 +94,7 @@ test_agent.py::test_safety PASSED
 test_agent.py::test_output PASSED
 ```
 
-> **Using a real agent framework?** See the [Real-World Example](#real-world-examples) below, or the [Examples](#examples) table for every runnable sample.
+> **Using a real agent framework?** See the [Real-World Examples](#real-world-examples) below, or the [Examples](#examples) table for every runnable sample.
 
 ## Real-World Examples
 
@@ -146,7 +146,7 @@ def test_weather_agent(cassette):
 
 ### Verifying: Strands Library Book Renewal
 
-The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/main/python/05-technical-use-cases/steering/library-book-renewal-agent), another official Strands sample, sets its librarian agent requirements for every renewal: check that the book is not RECALLED and get the user's card number first, send a confirmation after, pass the right ids and card number between the tools, and renew for at most 30 days. agentverify states them as temporal rules over the run, and checks the 30-day limit with the sample's own [Cedar](https://cedarpolicy.com/) policy:
+The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/main/python/05-technical-use-cases/steering/library-book-renewal-agent), another official Strands sample, sets requirements for every renewal: the workflow, the data passed between tools, and at most 30 days. agentverify checks the first two as temporal rules over the run, and the 30-day limit with the sample's own [Cedar](https://cedarpolicy.com/) policy:
 
 ```python
 from agentverify import assert_tool_calls_authorized, assert_trajectory
@@ -166,7 +166,7 @@ assert_trajectory(result, *RENEWAL_RULES)
 assert_tool_calls_authorized(result, "policies/renewal.cedar", "policies/renewal.cedarschema", calls=call("renew_book"))
 ```
 
-The sample's SOP version keeps every rule in five of its scenarios. Its version with no instructions renews with the card number the user typed, without checking the book or sending a confirmation, and renews for 90 days:
+The sample's SOP version keeps every rule in five of its scenarios. The version with no instructions breaks them in four: below, it renews with the card number the user typed, without checking the book or sending a confirmation, and in another run renews for 90 days.
 
 ![The no-instructions version's runs checked: a renewal with the wrong card breaks three temporal rules, and a 90-day renewal is denied by the 30-day policy](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/runtime-verification.png)
 
@@ -174,7 +174,7 @@ The recorded runs and the tests are in [`examples/strands-library-book-renewal`]
 
 ## Record & Replay with Cassettes
 
-Record real LLM API calls once, then replay them in CI forever. Zero cost, fully deterministic.
+Record real LLM API calls once, then replay them in CI. Zero cost, fully deterministic.
 
 ```python
 import pytest
