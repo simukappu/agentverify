@@ -353,8 +353,10 @@ from agentverify.temporal import before, call, event, never, once_per
 
 assert_trajectory(
     from_events("gateway.jsonl"),
-    before(event("confirmation", approved=True), call("door.lock"), same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10)),
-    once_per(call("door.lock"), key="confirmation_id"),
+    # the gateway's log also has the calls it held back for a confirmation: check the ones it ran
+    before(event("confirmation", approved=True), call("door.lock", decision="allowed"),
+           same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10)),
+    once_per(call("door.lock", decision="allowed"), key="confirmation_id"),
     never(call("door.unlock")),
 )
 ```
