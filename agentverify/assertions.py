@@ -1252,3 +1252,22 @@ def assert_trajectory(source, *rules, tag: Optional[str] = None) -> None:  # typ
     violations = check(trace, rules)
     if violations:
         raise TemporalRuleError(violations, len(trace))
+
+
+def check_trajectory(source, *rules):  # type: ignore[no-untyped-def]
+    """The violations of temporal rules in a trace, without raising: for counting them, as in a daily check of production records.
+
+    Takes what ``assert_trajectory`` takes. Each ``Violation`` has the rule's title (``rule``), the ``name=`` it was given (``rule_name``), the event's position and description, and the reason.
+
+    Raises:
+        ValueError: When no rule is given, or a rule with ``within=`` meets an event with no time.
+    """
+    from agentverify.events import as_trace
+    from agentverify.temporal import Rule, check
+
+    if not rules:
+        raise ValueError("check_trajectory needs at least one rule")
+    for rule in rules:
+        if not isinstance(rule, Rule):
+            raise TypeError(f"check_trajectory takes rules from agentverify.temporal, got {type(rule).__name__}")
+    return check(as_trace(source), rules)

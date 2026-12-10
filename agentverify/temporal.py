@@ -1,6 +1,6 @@
 """Temporal rules: rules about the order and timing of events in a trace.
 
-What must come before, what must follow, within how long, how many times. ``assert_trajectory`` checks them against a trace: one recorded or live run of the agent system. This is runtime verification, a lightweight formal method: the rules have a precise meaning over a finite trace, and each check is deterministic, but it covers the runs you observe, not every possible run. Proving a property for every run is formal verification, which agentverify does not do.
+What must come before, what must follow, what must not follow, within how long, how many times, one at a time. ``assert_trajectory`` checks them against a trace: one recorded or live run of the agent system. This is runtime verification, a lightweight formal method: the rules have a precise meaning over a finite trace, and each check is deterministic, but it covers the runs you observe, not every possible run. Proving a property for every run is formal verification, which agentverify does not do.
 
 ::
 
@@ -32,34 +32,70 @@ class Pattern:
     """Which events a rule is about: a kind, a name (``None``: any), and conditions on attributes (values or matchers such as ``ANY`` and ``MATCHES``; dotted keys reach inside, as ``"arguments.city"``)."""
 
     kind: str
-    name: Optional[str] = None
+    #: The event's name, or a matcher for it (``MATCHES``, ``ONE_OF``, ``NONE_OF``); ``None``: any.
+    name: Any = None
     conditions: Mapping[str, Any] = field(default_factory=dict)
 
     def matches(self, event: Event) -> bool:
-        if event.kind != self.kind or (self.name is not None and event.name != self.name):
+        if event.kind != self.kind or (self.name is not None and (event.name is None or not self.name == event.name)):
             return False
         missing = object()
         for path, expected in self.conditions.items():
             actual = event.get(path, missing)
-            if actual is missing or not expected == actual:
+            if actual is missing:
+                return False
+            if isinstance(expected, AGE_AT_MOST):
+                if not expected.holds(actual, event):
+                    return False
+            elif not expected == actual:
                 return False
         return True
 
     def describe(self) -> str:
         """The kind, the name, and the conditions, which come from the rule, not the trace: ``call get_book_status(result.status='ACTIVE')``."""
         label = self.kind.replace("_", " ") if self.kind != TOOL_CALL else "call"
-        label = f"{label} {self.name}" if self.name is not None else label
+        label = label if self.name is None else f"{label} {self.name}" if isinstance(self.name, str) else f"{label} {self.name!r}"
         return f"{label}({', '.join(f'{key}={value!r}' for key, value in self.conditions.items())})" if self.conditions else label
 
 
-def call(name: Optional[str] = None, args: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
-    """Tool calls of *name* (``None``: any tool), with argument conditions in *args* and attribute conditions (``decision="allowed"``) as keywords."""
+class AGE_AT_MOST:
+    """A condition on an attribute holding a time: no later than the event's own ``at``, and no more than *age* before it. ``call("get_presence", **{"result.observed_at": AGE_AT_MOST(timedelta(minutes=15))})``: the presence the call read was observed in the 15 minutes before the call.
+
+    The attribute is ISO 8601 text, epoch seconds, or a ``datetime``. A value that is not a time does not match; an event with no ``at`` is a ``ValueError``. Only for ``call()`` and ``event()`` conditions, since it needs the event.
+    """
+
+    __slots__ = ("age",)
+
+    def __init__(self, age: timedelta) -> None:
+        if not isinstance(age, timedelta) or age < timedelta(0):
+            raise ValueError(f"AGE_AT_MOST takes a timedelta of zero or more, got {age!r}")
+        self.age = age
+
+    def holds(self, value: Any, event: Event) -> bool:
+        from agentverify.events import _value_time
+
+        if event.at is None:
+            raise ValueError("AGE_AT_MOST needs the time of the event it is checked on (the event's 'at')")
+        moment = _value_time(value)
+        return moment is not None and timedelta(0) <= event.at - moment <= self.age
+
+    def __eq__(self, other: Any) -> bool:
+        raise TypeError("AGE_AT_MOST needs the event, so it works only as a condition of call() or event(), not in ToolCall arguments or inside another matcher")
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        return f"AGE_AT_MOST({_span(self.age)})"
+
+
+def call(name: Any = None, args: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
+    """Tool calls of *name* (a matcher such as ``ONE_OF`` or ``NONE_OF`` too; ``None``: any tool), with argument conditions in *args* and attribute conditions (``decision="allowed"``) as keywords."""
     conditions = {f"arguments.{key}": value for key, value in (args or {}).items()}
     conditions.update(attributes)
     return Pattern(TOOL_CALL, name, conditions)
 
 
-def event(kind: str, name: Optional[str] = None, **attributes: Any) -> Pattern:
+def event(kind: str, name: Any = None, **attributes: Any) -> Pattern:
     """Events of *kind* (and *name*, if given) whose attributes meet the keyword conditions (``approved=True``)."""
     return Pattern(kind, name, dict(attributes))
 
@@ -74,6 +110,8 @@ class Violation:
     reason: str
     #: Which of the rules given to ``assert_trajectory`` (0-based), so rules with the same title stay apart.
     index: int = 0
+    #: The ``name=`` the rule was given, or ``None``.
+    rule_name: Optional[str] = None
 
 
 class Rule:
@@ -223,6 +261,82 @@ class _OncePer(Rule):
         return violations
 
 
+@dataclass(frozen=True)
+class _NeverAfter(Rule):
+    trigger: Pattern
+    pattern: Pattern
+    until: Optional[Pattern]
+    same: Mapping[str, str]
+    within: Optional[timedelta]
+    label: Optional[str]
+
+    def describe(self) -> str:
+        extra = (f", same {_same_label(self.same)}" if self.same else "") + (f", within {_span(self.within)}" if self.within is not None else "")
+        if self.until is None:
+            return f"never_after({self.trigger.describe()}, {self.pattern.describe()}{extra})"
+        return f"never_between({self.trigger.describe()}, {self.until.describe()}, {self.pattern.describe()}{extra})"
+
+    def check(self, trace: Trace) -> list[Violation]:
+        flagged: dict[int, int] = {}  # the event that broke the rule -> the trigger it came after (the first one)
+        for opened, trigger in enumerate(trace):
+            if not self.trigger.matches(trigger):
+                continue
+            for position in range(opened + 1, len(trace)):
+                later = trace[position]
+                if self.until is not None and self.until.matches(later) and _correlated(trigger, later, self.same):
+                    break
+                if self.within is not None and trigger.at is not None and later.at is not None and later.at - trigger.at > self.within:
+                    break  # in trace order, the window has passed
+                if self.pattern.matches(later) and _correlated(trigger, later, self.same) and _close_enough(trigger, later, self.within):
+                    flagged.setdefault(position, opened)
+            if self.until is None and self.within is None and not self.same:
+                break  # the first trigger's window already covers everything after it
+        window = (f" within {_span(self.within)}" if self.within is not None else "") + ("" if self.until is None else f", with no {self.until.describe()} in between")
+        return [
+            Violation(self.title, position, trace[position].describe(), f"it came after {self.trigger.describe()} #{opened}" + _matching(self.same, True) + window)
+            for position, opened in sorted(flagged.items())
+        ]
+
+
+@dataclass(frozen=True)
+class _Exclusive(Rule):
+    start: Pattern
+    end: Pattern
+    key: str
+    require_end: bool
+    label: Optional[str]
+
+    def describe(self) -> str:
+        return f"exclusive({self.start.describe()}, {self.end.describe()}, {self.key}" + (", require_end" if self.require_end else "") + ")"
+
+    def check(self, trace: Trace) -> list[Violation]:
+        violations: list[Violation] = []
+        missing = object()
+        open_: list[tuple[Any, int]] = []  # (key value, position of its start), in the order they started
+        for position, e in enumerate(trace):
+            ends = self.end.matches(e)
+            if ends and self.start.matches(e):
+                # One that matches both patterns ends its key's run when one is open, and starts one otherwise.
+                ends = any(other == e.get(self.key, missing) for other, _ in open_)
+            if not ends and self.start.matches(e):
+                value = e.get(self.key, missing)
+                if value is missing:
+                    violations.append(Violation(self.title, position, e.describe(), f"it has no {self.key}"))
+                    continue
+                if any(other == value for other, _ in open_):
+                    violations.append(Violation(self.title, position, e.describe(), f"it starts again before the {self.end.describe()} with the same {self.key}"))
+                    continue
+                if open_:
+                    violations.append(Violation(self.title, position, e.describe(), f"it starts while #{open_[-1][1]} with another {self.key} has not ended"))
+                open_.append((value, position))
+            elif ends:
+                value = e.get(self.key, missing)
+                open_ = [(other, at) for other, at in open_ if value is missing or other != value]
+        if self.require_end:
+            violations.extend(Violation(self.title, at, trace[at].describe(), f"no {self.end.describe()} with the same {self.key} before the trace ends") for _, at in open_)
+        return sorted(violations, key=lambda v: v.position or 0)
+
+
 def before(first: Pattern, then: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
     """Every *then* event has a *first* event earlier in the trace: with equal attributes where *same* pairs them (``{first's key: then's key}``), and no more than *within* before it."""
     return _Before(first, then, dict(same or {}), within, name)
@@ -248,7 +362,22 @@ def once_per(pattern: Pattern, key: str, name: Optional[str] = None) -> Rule:
     return _OncePer(pattern, key, name)
 
 
+def never_after(trigger: Pattern, pattern: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
+    """No *pattern* event comes after a *trigger* event: with equal attributes where *same* pairs them (``{trigger's key: pattern's key}``), and, with *within*, only in that long after it. ``never_after(event("answer_sent"), call())``: no tool call once the answer is out."""
+    return _NeverAfter(trigger, pattern, None, dict(same or {}), within, name)
+
+
+def never_between(open: Pattern, close: Pattern, pattern: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
+    """No *pattern* event comes after an *open* event and before the next *close* event (or the end of the trace, when none comes): no lock between a confirmation's expiry and the next confirmation. *same* pairs *open*'s attributes with both *close*'s and *pattern*'s; *within* limits the window to that long after *open*."""
+    return _NeverAfter(open, pattern, close, dict(same or {}), within, name)
+
+
+def exclusive(start: Pattern, end: Pattern, key: str, require_end: bool = False, name: Optional[str] = None) -> Rule:
+    """One at a time: *start* and *end* events pair up by the attribute *key* (a run's id), and no *start* comes while another key's start has not ended. A second start with the same key before its end, and a start without *key*, are violations too; with *require_end*, so is a start whose end never comes."""
+    return _Exclusive(start, end, key, require_end, name)
+
+
 def check(trace: Trace, rules: Sequence[Rule]) -> list[Violation]:
     from dataclasses import replace
 
-    return [replace(violation, index=index) for index, rule in enumerate(rules) for violation in rule.check(trace)]
+    return [replace(violation, index=index, rule_name=rule.label) for index, rule in enumerate(rules) for violation in rule.check(trace)]

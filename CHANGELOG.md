@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **More temporal rules** (`agentverify.temporal`): `never_after(trigger, pattern)` (no tool call once the answer is out), `never_between(open, close, pattern)` (nothing between an expiry and the next confirmation), and `exclusive(start, end, key, require_end=False)` (one run at a time).
+- **Comparison and set matchers**: `LT`, `LE`, `GT`, `GE`, and `BETWEEN` compare numbers and times (ISO 8601 text or `datetime`); `ONE_OF` and `NONE_OF` match a value against a list. They work in temporal rules and in `ToolCall` arguments. `AGE_AT_MOST(timedelta)` (`agentverify.temporal`) checks that a time in an event is no older than that at the event, so a rule can catch a stale result.
+- **`call()` and `event()` take a matcher as the name** (`call(NONE_OF("a", "b"), caller="Observation")`), and are typed so.
+- **`Trace.from_result(result, outputs=True)`** makes each model step's text a `model_output` event (with the step's number of `tool_calls`), before that step's tool calls: `never_after(event("model_output", tool_calls=0), call())` says no tool call after the answer.
+- **`Trace.matching(pattern)`** lists the events a `call()` or `event()` pattern matches, to check that a rule had something to check; the docs say how a rule with no event to check passes, and how `eventually` guards it.
+- **`check_trajectory(trace, *rules)`** returns the violations without raising, and each `Violation` has the rule's `name=` as `rule_name`.
+
 ## 0.12.0 (2026-12-10)
 
 ### Features

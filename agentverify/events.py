@@ -74,9 +74,19 @@ class Trace(Sequence[Event]):
     def __repr__(self) -> str:
         return f"Trace({len(self.events)} events)"
 
+    def matching(self, pattern: Any) -> list[Event]:
+        """The events that *pattern* (``call(...)`` or ``event(...)`` from ``agentverify.temporal``) matches, in trace order: ``len(trace.matching(event("final_output"))) == 1``. (``count``, as on any sequence, counts equal events instead.)"""
+        from agentverify.temporal import Pattern
+
+        if not isinstance(pattern, Pattern):
+            raise TypeError(f"matching takes a pattern from agentverify.temporal, such as call(...) or event(...), got {type(pattern).__name__}")
+        return [e for e in self.events if pattern.matches(e)]
+
     @classmethod
-    def from_result(cls, result: ExecutionResult) -> "Trace":
+    def from_result(cls, result: ExecutionResult, outputs: bool = False) -> "Trace":
         """The events of an ``ExecutionResult``: each step's tool calls, each handoff where it happened, then the final output.
+
+        With *outputs*, each model step's text is a ``model_output`` event too (with ``text``, ``step``, ``agent``, and ``tool_calls``, the number of tool calls the step made), before that step's tool calls, so a rule can see a tool called after the model already answered: ``never_after(event("model_output", tool_calls=0), call())``, since a step that calls tools may start with a preamble such as "Let me look." The final output stays the last event either way. ``assert_trajectory`` and ``check_trajectory`` read an ``ExecutionResult`` without them, so pass ``Trace.from_result(result, outputs=True)`` to use them.
 
         A handoff credited to a step (a ``transfer_to_*`` call, or the last step of the agent handing off) comes after that step's tool calls; one between steps (``step=None``, the acting agent changed) comes before the first step of the agent it handed to.
         """
@@ -109,6 +119,8 @@ class Trace(Sequence[Event]):
         events: list[Event] = []
         for i, step in enumerate(steps):
             events.extend(before.get(i, []))
+            if outputs and step.source == "llm" and step.output:
+                events.append(Event("model_output", attributes={"text": step.output, "step": step.index, "agent": _agent_name(step.agent), "tool_calls": len(step.tool_calls)}))
             for number, call in enumerate(step.tool_calls):
                 # A cassette and most adapters keep a step's results in tool_results, in the order of its calls.
                 outcome = call.result if call.result is not None or number >= len(step.tool_results) else step.tool_results[number]
@@ -150,6 +162,21 @@ def _parse_time(text: str) -> datetime:
         return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text)
     except ValueError:
         return datetime.fromisoformat(_iso(text))
+
+
+def _value_time(value: Any) -> Optional[datetime]:
+    """A time held in an attribute, for the comparison matchers and ``AGE_AT_MOST``: a ``datetime``, epoch seconds, or extended ISO 8601 text (``2026-12-10T10:00:00Z``; not the compact ``20261210`` that some Pythons read, so a digit-only id is never a time). ``None`` when it is none of these."""
+    if isinstance(value, bool):
+        return None
+    try:
+        if isinstance(value, str):
+            moment = datetime.fromisoformat(_iso(value))
+            return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+        if isinstance(value, (int, float, datetime)):
+            return _time(value)
+    except (ValueError, OverflowError, OSError):
+        return None
+    return None
 
 
 def _time(value: Any) -> Optional[datetime]:
