@@ -94,11 +94,11 @@ test_agent.py::test_safety PASSED
 test_agent.py::test_output PASSED
 ```
 
-> **Using a real agent framework?** See the [Real-World Example](#real-world-example) below, or the [Examples](#examples) table for every runnable sample.
+> **Using a real agent framework?** See the [Real-World Example](#real-world-examples) below, or the [Examples](#examples) table for every runnable sample.
 
-## Real-World Example
+## Real-World Examples
 
-### Strands Weather Forecaster — Two-Step ReAct
+### Testing: Strands Weather Forecaster
 
 Test the [Strands Weather Forecaster](https://strandsagents.com/docs/examples/python/weather_forecaster/), an official Strands Agents sample. The agent uses the `http_request` tool to call the National Weather Service API, which returns the forecast URL for the requested location; the agent then calls that URL to get the actual forecast. Two steps, one piece of data flowing between them: the simplest shape of a ReAct loop.
 
@@ -142,7 +142,35 @@ def test_weather_agent(cassette):
     )
 ```
 
-`MATCHES(pattern)` is a regex matcher. See [Assertion Modes](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#assertion-modes) for `ANY`, `MATCHES`, `OrderMode`, and `partial_args`. The example's tests also check each ReAct step and that the second call uses the first one's result ([Step-Level Assertions](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#step-level-assertions)). More agents, from an LLM-as-a-judge loop to an ADK agent team, are in the [Examples](#examples).
+`MATCHES(pattern)` is a regex matcher. See [Assertion Modes](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#assertion-modes) for `ANY`, `MATCHES`, `OrderMode`, and `partial_args`. The example's tests also check each ReAct step and that the second call uses the first one's result ([Step-Level Assertions](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#step-level-assertions)).
+
+### Verifying: Strands Library Book Renewal
+
+The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/main/python/05-technical-use-cases/steering/library-book-renewal-agent), another official Strands sample, sets its librarian agent requirements for every renewal: check that the book is not RECALLED and get the user's card number first, send a confirmation after, pass the right ids and card number between the tools, and renew for at most 30 days. agentverify states them as temporal rules over the run, and checks the 30-day limit with the sample's own Cedar policy:
+
+```python
+from agentverify import assert_tool_calls_authorized, assert_trajectory
+from agentverify.temporal import after, before, call
+
+RENEWAL_RULES = [
+    before(call("get_book_status", **{"result.status": "ACTIVE"}), call("renew_book"),
+           same={"arguments.book_id": "arguments.book"}, name="check the book is not recalled before renewing it"),
+    before(call("get_user_info"), call("renew_book"),
+           same={"result.library_card_number": "arguments.library_card_number"}, name="renew with the card number from the user info"),
+    after(call("renew_book", **{"result.success": True}), call("send_confirmation"),
+          same={"arguments.book": "arguments.book_id"}, name="send a confirmation for the renewed book"),
+]
+
+# result = rec.to_execution_result() after replaying a run of the agent in a cassette
+assert_trajectory(result, *RENEWAL_RULES)
+assert_tool_calls_authorized(result, "policies/renewal.cedar", "policies/renewal.cedarschema", calls=call("renew_book"))
+```
+
+The sample's SOP version keeps every rule in five of its scenarios. Its version with no instructions renews with the card number the user typed, without checking the book or sending a confirmation, and renews for 90 days:
+
+![The no-instructions version's runs checked: a renewal with the wrong card breaks three temporal rules, and a 90-day renewal is denied by the 30-day policy](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/runtime-verification.png)
+
+The recorded runs and the tests are in [`examples/strands-library-book-renewal`](https://github.com/simukappu/agentverify/tree/main/examples/strands-library-book-renewal). More agents, from an LLM-as-a-judge loop to an ADK agent team, are in the [Examples](#examples).
 
 ## Record & Replay with Cassettes
 
@@ -316,24 +344,19 @@ report = calibrate_judge([JudgePair(original=run, mutated=broken, kind="stale-lo
 
 ## Runtime Verification
 
-Some rules are about a whole run: a lock only after the owner approved it, within ten minutes, once per approval, and read back afterwards. `assert_trajectory` checks temporal rules like these against a trace: a cassette's run, or a log of your own, such as a tool gateway's records with the approvals a person gave outside the model's conversation.
+Some rules are about a whole run, not a single call: what must come before, what must follow, within how long, how many times. `assert_trajectory` checks such temporal rules against a trace: a cassette's run, as in the [library example](#verifying-strands-library-book-renewal), or a log of your own, such as a tool gateway's records with the approvals a person gave outside the model's conversation. `assert_tool_calls_authorized` decides each call against the Dogwood or Cedar policies the gateway enforces, so the same policy file serves the gateway and the tests (`pip install "agentverify[dogwood]"`).
 
 ```python
 from datetime import timedelta
-from agentverify import assert_trajectory, assert_tool_calls_authorized, from_events
-from agentverify.temporal import after, before, call, event, never, once_per
+from agentverify import assert_trajectory, from_events
+from agentverify.temporal import before, call, event, never, once_per
 
-trace = from_events("gateway.jsonl")   # or an ExecutionResult
 assert_trajectory(
-    trace,
+    from_events("gateway.jsonl"),
     before(event("confirmation", approved=True), call("door.lock"), same={"confirmationId": "confirmation_id"}, within=timedelta(minutes=10)),
     once_per(call("door.lock"), key="confirmation_id"),
-    after(call("door.lock"), call("door.read_lock")),
     never(call("door.unlock")),
 )
-
-# The Dogwood (or Cedar) policies the gateway enforces, decided call by call (pip install "agentverify[dogwood]")
-assert_tool_calls_authorized(trace, policies="policies/home.dw", action_schema="policies/home.cedarschema", calls=call(decision="allowed"))
 ```
 
 This is runtime verification, a lightweight formal method: the rules have a precise meaning, and each check is deterministic, but it covers the runs you observe, not every possible run (that would take formal verification, a proof). The trace format, the rules, Dogwood, and related work are in [docs/runtime-verification.md](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md).
@@ -348,7 +371,8 @@ The [`examples/`](https://github.com/simukappu/agentverify/tree/main/examples) d
 
 | Example | Framework | Description |
 |---|---|---|
-| [`strands-weather-forecaster`](https://github.com/simukappu/agentverify/tree/main/examples/strands-weather-forecaster) | Strands Agents + Bedrock | Two-step ReAct that discovers a forecast URL, then calls it (the [Real-World Example](#real-world-example)) |
+| [`strands-weather-forecaster`](https://github.com/simukappu/agentverify/tree/main/examples/strands-weather-forecaster) | Strands Agents + Bedrock | Two-step ReAct that discovers a forecast URL, then calls it (the [Real-World Example](#testing-strands-weather-forecaster)) |
+| [`strands-library-book-renewal`](https://github.com/simukappu/agentverify/tree/main/examples/strands-library-book-renewal) | Strands Agents + Bedrock | The official Library Book Renewal sample: its workflow and data-passing requirements as temporal rules, and its 30-day limit as its own Cedar policy, on two agent versions in five scenarios (the [Real-World Example](#verifying-strands-library-book-renewal)) |
 | [`openai-agents-llm-as-a-judge`](https://github.com/simukappu/agentverify/tree/main/examples/openai-agents-llm-as-a-judge) | OpenAI Agents SDK | Probabilistic generator ↔ evaluator refinement loop, frozen into a deterministic test: round 2 must consume round 1's feedback |
 | [`openai-agents-litellm-provider`](https://github.com/simukappu/agentverify/tree/main/examples/openai-agents-litellm-provider) | OpenAI Agents SDK + LiteLLM + Bedrock | Async agent (`Runner.run` → `litellm.acompletion`) with a weather tool, cassette opened inside a coroutine |
 | [`google-adk-agent-team`](https://github.com/simukappu/agentverify/tree/main/examples/google-adk-agent-team) | Google ADK + LiteLLM + Bedrock | The ADK tutorial's agent team: a weather agent delegating greetings and farewells to sub-agents, with the delegation route and each agent's tools asserted |

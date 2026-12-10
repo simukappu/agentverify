@@ -12,6 +12,8 @@ Some rules are about a whole run, not a single call: a lock only after the owner
 
 A trace that keeps the rules says nothing about the runs that were not observed. How much the observed runs cover is what [live runs](live-runs.md) measure, and a run's rules are only as good as the trace: they can check an approval only if the trace records it.
 
+For a complete example on an official sample agent, see [`examples/strands-library-book-renewal`](../examples/strands-library-book-renewal): the Strands Library Book Renewal Agent's requirements as temporal rules and its own Cedar policy, on recorded runs.
+
 ## Traces
 
 A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if known), and attributes.
