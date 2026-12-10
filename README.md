@@ -12,7 +12,7 @@ agentverify is a pytest plugin, with a small `agentverify` command. The same tes
 
 - **Test** what the agent did, deterministically: tool call sequences and arguments, step-to-step data flow, handoffs, tool results, cost and latency, and what the model was sent. Cassettes record the LLM and tool calls once and replay them in CI with no key and no cost, and fail when the prompt or a tool schema changed.
 - **Measure** the agent on the live model: run the same tests again and again for every assertion's pass rate, put faults with a known answer into tool results, and calibrate the judge you use against them.
-- **Verify** its runs against rules about order and timing: an approval before acting, within ten minutes, once per approval, and the Dogwood policies a tool gateway enforces.
+- **Verify** its runs against rules about order and timing: an approval before acting, within ten minutes, once per approval, and the [Dogwood](https://github.com/dogwood-policy/dogwood) policies a tool gateway enforces.
 
 ![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
 
@@ -146,7 +146,7 @@ def test_weather_agent(cassette):
 
 ### Verifying: Strands Library Book Renewal
 
-The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/main/python/05-technical-use-cases/steering/library-book-renewal-agent), another official Strands sample, sets its librarian agent requirements for every renewal: check that the book is not RECALLED and get the user's card number first, send a confirmation after, pass the right ids and card number between the tools, and renew for at most 30 days. agentverify states them as temporal rules over the run, and checks the 30-day limit with the sample's own Cedar policy:
+The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/main/python/05-technical-use-cases/steering/library-book-renewal-agent), another official Strands sample, sets its librarian agent requirements for every renewal: check that the book is not RECALLED and get the user's card number first, send a confirmation after, pass the right ids and card number between the tools, and renew for at most 30 days. agentverify states them as temporal rules over the run, and checks the 30-day limit with the sample's own [Cedar](https://cedarpolicy.com/) policy:
 
 ```python
 from agentverify import assert_tool_calls_authorized, assert_trajectory

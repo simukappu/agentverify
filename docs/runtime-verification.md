@@ -73,7 +73,7 @@ Conditions are values or matchers (`ANY`, `MATCHES`), and dotted keys reach insi
 
 `assert_tool_calls_authorized(trace, policies, action_schema)` checks each tool call in a trace against the policies a tool gateway enforces at run time, so the same policy file serves the gateway and the tests. It needs `pip install "agentverify[dogwood]"`.
 
-The policies are [Dogwood](https://github.com/dogwood-policy/dogwood), the open-source policy language for agents and their tools: Cedar policies, which it evaluates as they are, plus `when temporal { ... }` conditions over the calls before each one. Strands Agents' `DogwoodAuthorization` handler and Amazon Bedrock AgentCore Policy enforce Dogwood at run time.
+The policies are [Dogwood](https://github.com/dogwood-policy/dogwood), the open-source policy language for agents and their tools: [Cedar](https://cedarpolicy.com/) policies, which it evaluates as they are, plus `when temporal { ... }` conditions over the calls before each one. Strands Agents' `DogwoodAuthorization` handler and Amazon Bedrock AgentCore Policy enforce Dogwood at run time.
 
 ```python
 from agentverify import assert_tool_calls_authorized
