@@ -52,3 +52,6 @@ node_modules/
 
 # AI-DLC
 aidlc-docs/
+
+# uv (a library: the lock file is not kept)
+uv.lock
