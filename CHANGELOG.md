@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-10)
 
 ### Features
 
@@ -10,7 +10,7 @@
 ### Documentation
 
 - **A new example, [`strands-library-book-renewal`](examples/strands-library-book-renewal)**: the official Strands Library Book Renewal sample's requirements as temporal rules and its own Cedar policy, on recorded runs of two of its agent versions; the README's Real-World Examples show it with a screenshot.
-- **The README is a landing page** (768 → about 400 lines): what agentverify tests, measures, and verifies, with one example each. The assertions move to [docs/assertions.md](docs/assertions.md), building an `ExecutionResult`, the adapters, the providers, and `MockLLM` to [docs/frameworks.md](docs/frameworks.md), and the CI workflow to [docs/ci.md](docs/ci.md).
+- **The README is a landing page** (768 → about 440 lines): what agentverify tests, measures, and verifies, with one example each. The assertions move to [docs/assertions.md](docs/assertions.md), building an `ExecutionResult`, the adapters, the providers, and `MockLLM` to [docs/frameworks.md](docs/frameworks.md), and the CI workflow to [docs/ci.md](docs/ci.md).
 
 ## 0.11.0 (2026-12-08)
 
