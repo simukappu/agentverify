@@ -148,3 +148,27 @@ def test_live_runs_record_it_with_its_tag():
     finally:
         _checks.stop()
     assert [(c.assertion, c.tag, c.passed) for c in collector.checks] == [("assert_trajectory#1", "outer", True), ("assert_trajectory#2", "outer", False)]
+
+
+def test_review_fixes_for_traces_times_and_grouping():
+    from agentverify.temporal import never
+
+    # A handoff with no target, or agents that are not text, do not crash; a step-credited handoff follows the giver's later steps.
+    odd = ExecutionResult.from_dict({"steps": [{"index": 0, "agent": "a", "tool_calls": []}, {"index": 1, "agent": Handoff("x", "y"), "tool_calls": [{"name": "t"}]}], "handoffs": [{"from_agent": "x"}, {"from_agent": "a", "to_agent": "b"}]})
+    assert [e.describe() for e in Trace.from_result(odd)] == ["call t", "handoff", "handoff b"]
+    adapter = ExecutionResult.from_dict({"steps": [{"index": 0, "agent": "A", "source": "llm", "tool_calls": []}, {"index": 1, "agent": "A", "source": "tool", "tool_calls": [{"name": "door.lock"}]}, {"index": 2, "agent": "B", "tool_calls": []}],
+                                         "handoffs": [{"from_agent": "A", "to_agent": "B", "step": 0}]})
+    assert [e.describe() for e in Trace.from_result(adapter)] == ["call door.lock", "handoff B"]
+    # fromisoformat's own forms still load; a zone without a time is an error (the fallback also needs seconds for a fraction).
+    from agentverify.events import _iso, _parse_time
+
+    assert _parse_time("2026-12-09T10:00:00+09:00").utcoffset() == timedelta(hours=9)
+    assert _iso("2026-12-09T10:00:00.5+0900") == "2026-12-09T10:00:00.500000+09:00" and _iso("2026-12-09 10:00Z") == "2026-12-09T10:00:00+00:00" and _iso("2026-12-09") == "2026-12-09"
+    with pytest.raises(ValueError):
+        _iso("2026-12-09+09:00")
+    with pytest.raises(ValueError, match="with a zone needs a time"):
+        from_events([{"kind": "a", "at": "2026-12-09+09:00"}])
+    # Violations built outside assert_trajectory still group by rule.
+    trace = Trace([Event("tool_call", "a"), Event("tool_call", "b")])
+    message = str(TemporalRuleError(never(call("a")).check(trace) + never(call("b")).check(trace), 2))
+    assert message.count("#0 call a") == 1 and message.count("#1 call b") == 1

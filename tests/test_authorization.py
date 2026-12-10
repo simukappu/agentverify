@@ -100,8 +100,10 @@ def test_dogwood_failures_are_denials():
         assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0]["reason"] == "Dogwood could not decide it (DogwoodError)"
     with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", return_value=None):
         assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0]["reason"] == "Dogwood returned no decision"
-    with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", return_value={"allowed": False, "errors": ["boom"], "determining_rules": [7]}):
-        assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0] == {"position": 0, "tool_name": "ask_confirmation", "rules": ["7"], "reason": "Dogwood could not evaluate it"}
+    with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", return_value={"allowed": False, "errors": ["boom"], "determining_rules": []}):
+        assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0] == {"position": 0, "tool_name": "ask_confirmation", "rules": [], "reason": "Dogwood could not evaluate it"}
+    with patch.object(dogwood.DogwoodAuthorizer, "is_authorized", return_value={"allowed": False, "errors": ["another policy"], "determining_rules": [7]}):
+        assert _denied(EVENTS[1:2], POLICIES, tools=TOOLS).violations[0]["reason"] == "a forbid policy denies it"  # a forbid decided it
 
 
 def test_usage_errors():
@@ -190,3 +192,27 @@ def test_a_failed_call_is_recorded_as_an_error_not_a_response():
     failed = [dict(EVENTS[1], error=True), EVENTS[3]]  # the confirmation failed: the lock has no response to look back on
     assert _denied(failed, POLICIES, tools=TOOLS).violations[0]["position"] == 1
     assert_tool_calls_authorized([dict(EVENTS[1], error=False), EVENTS[3]], POLICIES, tools=TOOLS)
+
+
+def test_review_fixes_for_calls_ids_output_and_namespaces():
+    from agentverify.temporal import call, event
+
+    with pytest.raises(ValueError, match="calls= asks for decision, which none of the trace's tool calls has"):
+        assert_tool_calls_authorized(EVENTS, POLICIES, tools=TOOLS, calls=call(decision="allowed"))
+    assert_tool_calls_authorized(EVENTS[1:2], POLICIES, tools=TOOLS, calls=call("door_lock"))  # no lock in this run: nothing to decide, and that is fine
+    with pytest.raises(TypeError, match="tool-call pattern"):
+        assert_tool_calls_authorized(EVENTS, POLICIES, tools=TOOLS, calls=event("confirmation"))
+    assert _rule_names('@id("a\\"b") permit (principal, action, resource);\n  @id("c")\n  forbid (principal, action, resource);') == ['a"b', "c"]
+    schema = """namespace Home {
+  entity User; entity Resource;
+  type AskOutput = { approved: Bool };
+  type AskContext = { input: { door: String }, output?: Home::AskOutput };
+  action "ask" appliesTo { principal: [User], resource: [Resource], context: Home::AskContext };
+  action "lock" appliesTo { principal: [User], resource: [Resource], context: { input: { door: String } } };
+}"""
+    policies = """permit(principal, action == Home::Action::"ask", resource);
+permit(principal, action == Home::Action::"lock", resource)
+when temporal { formerly within 10m Home::Action::"ask"::response{ input.door: context.input.door, output.approved: true } };"""
+    run = [{"kind": "tool_call", "name": "ask", "at": 0, "arguments": {"door": "front"}, "result": '{"approved": true}'},
+           {"kind": "tool_call", "name": "lock", "at": 60, "arguments": {"door": "front"}}]
+    assert_tool_calls_authorized(run, policies, schema)  # a JSON-text result reaches the temporal condition, through a qualified common type

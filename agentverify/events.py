@@ -91,11 +91,16 @@ class Trace(Sequence[Event]):
         for handoff in result.handoffs:
             attributes = {"from_agent": _agent_name(handoff.from_agent), "step": handoff.step}
             entry = Event("handoff", _agent_name(handoff.to_agent), attributes=attributes)
+            giver, taker = _agent_name(handoff.from_agent), _agent_name(handoff.to_agent)
             if handoff.step in position:
-                after.setdefault(position[handoff.step], []).append(entry)
-                cursor = position[handoff.step] + 1
+                # After the credited step, and after any later steps the handing agent still ran (its tool steps).
+                at = position[handoff.step]
+                while at + 1 < len(steps) and giver is not None and _agent_name(steps[at + 1].agent) == giver:
+                    at += 1
+                after.setdefault(at, []).append(entry)
+                cursor = at + 1
                 continue
-            target = next((i for i in range(cursor, len(steps)) if steps[i].agent is not None and _same_agent(steps[i].agent, handoff.to_agent)), None)
+            target = None if not isinstance(taker, str) else next((i for i in range(cursor, len(steps)) if isinstance(_agent_name(steps[i].agent), str) and _same_agent(_agent_name(steps[i].agent), taker)), None)
             if target is None:
                 trailing.append(entry)
             else:
@@ -120,21 +125,31 @@ def _agent_name(agent: Any) -> Any:
     return agent if agent is None or isinstance(agent, str) else str(agent)
 
 
-_ISO = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?)(?:[.,](\d+))?)?\s*(Z|z|[+-]\d{2}:?\d{2})?$")
+_ISO = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2})(?:[.,](\d+))?)?\s*(Z|z|[+-]\d{2}:?\d{2})?)?$")
 
 
 def _iso(text: str) -> str:
-    """ISO 8601 as every supported Python reads it: any number of fraction digits, ``Z``, ``+0900``, a space before the time."""
+    """ISO 8601 as every supported Python reads it: any number of fraction digits, ``Z``, ``+0900``, a space before the time. A zone or a fraction needs a time (and a fraction, seconds)."""
     match = _ISO.match(text.strip())
     if not match:
         raise ValueError(f"an event's 'at' must be ISO 8601 text or epoch seconds, got {text!r}")
-    day, clock, fraction, zone = match.groups()
+    day, clock, seconds, fraction, zone = match.groups()
     if clock is None:
         return day
-    clock = clock if clock.count(":") == 2 else clock + ":00"
+    clock = f"{clock}:{seconds or '00'}"
     fraction = f".{(fraction + '000000')[:6]}" if fraction else ""
     zone = "" if zone is None else "+00:00" if zone in "Zz" else zone if ":" in zone else f"{zone[:3]}:{zone[3:]}"
     return f"{day}T{clock}{fraction}{zone}"
+
+
+def _parse_time(text: str) -> datetime:
+    """``datetime.fromisoformat`` first (which reads more forms from Python 3.11), then the forms every supported Python reads."""
+    if re.match(r"^\d{4}-\d{2}-\d{2}\s*[+-]", text):  # a zone with no time: fromisoformat would read the zone as a time
+        raise ValueError(f"an event's 'at' with a zone needs a time, got {text!r}")
+    try:
+        return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text)
+    except ValueError:
+        return datetime.fromisoformat(_iso(text))
 
 
 def _time(value: Any) -> Optional[datetime]:
@@ -146,7 +161,7 @@ def _time(value: Any) -> Optional[datetime]:
     if isinstance(value, (int, float)):
         return datetime.fromtimestamp(value, timezone.utc)
     if isinstance(value, str):
-        moment = datetime.fromisoformat(_iso(value))
+        moment = _parse_time(value)
         return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
     raise ValueError(f"an event's 'at' must be ISO 8601 text or epoch seconds, got {type(value).__name__}")
 

@@ -536,7 +536,7 @@ class TemporalRuleError(AgentVerifyError):
         lines = [f"{n} temporal rule violation{'s' if n != 1 else ''} in a trace of {events} event{'s' if events != 1 else ''}", ""]
         for index, rule in dict.fromkeys((v.index, v.rule) for v in self.violations):
             lines.append(f"  {rule}")
-            for v in (v for v in self.violations if v.index == index):
+            for v in (v for v in self.violations if (v.index, v.rule) == (index, rule)):
                 where = "the trace" if v.position is None else f"#{v.position} {v.event}"
                 reason, _, matching = v.reason.partition(" whose ")
                 lines.append(f"    {where}: {reason}")

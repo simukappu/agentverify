@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Optional, Sequence, Union
 
 from agentverify._checks import checked
-from agentverify.events import TOOL_CALL, Event, Trace
+from agentverify.events import TOOL_CALL, Event, Trace, _json_value
 
 EntityRef = Mapping[str, str]
 _ANNOTATION = re.compile(r'^@(\w+)\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*$')
@@ -36,15 +36,23 @@ def _source(value: Union[str, Path], extensions: Sequence[str]) -> str:
     return value
 
 
+_LEADING_ANNOTATION = re.compile(r'^\s*@(\w+)\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*')
+
+
 def _rule_names(lowered: str) -> list[str]:
-    """Each policy's ``@id``, or its position when it has none, from the Cedar that Dogwood lowers the policies to (one annotation per line, then the policy), in the order Dogwood numbers the deciding rules."""
+    """Each policy's ``@id``, or its position when it has none, from the Cedar that Dogwood lowers the policies to, in the order Dogwood numbers the deciding rules. Annotations may share the policy's line."""
     names: list[str] = []
     identifier: Optional[str] = None
     for line in lowered.splitlines():
-        annotation = _ANNOTATION.match(line)
-        if annotation:
-            identifier = annotation.group(2) if annotation.group(1) == "id" else identifier
-        elif _POLICY.match(line):
+        rest = line
+        while True:
+            annotation = _LEADING_ANNOTATION.match(rest)
+            if not annotation:
+                break
+            if annotation.group(1) == "id":
+                identifier = json.loads(f'"{annotation.group(2)}"')
+            rest = rest[annotation.end():]
+        if _POLICY.match(rest.lstrip()):
             names.append(identifier or str(len(names)))
             identifier = None
     return names
@@ -85,10 +93,14 @@ class _Gateway:
         self.outputs: dict[str, set[str]] = {}
         entity_types: set[str] = set()
         self.prefix = ""
+        common: dict[str, Any] = {}  # by bare and by qualified name
+        for namespace, declaration in lowered.items():
+            for name, shape in declaration.get("commonTypes", {}).items():
+                common.setdefault(name, shape)
+                common[f"{namespace}::{name}" if namespace else name] = shape
         for namespace, declaration in lowered.items():
             prefix = f"{namespace}::" if namespace else ""
             entity_types.update(prefix + name for name in declaration.get("entityTypes", {}))
-            common = declaration.get("commonTypes", {})
             for action, spec in declaration.get("actions", {}).items():
                 context = _attributes(spec.get("appliesTo", {}).get("context"), common)
                 self.groups[action] = set(context)
@@ -144,6 +156,16 @@ def assert_tool_calls_authorized(
     gateway = _Gateway(policy_text, schema, principal, resource)
     names = gateway.names
     trace = as_trace(source)
+    from agentverify.temporal import Pattern
+
+    if calls is not None and (not isinstance(calls, Pattern) or calls.kind != TOOL_CALL):
+        raise TypeError("calls= takes a tool-call pattern from agentverify.temporal, such as call(decision=\"allowed\")")
+    if calls is not None:
+        # A condition on an attribute no tool call has (decision= on a cassette's run) would skip every call unseen.
+        missing, tool_calls = object(), [e for e in trace if e.kind == TOOL_CALL]
+        absent = [key for key in calls.conditions if tool_calls and all(e.get(key, missing) is missing for e in tool_calls)]
+        if absent:
+            raise ValueError(f"calls= asks for {', '.join(absent)}, which none of the trace's tool calls has, so nothing would be checked")
     violations: list[dict[str, Any]] = []
     last = 0
     for position, event in enumerate(trace):
@@ -189,11 +211,11 @@ def assert_tool_calls_authorized(
             continue
         if not decision["allowed"]:  # a policy that fails to evaluate is skipped, as Cedar does; it matters only when nothing permits
             rules = decision["determining_rules"]
-            deny("Dogwood could not evaluate it" if decision["errors"] else "a forbid policy denies it" if rules else "no policy permits it", rules)
+            deny("a forbid policy denies it" if rules else "Dogwood could not evaluate it" if decision["errors"] else "no policy permits it", rules)
             continue
         # An allowed call ran: record its outcome, with the result fields the action declares, so later temporal conditions see it.
         logged: dict[str, Any] = {"input": arguments}
-        result, wanted = event.get("result"), gateway.outputs.get(short, set())
+        result, wanted = _json_value(event.get("result")), gateway.outputs.get(short, set())
         if isinstance(result, Mapping) and wanted:
             logged["output"] = {key: result[key] for key in wanted if key in result}
         # A call that failed is recorded as an error, as a gateway records it, so a formerly ...::response{} condition does not count it.
