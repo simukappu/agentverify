@@ -45,6 +45,7 @@ from agentverify.assertions import (
     assert_tool_calls_allowed,
     assert_trajectory,
     check_trajectory,
+    rule_coverage,
     assert_tool_invocation_succeeded,
     assert_tool_result_matches,
 )
@@ -89,6 +90,7 @@ from agentverify.errors import (
     ToolResultMatchError,
 )
 from agentverify.matchers import ANY, BETWEEN, GE, GT, LE, LT, MATCHES, NONE_OF, ONE_OF, OrderMode
+from agentverify.temporal import AGE_AT_MOST, RuleCoverage, Violation
 from agentverify.mocking import MockLLM, mock_response
 from agentverify.models import ExecutionResult, Handoff, Step, TokenUsage, ToolCall
 from agentverify.probe import ProbeHandle, step_probe
@@ -96,6 +98,9 @@ from agentverify.probe import ProbeHandle, step_probe
 __all__ = [
     "assert_trajectory",
     "check_trajectory",
+    "Violation",
+    "rule_coverage",
+    "RuleCoverage",
     "assert_tool_calls_authorized",
     "Trace",
     "Event",
@@ -126,6 +131,7 @@ __all__ = [
     "BETWEEN",
     "ONE_OF",
     "NONE_OF",
+    "AGE_AT_MOST",
     "OrderMode",
     # Assertions
     "assert_tool_calls",

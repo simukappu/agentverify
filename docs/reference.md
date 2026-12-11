@@ -7,7 +7,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Area | Names | Described in |
 |---|---|---|
 | Results | `ExecutionResult`, `Step`, `ToolCall`, `TokenUsage`, `Handoff` | [Build an ExecutionResult](frameworks.md#build-an-executionresult), [Result Objects](#result-objects) |
-| Matchers | `ANY`, `MATCHES`, `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, `NONE_OF`, `OrderMode` | [Assertion Modes](assertions.md#assertion-modes) |
+| Matchers | `ANY`, `MATCHES`, `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, `NONE_OF`, `AGE_AT_MOST` (temporal conditions only), `OrderMode` | [Assertion Modes](assertions.md#assertion-modes) |
 | Assertion labels | `tag=` on every `assert_*` (live runs) | [live-runs.md](live-runs.md#every-assertion-on-every-run) |
 | Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](assertions.md#assertion-modes), [Allowed Tools](assertions.md#allowed-tools) |
 | Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](assertions.md#budgets-and-final-output) |
@@ -22,12 +22,12 @@ Every public name, what it is for, and where it is described. Names are imported
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](frameworks.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](frameworks.md#built-in-adapters) |
-| Runtime verification | `Trace` (with `matching`), `Event`, `from_events`, `assert_trajectory`, `check_trajectory`, `agentverify.temporal` (`call`, `event`, `before`, `after`, `never`, `eventually`, `once_per`, `never_after`, `never_between`, `exclusive`, `AGE_AT_MOST`, `Violation`), `assert_tool_calls_authorized` | [Runtime Verification](../README.md#runtime-verification), [runtime-verification.md](runtime-verification.md) |
+| Runtime verification | `Trace` (with `matching`), `Event`, `from_events`, `assert_trajectory`, `check_trajectory`, `Violation`, `rule_coverage`, `RuleCoverage`, `agentverify.temporal` (`call`, `event`, `before`, `after`, `never`, `eventually`, `once_per`, `never_after`, `never_between`, `exclusive`, `AGE_AT_MOST`, `Violation`, and the types `Pattern` and `Rule` for annotations; subclassing `Rule` is not supported), `assert_tool_calls_authorized` | [Runtime Verification](../README.md#runtime-verification), [runtime-verification.md](runtime-verification.md) |
 | Traces | `agentverify.traces.from_otel` | [Production Traces](assertions.md#production-traces), [below](#production-traces-from_otel) |
 | pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`, `collect=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age` and `agentverify_cassette_drift` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-measuring), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
-Names in the measuring and runtime verification rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules, traces, temporal rules, Dogwood checks, and the matchers `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, and `NONE_OF`) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
+Names in the measuring and runtime verification rows (live-run samples and results, `tag=` and `collect=`, `cassette_diff`, faults, judge calibration, checking schedules, traces, temporal rules, Dogwood checks, and the matchers `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, `NONE_OF`, and `AGE_AT_MOST`) are **provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible. Everything else follows semantic versioning.
 
 The sections below cover what the README only mentions.
 
@@ -111,7 +111,7 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 - `ExecutionResult.from_flat_tool_calls(tool_calls, *, token_usage=None, total_cost_usd=None, duration_ms=None, final_output=None)`: a single-step result from a list of `ToolCall`s
 - `ExecutionResult.tool_calls`: every step's tool calls in order; `steps`, `handoffs`, `final_output`, `token_usage`, `total_cost_usd`, `duration_ms`
 - `Step.has_tool_error()`: whether any tool result at the step is a known error; `Step.tool_result_is_error(i)`: `True`, `False`, or `None` (unknown) for result `i`
-- `ToolCall(name, arguments, result=None, call_id=None)`: `call_id` is not compared
+- `ToolCall(name, arguments, result=None, call_id=None, at=None)`: `call_id` and `at` (when the call started, from a cassette recorded by 0.14.0 or later) are not compared
 - `TokenUsage(input_tokens, output_tokens)` and its `total_tokens`
 - `Handoff(from_agent, to_agent, step=None)`
 

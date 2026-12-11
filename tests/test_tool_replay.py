@@ -52,6 +52,12 @@ def explode(reason: str) -> str:
     raise ValueError(reason)
 
 
+def _without_at(execution: dict) -> dict:
+    """A recorded execution without its start time, which every recorded call has."""
+    assert isinstance(execution.pop("at"), str)
+    return execution
+
+
 def _record_then_replay(path, run, **kwargs):
     with LLMCassetteRecorder(path, mode=CassetteMode.RECORD, **kwargs):
         recorded = run()
@@ -69,7 +75,7 @@ class TestCore:
         assert recorded == replayed == ("sunny in Tokyo, 22C", "sunny in Osaka, 22F")
         assert calls == ["Tokyo", "Osaka"] and CALLS == []
         doc = yaml.safe_load(path.read_text())
-        assert doc["tool_executions"][0] == {"name": "get_weather", "arguments": {"city": "Tokyo", "unit": "C"}, "result": "sunny in Tokyo, 22C"}
+        assert _without_at(doc["tool_executions"][0]) == {"name": "get_weather", "arguments": {"city": "Tokyo", "unit": "C"}, "result": "sunny in Tokyo, 22C"}
 
     def test_async_tools_and_parallel_order(self, tmp_path):
         async def run():
@@ -346,7 +352,7 @@ class TestLangChainHook:
 
         recorded, replayed, executions = _round_trip(tmp_path, run)
         assert recorded == replayed
-        assert executions[0] == {"name": "search", "arguments": {"q": "a"}, "result": "found a"}
+        assert _without_at(executions[0]) == {"name": "search", "arguments": {"q": "a"}, "result": "found a"}
         assert executions[1]["result"] == {"tool_message": {"content": "found art", "artifact": {"n": 1}}}
         assert executions[2]["result"] == {"tool_message": {"content": "failed", "status": "error"}}
         assert executions[-1]["arguments"] == {"q": "inj"}
@@ -645,7 +651,7 @@ class TestReviewFixes:
         with LLMCassetteRecorder(path, mode=CassetteMode.RECORD) as rec:
             recorded = outer_agent(rec)
         executions = yaml.safe_load(path.read_text())["tool_executions"]
-        assert executions == [{"name": "sub_agent", "arguments": {"task": "t"}, "step": 0, "result": "inner", "llm_calls": [1]}]
+        assert [_without_at(e) for e in executions] == [{"name": "sub_agent", "arguments": {"task": "t"}, "step": 0, "result": "inner", "llm_calls": [1]}]
         with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY) as rec:
             assert outer_agent(rec) == recorded == ("outer1", "inner", "outer2")
             rec.skip_interactions([1, 9])  # used or out of range: ignored

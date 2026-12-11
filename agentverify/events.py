@@ -5,6 +5,7 @@ A ``Trace`` comes from an ``ExecutionResult`` (a cassette, a framework adapter, 
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from dataclasses import dataclass, field
@@ -33,18 +34,60 @@ class Event:
         object.__setattr__(self, "at", _time(self.at))  # a time without a zone is UTC, as in from_events
 
     def get(self, path: str, default: Any = None) -> Any:
-        """The attribute at a dotted *path* (``"arguments.city"``, ``"result.status"``), or *default*. JSON text on the way (a tool result recorded as text) is read as the value it holds."""
+        """The attribute at a dotted *path* (``"arguments.city"``, ``"result.status"``), with ``[n]`` for the n-th item of a list (``"result.items[0].status"``), or *default*. JSON text on the way (a tool result recorded as text) is read as the value it holds."""
         value: Any = self.attributes
-        for part in path.split("."):
+        try:
+            segments = _path(path)
+        except ValueError:
+            return default  # rules check their paths when they are written; a lookup only reads
+        for (key, indexes), segment in zip(segments, path.split(".")):
             value = _json_value(value)
-            if not isinstance(value, Mapping) or part not in value:
+            if not isinstance(value, Mapping):
                 return default
-            value = value[part]
+            if segment in value:  # a key that holds brackets itself (tags[], items[0]) is read as it is
+                value = value[segment]
+                continue
+            if key not in value:
+                return default
+            value = value[key]
+            for index in indexes:
+                value = _json_value(value)
+                if not isinstance(value, Sequence) or isinstance(value, (str, bytes)) or not -len(value) <= index < len(value):
+                    return default
+                value = value[index]
         return value
 
     def describe(self) -> str:
         kind = "call" if self.kind == TOOL_CALL else self.kind.replace("_", " ")
         return kind if self.name is None else f"{kind} {self.name}"
+
+
+_SEGMENT = re.compile(r"([^\[\]]+)((?:\[-?\d+\])+)")
+
+
+@functools.lru_cache(maxsize=1024)
+def _path(path: str) -> tuple[tuple[str, tuple[int, ...]], ...]:
+    """The segments of a dotted path, each a key and the list indexes after it: ``"result.items[0].status"`` is ``(("result", ()), ("items", (0,)), ("status", ()))``. A segment that is not a key and indexes (``tags[]``) is a key as it is.
+
+    Raises:
+        ValueError: For an empty segment (``a..b``, a leading or trailing dot) and for ``[*]``, which is not supported yet.
+    """
+    if "[*]" in path:
+        raise ValueError(f"{path!r}: [*] (any item of a list) is not supported yet; name the item, as [0]")
+    segments = path.split(".")
+    if not all(segments):
+        raise ValueError(f"{path!r} is not a dotted path such as 'result.items[0].status'")
+    parsed = []
+    for segment in segments:
+        match = _SEGMENT.fullmatch(segment)
+        parsed.append((match.group(1), tuple(int(i) for i in re.findall(r"-?\d+", match.group(2)))) if match else (segment, ()))
+    return tuple(parsed)
+
+
+def _check_path(path: str) -> str:
+    """*path*, once it is known to be a path ``Event.get`` reads (raises ``ValueError`` otherwise)."""
+    _path(path)
+    return path
 
 
 def _json_value(value: Any) -> Any:
@@ -125,7 +168,7 @@ class Trace(Sequence[Event]):
                 # A cassette and most adapters keep a step's results in tool_results, in the order of its calls.
                 outcome = call.result if call.result is not None or number >= len(step.tool_results) else step.tool_results[number]
                 attributes = {"arguments": dict(call.arguments or {}), "result": outcome, "error": step.tool_result_is_error(number), "call_id": call.call_id, "step": step.index, "agent": _agent_name(step.agent)}
-                events.append(Event(TOOL_CALL, call.name, attributes=attributes))
+                events.append(Event(TOOL_CALL, call.name, at=call.at, attributes=attributes))
             events.extend(after.get(i, []))
         events.extend(trailing)
         if result.final_output is not None:

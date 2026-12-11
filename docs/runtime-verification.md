@@ -18,7 +18,7 @@ For a complete example on an official sample agent, see [`examples/strands-libra
 
 A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if known), and attributes.
 
-- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. `Trace.from_result(result, outputs=True)` also makes each model step's text a `model_output` event (with `text`, `step`, `agent`, and `tool_calls`, the number of tool calls the step made), before that step's tool calls, so a rule can see a tool called after the model already answered: `never_after(event("model_output", tool_calls=0), call())` (a step that calls tools may start with "Let me look."). Passing the result itself to the assertions leaves these events out. Each handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), after the tool calls of the step that handed off, or before the first step of the next agent when it happened between steps; each tool call a `tool_call` event (with `arguments`, `result`, `error`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). These events have no time.
+- From an `ExecutionResult` (a cassette, a framework adapter, `from_otel`): `Trace.from_result(result)`, or pass the result straight to the assertions. `Trace.from_result(result, outputs=True)` also makes each model step's text a `model_output` event (with `text`, `step`, `agent`, and `tool_calls`, the number of tool calls the step made), before that step's tool calls, so a rule can see a tool called after the model already answered: `never_after(event("model_output", tool_calls=0), call())` (a step that calls tools may start with "Let me look."). Passing the result itself to the assertions leaves these events out. Each handoff becomes a `handoff` event (named after the agent handed to, with `from_agent`), after the tool calls of the step that handed off, or before the first step of the next agent when it happened between steps; each tool call a `tool_call` event (with `arguments`, `result`, `error`, `call_id`, `step`, and `agent`), and the final output a `final_output` event (with `text`). A tool call has the time it started when the cassette recorded one (`ToolCall.at`, from 0.14.0); the other events, and calls from a framework adapter or an older cassette, have no time.
 - From a log of your own, such as a tool gateway's records together with the approvals a person gave outside the model's conversation: `from_events(path)` reads JSON Lines, one event per line, and `from_events([...])` takes the dicts.
 
 ```json
@@ -32,7 +32,7 @@ A `Trace` is a list of `Event`s: a `kind`, a `name`, when it happened (`at`, if 
 
 ## Temporal Rules
 
-`assert_trajectory(trace, *rules, tag=None)` checks rules from `agentverify.temporal` against a trace and raises `TemporalRuleError` with every violation: the rule, the event's position, and the reason. The rule's own conditions are shown; a value from the trace never is. `check_trajectory(trace, *rules)` returns the same violations as a list instead of raising, for counting them, as in a daily check of production records: each `Violation` has `rule` (the title), `rule_name` (the `name=` it was given, or `None`), `index`, `position`, `event`, and `reason`.
+`assert_trajectory(trace, *rules, tag=None)` checks rules from `agentverify.temporal` against a trace and raises `TemporalRuleError` with every violation: the rule, the event's position, and the reason. The rule's own conditions are shown; a value from the trace never is. `check_trajectory(trace, *rules)` returns the same violations as a list instead of raising, for counting them, as in a daily check of production records: each `Violation` has `rule` (the title), `rule_name` (the `name=` it was given, or `None`), `index`, `position`, `event`, and `reason`. `rule_coverage(trace, *rules)` says how much each rule looked at: a `RuleCoverage` per rule with how many events each of its patterns matched (`counts`, such as `{"first": 2, "then": 0}`), and `vacuous`, true when the pattern the rule checks matched none, so the rule passed without checking anything (see below).
 
 ```python
 from datetime import timedelta
@@ -51,10 +51,10 @@ assert_trajectory(
 
 | Pattern | Matches |
 |---|---|
-| `call(name=None, args=None, **attributes)` | `tool_call` events of the tool `name` (any tool for `None`; a matcher such as `ONE_OF` or `NONE_OF` too), with argument conditions in `args` and attribute conditions as keywords |
-| `event(kind, name=None, **attributes)` | events of `kind` (and `name`, a value or a matcher), with attribute conditions |
+| `call(name=None, args=None, where=None, **attributes)` | `tool_call` events of the tool `name` (any tool for `None`; a matcher such as `ONE_OF` or `NONE_OF` too), with argument conditions in `args`, conditions on dotted paths in `where`, and attribute conditions as keywords |
+| `event(kind, name=None, where=None, **attributes)` | events of `kind` (and `name`, a value or a matcher), with conditions in `where` and as keywords |
 
-Conditions are values or matchers, and dotted keys reach inside an attribute (`"arguments.city"`), through JSON text too (`"result.status"` on a tool result recorded as text). A condition needs the attribute, and a name matcher needs a name: an event without it does not match, whatever the matcher.
+Conditions are values or matchers, and dotted keys reach inside an attribute (`"arguments.city"`), into a list with `[n]` (`"result.items[0].status"`, `[-1]` for the last), and through JSON text too (`"result.status"` on a tool result recorded as text). A key with a dot cannot be a keyword, so `where=` takes the same conditions as a dict: `call("get_presence", where={"result.status": "known"})`; the keyword and `where=` forms mean the same (an attribute named `where` goes in `where={"where": ...}`). A key that itself holds brackets (`tags[]`) is read as it is. A path that cannot be read (`a..b`, `[*]`) is a `ValueError` when the rule is written. A condition needs the attribute, and a name matcher needs a name: an event without it does not match, whatever the matcher.
 
 | Matcher | Matches |
 |---|---|
@@ -78,7 +78,7 @@ The comparisons and `ONE_OF` / `NONE_OF` also work in `ToolCall` arguments (`Too
 
 - `same={first's key: then's key}` requires the two events' attributes to be equal (the same confirmation id, the same arguments). In `never_between`, it ties `open` to both `close` and `pattern`: only the same door's confirmation closes that door's window.
 - `within=timedelta(...)` requires the second event no later than that after the first; both events need an `at`, or `ValueError`.
-- A rule with no event to check passes: `before(call("store_presence_now"), event("final_output"))` holds on a trace with no final output at all. To make sure the rule had something to check, add `eventually(event("final_output"))`, or count with `trace.matching(pattern)`, the events a pattern matches (`len(trace.matching(event("final_output"))) == 1`).
+- A rule with no event to check passes: `before(call("store_presence_now"), event("final_output"))` holds on a trace with no final output at all. To make sure the rule had something to check, add `eventually(event("final_output"))`, count with `trace.matching(pattern)` (`len(trace.matching(event("final_output"))) == 1`), or list the rules that checked nothing: `[c.rule for c in rule_coverage(trace, *RULES) if c.vacuous]`.
 - `name=` names a rule in the failure message; otherwise the title shows the patterns with their conditions (`call pay(decision='denied')`).
 - A rule over the whole trace can say what must happen later (`after`, `eventually`), which a policy decided at each call cannot.
 

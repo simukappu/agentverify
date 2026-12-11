@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
 
@@ -22,6 +23,19 @@ class ToolCall:
     result: Optional[Any] = None
     #: The id the framework or provider gave the call (``toolUseId``, ``tool_call_id``, ...), when known. Not compared: an expected ``ToolCall`` matches whatever id the call got.
     call_id: Optional[str] = field(default=None, compare=False)
+    #: When the call started (UTC), as a cassette records it; ``None`` when not known (an older cassette, a framework adapter). Not compared. ISO 8601 text and epoch seconds are read as a time.
+    at: Optional[datetime] = field(default=None, compare=False)
+
+    def __post_init__(self) -> None:
+        if self.at is not None and not isinstance(self.at, datetime):
+            from agentverify.events import _value_time
+
+            moment = _value_time(self.at)
+            if moment is None:
+                raise ValueError(f"ToolCall.at must be a time (a datetime, ISO 8601 text, or epoch seconds), got {self.at!r}")
+            object.__setattr__(self, "at", moment)
+        elif self.at is not None and self.at.tzinfo is None:
+            object.__setattr__(self, "at", self.at.replace(tzinfo=timezone.utc))
 
 
 @dataclass
@@ -70,6 +84,13 @@ def _agent_named(target: str, later_steps: list[Any]) -> str:
         if s.agent is not None and _same_agent(s.agent, target):
             return s.agent
     return target
+
+
+def _at(value: Any) -> Optional[datetime]:
+    """A tool call's time from a dict: ISO 8601 text, epoch seconds, or a datetime (UTC when it has no zone)."""
+    from agentverify.events import _value_time
+
+    return _value_time(value)  # None for no time, or one that cannot be read
 
 
 def call_id_or_none(value: Any) -> Optional[str]:
@@ -180,7 +201,7 @@ class Step:
             "name": self.name,
             "source": self.source,
             "tool_calls": [
-                {"name": tc.name, "arguments": tc.arguments, "result": tc.result, **({"call_id": tc.call_id} if tc.call_id is not None else {})}
+                {"name": tc.name, "arguments": tc.arguments, "result": tc.result, **({"call_id": tc.call_id} if tc.call_id is not None else {}), **({"at": tc.at.isoformat()} if tc.at is not None else {})}
                 for tc in self.tool_calls
             ],
             "tool_results": list(self.tool_results),
@@ -218,6 +239,7 @@ class Step:
                     arguments=tc.get("arguments", {}),
                     result=tc.get("result"),
                     call_id=call_id_or_none(tc.get("call_id")),
+                    at=_at(tc.get("at")),
                 )
             )
 
@@ -386,6 +408,7 @@ class ExecutionResult:
                         arguments=tc.get("arguments", {}),
                         result=tc.get("result"),
                         call_id=call_id_or_none(tc.get("call_id")),
+                        at=_at(tc.get("at")),
                     )
                 )
             steps = [Step(index=0, source="llm", tool_calls=legacy_calls)]

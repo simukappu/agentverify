@@ -649,7 +649,7 @@ class LLMCassetteRecorder:
         * ``step_probe`` blocks that contain no LLM call become
           standalone ``source="probe"`` steps using the pre-computed ``output`` passed to ``step_probe(name, output=...)``.
         """
-        return _build_execution_result(
+        result = _build_execution_result(
             interactions=self._interactions,
             probe_stacks=self._interaction_probe_stack,
             probe_events=self._probe_events,
@@ -657,6 +657,39 @@ class LLMCassetteRecorder:
             probe_tool_results_meta=self._probe_tool_results_meta,
             duration_ms=self._duration_ms,
         )
+        # When each tool call started, from the recording (replay) or this run (record): matched in order, by name and arguments.
+        executions = self._recorded_tools if self.mode == CassetteMode.REPLAY else (self._tool_session.recorded if self._tool_session is not None else None)
+        if executions:
+            patterns = self._sanitize_patterns
+            # Recorded arguments are sanitized (a credential key redacted); compare the calls' arguments the same way, as replay does.
+            normalize = (lambda a: a) if patterns is None else (lambda a: sanitize_tool_arguments(a, patterns))
+            _add_call_times(result, executions, normalize)
+        return result
+
+
+def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], normalize: Any = None) -> None:
+    """Set ``ToolCall.at`` on the calls of *result* from the recorded tool executions, matched by name and (sanitized) arguments.
+
+    Executions are recorded as calls finish, so among those that match, each call takes the one that started first (calls run in parallel with the same arguments keep their order).
+    """
+    from agentverify.cassette.tools import plain
+    from agentverify.events import _value_time
+
+    normalize = normalize or (lambda a: a)
+    used: set[int] = set()
+    for step in result.steps:
+        for number, call in enumerate(step.tool_calls):
+            arguments = normalize(plain(call.arguments))
+            matching = [i for i, e in enumerate(executions) if i not in used and e.name == call.name and e.arguments == arguments]
+            if not matching:
+                continue
+            times = {i: _value_time(executions[i].at) for i in matching}
+            # The earliest start first; executions without a time keep their recorded order, after those with one.
+            index = min(matching, key=lambda i: (times[i] is None, times[i].timestamp() if times[i] is not None else 0.0, i))
+            used.add(index)
+            moment = times[index]
+            if moment is not None:
+                step.tool_calls[number] = replace(call, at=moment)
 
 
 def _build_execution_result(

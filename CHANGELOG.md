@@ -2,9 +2,32 @@
 
 ## Unreleased
 
+The last 0.x release before 1.0: what 1.0 keeps stable is set by it.
+
+### Breaking Changes
+
+- **`from_strands` gives each tool result as the tool's answer**, as a cassette of the same run holds it (a lone JSON block's value, or the text), not the Strands `toolResult` envelope with `toolUseId`, `status`, and `content`. The envelope's status still sets the error flag. A rule on `result.status` now reads the tool's own status, and an assertion on the envelope's keys needs updating. Results are placed by `toolUseId`, so a call with no result holds `None`.
+- **`call()` and `event()` take `where=` as a parameter**, so a condition on an attribute named `where` goes in `where={"where": ...}`: `event("move", where={"room": "kitchen"})` now means the attribute `room`, not `where`.
+
+### Features
+
+- **`AGE_AT_MOST` and `Violation` import from `agentverify` too**, and `agentverify.temporal.Pattern` and `Rule` are public types for annotations.
+- **Attribute paths reach into lists**: `"result.items[0].status"` (`[-1]` for the last item).
+- **`call()` and `event()` take `where=`**, the conditions on dotted paths as a dict (`where={"result.status": "known"}`), which type-checks where `**{...}` does not. A path that cannot be read (`a..b`, `[*]`, which is not supported yet) is a `ValueError` when the rule is written, not when an event reaches it.
+- **`rule_coverage(trace, *rules)`** counts the events each rule's patterns matched, and marks the rules that passed without checking anything (`vacuous`).
+- **Cassettes keep when each tool call started** (`at` on each `tool_executions` entry). Replay gives it to `ToolCall.at` and to the call's trace event, so `within=` and `AGE_AT_MOST` work on a cassette's run and on live-run samples. Older cassettes replay as before, with no times.
+
 ### Bug Fixes
 
-- **`LLMCassetteRecorder(mode="replay")` replays.** The recorder took only a `CassetteMode`; a mode given as its value (as the fixture and `--cassette-mode` take it) was neither replay nor record, so the run called the real API and saved nothing. A value that is no mode is now a `ValueError`.
+- **`LLMCassetteRecorder(mode="replay")` replays.** The recorder took only a `CassetteMode`; a mode given as its value (as the fixture and `--cassette-mode` take it) was neither replay nor record, so the run called the real API and saved nothing. `on_missing="fallback"` was ignored the same way. Both now take the enum or its value; a text that is no value is a `ValueError`, and anything else a `TypeError`.
+
+### Tests
+
+- **Old cassettes replay**: `tests/test_cassette_compat.py` replays, request by request, one cassette of each format the examples were recorded in since 0.1.0, and checks each reads as it did.
+
+### Documentation
+
+- **Every example is recorded again** on the current SDKs and models. The library renewal example measures how often its no-instructions version keeps each requirement on ten live runs, and records one of the runs that break them.
 
 ## 0.13.0 (2026-12-10)
 

@@ -245,3 +245,78 @@ def test_matching_finds_the_events_a_pattern_matches():
     assert trace.count(event("answer")) == 0  # Sequence.count compares events, which is why matching exists
     with pytest.raises(TypeError):
         trace.matching("answer")
+
+
+def test_paths_reach_into_lists():
+    from agentverify import Event
+    from agentverify.temporal import after, before, once_per
+
+    e = Event("tool_call", "x", attributes={"result": '{"items": [{"status": "a"}, {"status": "b"}]}', "plain": {"k": [1, 2], "0": "zero"}})
+    assert e.get("result.items[0].status") == "a" and e.get("result.items[-1].status") == "b" and e.get("plain.k[1]") == 2
+    assert e.get("result.items[5].status", "none") == "none" and e.get("plain[0]", "none") == "none" and e.get("plain.k[0].x", "none") == "none"
+    assert e.get("plain.0") == "zero"  # a key that is a number is still a key
+    assert e.get("result.items[0].status[0]", "none") == "none"  # text is not a list
+    for bad in ("result.items[*].status", "a..b", ".a", "a.", ""):
+        assert e.get(bad, "none") == "none"  # a lookup only reads; rules check their paths when written
+    # A key that holds brackets itself is read as it is.
+    odd = Event("x", attributes={"tags[]": ["a"], "meta[id]": 7, "items[0]": "literal", "items": ["first"], "a[0]b": 1})
+    assert odd.get("tags[]") == ["a"] and odd.get("meta[id]") == 7 and odd.get("items[0]") == "literal" and odd.get("a[0]b") == 1
+    assert Event("x", attributes={"items": ["first"]}).get("items[0]") == "first"
+    # A bad path fails when the rule is written, not when an event reaches it.
+    with pytest.raises(ValueError):
+        never(call("unlock", where={"result.items[*].ok": False}))
+    for build in (lambda: once_per(call("x"), key="a..b"), lambda: exclusive(event("s"), event("e"), key=""),
+                  lambda: before(call("a"), call("b"), same={"x..y": "z"}), lambda: after(call("a"), call("b"), same={"x": ".z"})):
+        with pytest.raises(ValueError):
+            build()
+    assert call("x", **{"result.items[1].status": "b"}).matches(e)
+
+
+def test_where_takes_conditions_on_dotted_paths():
+    e = from_events([{"kind": "tool_call", "name": "presence", "at": "2026-12-10T10:00:00Z", "decision": "allowed", "result": {"status": "known", "observed_at": "2026-12-10T09:55:00Z"}}])[0]
+    assert call("presence", where={"result.status": "known", "result.observed_at": AGE_AT_MOST(timedelta(minutes=15))}, decision="allowed").matches(e)
+    assert not call("presence", where={"result.status": "unknown"}).matches(e)
+    assert event("tool_call", "presence", where={"result.status": ONE_OF("known")}).matches(e)
+    assert call("presence", where={"result.status": "known"}).describe() == "call presence(result.status='known')"
+    with pytest.raises(ValueError):
+        call("presence", where={"decision": "allowed"}, decision="denied")
+    with pytest.raises(ValueError):
+        call("x", args={"city": "A"}, where={"arguments.city": "B"})
+    with pytest.raises(TypeError, match="where="):
+        event("visit", where="kitchen")
+    assert event("visit", where={"where": "kitchen"}).matches(from_events([{"kind": "visit", "where": "kitchen"}])[0])
+
+
+def test_rule_coverage_finds_rules_that_checked_nothing():
+    from agentverify import RuleCoverage, rule_coverage
+    from agentverify.temporal import after, before, eventually, once_per
+
+    trace = from_events([{"kind": "tool_call", "name": "presence"}, {"kind": "tool_call", "name": "presence"}, {"kind": "run_started", "run_id": 1}])
+    rules = [
+        before(call("presence"), event("final_output"), name="read presence before answering"),
+        after(call("presence"), call("notify")),
+        never(call("unlock")),
+        eventually(call("presence")),
+        once_per(call("lock"), key="id"),
+        never_after(event("answer"), call()),
+        never_between(event("expired"), event("confirmation"), call("lock")),
+        exclusive(event("run_started"), event("run_ended"), "run_id"),
+    ]
+    found = rule_coverage(trace, *rules)
+    assert all(isinstance(c, RuleCoverage) for c in found)
+    assert [(c.index, dict(c.counts), c.vacuous) for c in found] == [
+        (0, {"first": 2, "then": 0}, True),
+        (1, {"trigger": 2, "then": 0}, False),
+        (2, {"pattern": 0}, False),
+        (3, {"pattern": 2}, False),
+        (4, {"pattern": 0}, True),
+        (5, {"trigger": 0, "pattern": 2}, True),
+        (6, {"open": 0, "close": 0, "pattern": 0}, True),
+        (7, {"start": 1, "end": 0}, False),
+    ]
+    assert found[0].rule_name == "read presence before answering" and found[1].rule_name is None
+    assert found[0].rule == "read presence before answering"
+    with pytest.raises(ValueError):
+        rule_coverage(trace)
+    with pytest.raises(TypeError):
+        rule_coverage(trace, "a rule")

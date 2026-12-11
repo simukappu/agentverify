@@ -212,11 +212,11 @@ def _strands(stack: ExitStack) -> None:
             started[tool_use.get("toolUseId")] = (session.begin(), session.next_call(tool_use["name"]))
             session.running += 1
         elif isinstance(event, AfterToolCallEvent) and tool_use.get("toolUseId") in started:
-            frame, step = session.end(started.pop(tool_use.get("toolUseId"))[0])
+            frame, step, at = session.end(started.pop(tool_use.get("toolUseId"))[0])
             session.running -= 1
             if session.recording and raw is not None:
                 result = {k: v for k, v in dict(raw).items() if k != "toolUseId"}
-                session.add(tool_use["name"], tool_use.get("input"), result, llm_calls=frame, step=step)
+                session.add(tool_use["name"], tool_use.get("input"), result, llm_calls=frame, step=step, at=at)
         return outcome
 
     stack.enter_context(patch.object(HookRegistry, "invoke_callbacks_async", new=patched_invoke))
@@ -382,11 +382,11 @@ def _crewai(stack: ExitStack) -> None:
         session = active_session()
         if key in started and session is not None:
             begun, call = started.pop(key)
-            frame, step = session.end(begun)
+            frame, step, at = session.end(begun)
             session.running -= 1
             if session.recording:
                 result = session.mutated(context.tool_name, call, context.tool_result)  # tool_mutations; an error is text here
-                session.add(context.tool_name, dict(context.tool_input), result, llm_calls=frame, step=step)
+                session.add(context.tool_name, dict(context.tool_input), result, llm_calls=frame, step=step, at=at)
                 if result is not context.tool_result:
                     return result
         return None

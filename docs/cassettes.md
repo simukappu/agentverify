@@ -61,6 +61,7 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 - Replay returns the recorded result only. What a tool does to the agent's own state is not replayed: Google ADK `tool_context.state`, Pydantic AI `deps`, an OpenAI Agents SDK context object, or anything else the tool changes in the process. LangChain tool callbacks (`on_tool_start` / `on_tool_end`) do not fire for a replayed call either. Pass `replay_tools=False` when a test depends on these.
 - MCP servers still start on replay, since the agent lists their tools.
 - Cassettes recorded before 0.7.0 have no `tool_executions`, and their tools run for real.
+- Each recorded tool call keeps when it started (`at`, UTC ISO 8601; from 0.14.0). Replay gives it to `ToolCall.at` and to the call's trace event, so time rules (`within=`, `AGE_AT_MOST`) work on a cassette's run and on live-run samples. Calls recorded earlier, and framework adapters, have no time.
 
 ## Sanitization
 

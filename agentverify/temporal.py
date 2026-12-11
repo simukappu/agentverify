@@ -36,6 +36,12 @@ class Pattern:
     name: Any = None
     conditions: Mapping[str, Any] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        from agentverify.events import _check_path
+
+        for path in self.conditions:
+            _check_path(path)  # a path Event.get cannot read fails when the rule is written, not when an event reaches it
+
     def matches(self, event: Event) -> bool:
         if event.kind != self.kind or (self.name is not None and (event.name is None or not self.name == event.name)):
             return False
@@ -88,16 +94,28 @@ class AGE_AT_MOST:
         return f"AGE_AT_MOST({_span(self.age)})"
 
 
-def call(name: Any = None, args: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
-    """Tool calls of *name* (a matcher such as ``ONE_OF`` or ``NONE_OF`` too; ``None``: any tool), with argument conditions in *args* and attribute conditions (``decision="allowed"``) as keywords."""
+def call(name: Any = None, args: Optional[Mapping[str, Any]] = None, where: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
+    """Tool calls of *name* (a matcher such as ``ONE_OF`` or ``NONE_OF`` too; ``None``: any tool), with argument conditions in *args*, conditions on dotted paths in *where* (``where={"result.status": "known"}``), and attribute conditions (``decision="allowed"``) as keywords."""
     conditions = {f"arguments.{key}": value for key, value in (args or {}).items()}
-    conditions.update(attributes)
-    return Pattern(TOOL_CALL, name, conditions)
+    more = _where(where, attributes)
+    both = set(conditions) & set(more)
+    if both:
+        raise ValueError(f"a condition on {', '.join(sorted(both))} is given both in args= and in where= or a keyword")
+    return Pattern(TOOL_CALL, name, {**conditions, **more})
 
 
-def event(kind: str, name: Any = None, **attributes: Any) -> Pattern:
-    """Events of *kind* (and *name*, if given) whose attributes meet the keyword conditions (``approved=True``)."""
-    return Pattern(kind, name, dict(attributes))
+def _where(where: Optional[Mapping[str, Any]], attributes: Mapping[str, Any]) -> dict[str, Any]:
+    if where is not None and not isinstance(where, Mapping):
+        raise TypeError(f"where= takes the conditions on dotted paths as a dict, got {type(where).__name__}; for an attribute named 'where', write where={{'where': ...}}")
+    both = set(where or {}) & set(attributes)
+    if both:
+        raise ValueError(f"a condition on {', '.join(sorted(both))} is given both in where= and as a keyword")
+    return {**dict(where or {}), **attributes}
+
+
+def event(kind: str, name: Any = None, where: Optional[Mapping[str, Any]] = None, **attributes: Any) -> Pattern:
+    """Events of *kind* (and *name*, if given) whose attributes meet the conditions: on dotted paths in *where* (``where={"result.observed_at": AGE_AT_MOST(...)}``), and as keywords (``approved=True``)."""
+    return Pattern(kind, name, _where(where, attributes))
 
 
 @dataclass(frozen=True)
@@ -115,11 +133,20 @@ class Violation:
 
 
 class Rule:
-    """A rule over a whole trace. ``check`` returns the violations."""
+    """A rule over a whole trace, as ``before()``, ``after()``, and the other rule functions return it. ``check`` returns the violations.
+
+    Public as a type, for annotations (``RULES: list[Rule]``); writing your own subclass is not supported.
+    """
 
     label: Optional[str] = None
+    #: Which of ``patterns()`` the rule checks: when it matches nothing, the rule passes without checking anything. ``None`` for ``never`` and ``eventually``, which hold or fail on the whole trace.
+    subject: Optional[str] = None
 
     def check(self, trace: Trace) -> list[Violation]:  # pragma: no cover — abstract
+        raise NotImplementedError
+
+    def patterns(self) -> dict[str, Pattern]:  # pragma: no cover — abstract
+        """The rule's patterns by their role (``"first"``, ``"then"``, ...), in the order the rule takes them."""
         raise NotImplementedError
 
     def describe(self) -> str:  # pragma: no cover — abstract
@@ -176,6 +203,10 @@ class _Before(Rule):
     same: Mapping[str, str]
     within: Optional[timedelta]
     label: Optional[str]
+    subject = "then"
+
+    def patterns(self) -> dict[str, Pattern]:
+        return {"first": self.first, "then": self.then}
 
     def describe(self) -> str:
         extra = (f", same {_same_label(self.same)}" if self.same else "") + (f", within {_span(self.within)}" if self.within is not None else "")
@@ -198,6 +229,10 @@ class _After(Rule):
     same: Mapping[str, str]
     within: Optional[timedelta]
     label: Optional[str]
+    subject = "trigger"
+
+    def patterns(self) -> dict[str, Pattern]:
+        return {"trigger": self.trigger, "then": self.then}
 
     def describe(self) -> str:
         extra = (f", same {_same_label(self.same)}" if self.same else "") + (f", within {_span(self.within)}" if self.within is not None else "")
@@ -218,6 +253,9 @@ class _Never(Rule):
     pattern: Pattern
     label: Optional[str]
 
+    def patterns(self) -> dict[str, Pattern]:
+        return {"pattern": self.pattern}
+
     def describe(self) -> str:
         return f"never({self.pattern.describe()})"
 
@@ -229,6 +267,9 @@ class _Never(Rule):
 class _Eventually(Rule):
     pattern: Pattern
     label: Optional[str]
+
+    def patterns(self) -> dict[str, Pattern]:
+        return {"pattern": self.pattern}
 
     def describe(self) -> str:
         return f"eventually({self.pattern.describe()})"
@@ -242,6 +283,10 @@ class _OncePer(Rule):
     pattern: Pattern
     key: str
     label: Optional[str]
+    subject = "pattern"
+
+    def patterns(self) -> dict[str, Pattern]:
+        return {"pattern": self.pattern}
 
     def describe(self) -> str:
         return f"once_per({self.pattern.describe()}, {self.key})"
@@ -269,6 +314,15 @@ class _NeverAfter(Rule):
     same: Mapping[str, str]
     within: Optional[timedelta]
     label: Optional[str]
+
+    @property
+    def subject(self) -> str:  # type: ignore[override]
+        return "trigger" if self.until is None else "open"
+
+    def patterns(self) -> dict[str, Pattern]:
+        if self.until is None:
+            return {"trigger": self.trigger, "pattern": self.pattern}
+        return {"open": self.trigger, "close": self.until, "pattern": self.pattern}
 
     def describe(self) -> str:
         extra = (f", same {_same_label(self.same)}" if self.same else "") + (f", within {_span(self.within)}" if self.within is not None else "")
@@ -305,6 +359,10 @@ class _Exclusive(Rule):
     key: str
     require_end: bool
     label: Optional[str]
+    subject = "start"
+
+    def patterns(self) -> dict[str, Pattern]:
+        return {"start": self.start, "end": self.end}
 
     def describe(self) -> str:
         return f"exclusive({self.start.describe()}, {self.end.describe()}, {self.key}" + (", require_end" if self.require_end else "") + ")"
@@ -337,14 +395,26 @@ class _Exclusive(Rule):
         return sorted(violations, key=lambda v: v.position or 0)
 
 
+def _same(same: Optional[Mapping[str, str]]) -> dict[str, str]:
+    from agentverify.events import _check_path
+
+    return {_check_path(first): _check_path(then) for first, then in (same or {}).items()}
+
+
+def _key(key: str) -> str:
+    from agentverify.events import _check_path
+
+    return _check_path(key)
+
+
 def before(first: Pattern, then: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
     """Every *then* event has a *first* event earlier in the trace: with equal attributes where *same* pairs them (``{first's key: then's key}``), and no more than *within* before it."""
-    return _Before(first, then, dict(same or {}), within, name)
+    return _Before(first, then, _same(same), within, name)
 
 
 def after(trigger: Pattern, then: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
     """Every *trigger* event is followed later in the trace by a *then* event: with equal attributes where *same* pairs them (``{trigger's key: then's key}``), and no more than *within* after it."""
-    return _After(trigger, then, dict(same or {}), within, name)
+    return _After(trigger, then, _same(same), within, name)
 
 
 def never(pattern: Pattern, name: Optional[str] = None) -> Rule:
@@ -359,22 +429,42 @@ def eventually(pattern: Pattern, name: Optional[str] = None) -> Rule:
 
 def once_per(pattern: Pattern, key: str, name: Optional[str] = None) -> Rule:
     """At most one *pattern* event for each value of the attribute *key* (one action per approval); an event without *key* is a violation."""
-    return _OncePer(pattern, key, name)
+    return _OncePer(pattern, _key(key), name)
 
 
 def never_after(trigger: Pattern, pattern: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
     """No *pattern* event comes after a *trigger* event: with equal attributes where *same* pairs them (``{trigger's key: pattern's key}``), and, with *within*, only in that long after it. ``never_after(event("answer_sent"), call())``: no tool call once the answer is out."""
-    return _NeverAfter(trigger, pattern, None, dict(same or {}), within, name)
+    return _NeverAfter(trigger, pattern, None, _same(same), within, name)
 
 
 def never_between(open: Pattern, close: Pattern, pattern: Pattern, same: Optional[Mapping[str, str]] = None, within: Optional[timedelta] = None, name: Optional[str] = None) -> Rule:
     """No *pattern* event comes after an *open* event and before the next *close* event (or the end of the trace, when none comes): no lock between a confirmation's expiry and the next confirmation. *same* pairs *open*'s attributes with both *close*'s and *pattern*'s; *within* limits the window to that long after *open*."""
-    return _NeverAfter(open, pattern, close, dict(same or {}), within, name)
+    return _NeverAfter(open, pattern, close, _same(same), within, name)
 
 
 def exclusive(start: Pattern, end: Pattern, key: str, require_end: bool = False, name: Optional[str] = None) -> Rule:
     """One at a time: *start* and *end* events pair up by the attribute *key* (a run's id), and no *start* comes while another key's start has not ended. A second start with the same key before its end, and a start without *key*, are violations too; with *require_end*, so is a start whose end never comes."""
-    return _Exclusive(start, end, key, require_end, name)
+    return _Exclusive(start, end, _key(key), require_end, name)
+
+
+@dataclass(frozen=True)
+class RuleCoverage:
+    """How much of a trace a rule looked at: how many events each of its patterns matched (``counts``, by role), and whether the pattern it checks matched none (``vacuous``: the rule passed without checking anything)."""
+
+    rule: str
+    rule_name: Optional[str]
+    index: int
+    counts: Mapping[str, int]
+    vacuous: bool
+
+
+def coverage(trace: Trace, rules: Sequence[Rule]) -> list[RuleCoverage]:
+    result = []
+    for index, rule in enumerate(rules):
+        patterns = rule.patterns()
+        counts = {role: sum(1 for e in trace if pattern.matches(e)) for role, pattern in patterns.items()}
+        result.append(RuleCoverage(rule.title, rule.label, index, counts, rule.subject is not None and counts[rule.subject] == 0))
+    return result
 
 
 def check(trace: Trace, rules: Sequence[Rule]) -> list[Violation]:

@@ -1271,3 +1271,19 @@ def check_trajectory(source, *rules):  # type: ignore[no-untyped-def]
         if not isinstance(rule, Rule):
             raise TypeError(f"check_trajectory takes rules from agentverify.temporal, got {type(rule).__name__}")
     return check(as_trace(source), rules)
+
+
+def rule_coverage(source, *rules):  # type: ignore[no-untyped-def]
+    """How much of a trace each rule looked at, to find rules that passed without checking anything: for each rule, a ``RuleCoverage`` with how many events each of its patterns matched (``counts``: ``{"first": 2, "then": 0}``), and ``vacuous``, true when the pattern the rule checks matched none (``then`` of ``before``, ``trigger`` of ``after`` and ``never_after``, ``open`` of ``never_between``, ``start`` of ``exclusive``, ``pattern`` of ``once_per``; never for ``never`` and ``eventually``).
+
+    Takes what ``assert_trajectory`` takes.
+    """
+    from agentverify.events import as_trace
+    from agentverify.temporal import Rule, coverage
+
+    if not rules:
+        raise ValueError("rule_coverage needs at least one rule")
+    for rule in rules:
+        if not isinstance(rule, Rule):
+            raise TypeError(f"rule_coverage takes rules from agentverify.temporal, got {type(rule).__name__}")
+    return coverage(as_trace(source), rules)
