@@ -68,7 +68,7 @@ The mock-server tests run the agent against the mock GitHub MCP server, replayin
 | `TestIssueTriage_MockMCP` | `test_tool_call_sequence` | `assert_tool_calls()` | `list_issues` → `get_issue` ordering (IN_ORDER) |
 | `TestIssueTriage_MockMCP` | `test_safety_read_and_label_only` | `assert_no_tool_call()` | `close_issue`, `delete_comment`, `delete_issue`, `update_issue`, `create_issue` are never called |
 | `TestIssueTriage_RealMCP` | `test_tool_call_with_real_github` | `assert_tool_calls()` | `list_issues` call verified from real GitHub cassette |
-| `TestIssueTriageStepLevel` | `test_step_sequence` | `assert_step()` | Step 0 runs `list_issues`; step 1 runs `list_labels` and a `get_issue` for each listed issue, in parallel; step 2 is the summary |
+| `TestIssueTriageStepLevel` | `test_step_sequence` | `assert_step()` | Step 0 runs `list_issues`; step 1 runs a `get_issue` for each listed issue, in parallel; step 2 is the summary |
 | `TestIssueTriageStepLevel` | `test_step_1_uses_step_0_result` | `assert_step_uses_result_from()` | The `issue_number` passed to `get_issue` in step 1 actually came from step 0's `list_issues` response. Catches "agent hallucinated an issue number" bugs |
 | `TestIssueTriageStepLevel` | `test_final_step_reports_triage` | `assert_step_output()` | The final step (no tool calls) produces the triage summary text |
 | `TestIssueTriageToolResults` | `test_no_tool_errored` | `assert_no_tool_errors()` | No GitHub read in the run came back as an error |

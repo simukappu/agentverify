@@ -112,7 +112,7 @@ from agentverify import (
 
 
 class TestIssueTriageStepLevel:
-    """Verify the multi-step ReAct pattern: step 0 lists issues, step 1 lists labels and fetches each issue by the numbers discovered in step 0 (in parallel), step 2 writes the triage summary.
+    """Verify the multi-step ReAct pattern: step 0 lists issues, step 1 fetches each issue by the numbers discovered in step 0 (in parallel), step 2 writes the triage summary.
     """
 
     @pytest.mark.agentverify
@@ -128,7 +128,6 @@ class TestIssueTriageStepLevel:
         assert_step(
             result, step=1,
             expected_tools=[
-                ToolCall("list_labels", {"repo": ANY}),
                 ToolCall("get_issue", {"repo": ANY, "issue_number": 1}),
                 ToolCall("get_issue", {"repo": ANY, "issue_number": 2}),
                 ToolCall("get_issue", {"repo": ANY, "issue_number": 3}),

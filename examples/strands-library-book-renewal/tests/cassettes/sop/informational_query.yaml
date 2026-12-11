@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.11.0
-  recorded_at: '2026-12-09T14:38:59.931124+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:22:30.026836+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -485,7 +485,7 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_z4Xw5x1zpdhqj1vVsCpL4z
+      id: tooluse_hv4uxsxLbRZr28OzhyvIXw
     token_usage:
       input_tokens: 3252
       output_tokens: 53
@@ -500,13 +500,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_z4Xw5x1zpdhqj1vVsCpL4z
+          toolUseId: tooluse_hv4uxsxLbRZr28OzhyvIXw
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_z4Xw5x1zpdhqj1vVsCpL4z
+          toolUseId: tooluse_hv4uxsxLbRZr28OzhyvIXw
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -981,16 +981,16 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'You currently have **"The Great Gatsby"** checked out — what a timeless
-      classic! It''s such a wonderful choice for your reading journey. Enjoy every
-      page! 📚
+    content: 'You currently have **"The Great Gatsby"** checked out — what a wonderful
+      classic to have on your reading list! 📚 It''s such a timeless story, and we
+      hope you''re thoroughly enjoying your reading journey with it!
 
 
       Is there anything else I can help you with?'
     tool_calls: null
     token_usage:
       input_tokens: 3338
-      output_tokens: 53
+      output_tokens: 64
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books

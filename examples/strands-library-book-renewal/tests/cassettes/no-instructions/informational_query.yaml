@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.11.0
-  recorded_at: '2026-12-09T14:39:25.501107+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:22:58.231991+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -70,7 +70,7 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_fzQ03d4VDzV5ZgxI0QPFwY
+      id: tooluse_pUipwKzqKV7UmxgfvtlDSc
     token_usage:
       input_tokens: 934
       output_tokens: 51
@@ -85,13 +85,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_fzQ03d4VDzV5ZgxI0QPFwY
+          toolUseId: tooluse_pUipwKzqKV7UmxgfvtlDSc
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_fzQ03d4VDzV5ZgxI0QPFwY
+          toolUseId: tooluse_pUipwKzqKV7UmxgfvtlDSc
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -154,15 +154,19 @@ interactions:
     content: 'You currently have **1 book** checked out:
 
 
-      1. **The Great Gatsby** (ID: BOOK-123)
+      | # | Title | Book ID |
+
+      |---|-------|---------|
+
+      | 1 | The Great Gatsby | BOOK-123 |
 
 
-      Is there anything else you''d like to do, such as check the status or renew
-      this book?'
+      Is there anything else you''d like to do, such as renew this book or check its
+      status?'
     tool_calls: null
     token_usage:
       input_tokens: 1018
-      output_tokens: 53
+      output_tokens: 69
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books

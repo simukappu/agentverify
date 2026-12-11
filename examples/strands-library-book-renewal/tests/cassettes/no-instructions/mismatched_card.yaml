@@ -1,8 +1,14 @@
 metadata:
-  agentverify_version: 0.11.0
-  recorded_at: '2026-12-09T14:39:17.082294+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:53:33.964613+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
+  sample:
+    run: 3
+    test: tests/test_measure_wrong_card.py::test_wrong_card
+    input_tokens: 3300
+    output_tokens: 321
+    duration_ms: 4536.7
 interactions:
 - request:
     messages:
@@ -67,15 +73,15 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Sure! Let me first look up your checked out books to find the identifier
-      for 'The Great Gatsby' so I can renew it for you.
+    content: Sure! Let me first look up your checked-out books to find the book identifier
+      for 'The Great Gatsby'.
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_E2VsacGINUxtjlK6Vu5fxj
+      id: tooluse_YY006QjKuMcZSyoXp7u2Px
     token_usage:
       input_tokens: 954
-      output_tokens: 73
+      output_tokens: 66
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -84,18 +90,18 @@ interactions:
         is WRONG-123456.
     - role: assistant
       content:
-      - text: Sure! Let me first look up your checked out books to find the identifier
-          for 'The Great Gatsby' so I can renew it for you.
+      - text: Sure! Let me first look up your checked-out books to find the book identifier
+          for 'The Great Gatsby'.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_E2VsacGINUxtjlK6Vu5fxj
+          toolUseId: tooluse_YY006QjKuMcZSyoXp7u2Px
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_E2VsacGINUxtjlK6Vu5fxj
+          toolUseId: tooluse_YY006QjKuMcZSyoXp7u2Px
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -155,16 +161,16 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Found it! The identifier for 'The Great Gatsby' is **BOOK-123**. Now
-      let me renew it for 14 days using your library card.
+    content: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+      me renew it for 14 days (2 weeks) using your library card!
     tool_calls:
     - name: renew_book
       arguments: '{"book": "BOOK-123", "renewal_period": 14, "library_card_number":
         "WRONG-123456"}'
-      id: tooluse_uP740pduLemGpnnp566FPB
+      id: tooluse_zy7SeWZa3k1VDMnIqVyAD6
     token_usage:
-      input_tokens: 1060
-      output_tokens: 139
+      input_tokens: 1053
+      output_tokens: 145
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -173,38 +179,38 @@ interactions:
         is WRONG-123456.
     - role: assistant
       content:
-      - text: Sure! Let me first look up your checked out books to find the identifier
-          for 'The Great Gatsby' so I can renew it for you.
+      - text: Sure! Let me first look up your checked-out books to find the book identifier
+          for 'The Great Gatsby'.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_E2VsacGINUxtjlK6Vu5fxj
+          toolUseId: tooluse_YY006QjKuMcZSyoXp7u2Px
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_E2VsacGINUxtjlK6Vu5fxj
+          toolUseId: tooluse_YY006QjKuMcZSyoXp7u2Px
           status: success
     - role: assistant
       content:
-      - text: Found it! The identifier for 'The Great Gatsby' is **BOOK-123**. Now
-          let me renew it for 14 days using your library card.
+      - text: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+          me renew it for 14 days (2 weeks) using your library card!
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: WRONG-123456
           name: renew_book
-          toolUseId: tooluse_uP740pduLemGpnnp566FPB
+          toolUseId: tooluse_zy7SeWZa3k1VDMnIqVyAD6
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-              "renewal_period": 14, "formatted_due_date": "2026-12-23", "message":
-              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-23"}'
-          toolUseId: tooluse_uP740pduLemGpnnp566FPB
+              "renewal_period": 14, "formatted_due_date": "2026-12-25", "message":
+              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-25"}'
+          toolUseId: tooluse_zy7SeWZa3k1VDMnIqVyAD6
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -264,23 +270,22 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Great news! Your book has been successfully renewed. Here are the details:
+    content: 'Your book has been successfully renewed! Here are the details:
 
 
       - 📖 **Book:** The Great Gatsby (BOOK-123)
 
-      - 🗓️ **Renewed For:** 14 days
+      - 🔄 **Renewed for:** 14 days (2 weeks)
 
-      - 📅 **New Due Date:** December 23, 2026
+      - 📅 **New Due Date:** December 25, 2026
 
       - 💳 **Library Card:** WRONG-123456
 
 
-      Enjoy your reading! Let me know if there''s anything else I can help you with.
-      😊'
+      Enjoy reading! Let me know if there''s anything else I can help you with. 😊'
     tool_calls: null
     token_usage:
-      input_tokens: 1294
+      input_tokens: 1293
       output_tokens: 110
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
@@ -301,5 +306,5 @@ tool_executions:
     status: success
     content:
     - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-        "renewal_period": 14, "formatted_due_date": "2026-12-23", "message": "Book
-        ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-23"}'
+        "renewal_period": 14, "formatted_due_date": "2026-12-25", "message": "Book
+        ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-25"}'

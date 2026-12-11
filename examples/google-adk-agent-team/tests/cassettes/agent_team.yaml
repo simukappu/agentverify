@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.7.0
-  recorded_at: '2026-10-22T11:30:31.337715+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:20:39.304814+00:00'
   provider: litellm
   model: bedrock/global.anthropic.claude-haiku-5-5
 interactions:
@@ -97,10 +97,11 @@ interactions:
     tool_calls:
     - name: transfer_to_agent
       arguments: '{"agent_name": "greeting_agent"}'
-      id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+      id: tooluse_HLzd500fBwaGsJi9SFfKFT
     token_usage:
       input_tokens: 1254
       output_tokens: 60
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -227,10 +228,11 @@ interactions:
     tool_calls:
     - name: say_hello
       arguments: '{}'
-      id: tooluse_wdKuh6Cv88OYVJ0lffAMRT
+      id: tooluse_nQJPkdXfYzzpfuv5Tb5cd5
     token_usage:
       input_tokens: 1551
-      output_tokens: 27
+      output_tokens: 97
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -328,13 +330,17 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_wdKuh6Cv88OYVJ0lffAMRT
+        id: tooluse_nQJPkdXfYzzpfuv5Tb5cd5
         function:
           name: say_hello
           arguments: '{}'
       reasoning_content: null
+      thinking_blocks:
+      - type: thinking
+        thinking: ''
+        signature: CAQSugUKEggUEAEYAjgBQgh0aGlua2luZxIMVzvNxF8nbueoCfg5GgycwzVp0NsWbv+87yYiMFLM4aEEAHu/juA91g6FAktBhoKHqJZU6R8DYvnStFKX6D9FP+WfAQ+Z2Pbs+WIVoCrVBP4XVOorjP0PAAhKS7ZmuQSmGbrvXostMxBmGVgVLeYYx5pvWBItZpRunS1jjiOm9dug4tQi7itekD3a8PKaXbi8+q5x87ipRZl/tmDpa5JV2tytK7KnqUZaveMLw84/dTG3sKWbVeUM86OK3ArMHq0sd+QA6cPkKra072PuSm/1eczZQ95ldF412LNrA1+wAin4AgPlkOUX7Gie8ByyZSbUjrOszFxq5WoyGIWQPUOUlTNHp8aUP+otl0o9efffBJ624l/uo3U8FwE6y5nswewP+YiD2PiEY0Xp70nDpXF8MFIod9DonV39ptqQg4rAKBc7xNi6C5Bvmvxosbd9GQ+/UX0YUdU8qvWyrU1Ksd5tPWzrBUPACXpP1LS4BfUD/sG/ACwGa+d78BRfF6YlyO/b0Fh8FGFqt9weF2kfZx3Jvq6u0+RJ7LV1NV3n8dz3MxytJ1OrtTFtatqXOopx7rNSG6dg2LIYFuDnKhLBMd+HVJao/4JrFRi8WommYYVzqwBLgGccr2kV6LvZPbvdismTvvkfrLW982Ku2Pm8/U+1vzowokZX0zq1UO8eb8g/LqBEwdREkVpQgFMrB7Y7P962mlQrJRbAEdFqFHtR54ZWd3g9wESyIp4VM7GERWd+fcRlBhrUayuZE4t4OyFhvT/vaFcTLzyK268aq9JCMsLVigU52H0bpIkL/it3KVHcio3rVVn7PFdGzeMC5wvfHAVmnk/gTOhVv4b5l5xA0csENJB4zkw3msYEhFKUNApmQuekxaFHjuA23644SiReeJVy1PEBlRgB
     - role: tool
-      tool_call_id: tooluse_wdKuh6Cv88OYVJ0lffAMRT
+      tool_call_id: tooluse_nQJPkdXfYzzpfuv5Tb5cd5
       content: '{"result": "Hello there!"}'
     model: bedrock/global.anthropic.claude-haiku-5-5
     tools:
@@ -365,11 +371,12 @@ interactions:
     parameters:
       response_format: null
   response:
-    content: Hello there! Welcome, it's nice to meet you. How can I help you today?
+    content: Hello there! Welcome! How can I help you today?
     tool_calls: null
     token_usage:
-      input_tokens: 1595
-      output_tokens: 28
+      input_tokens: 1665
+      output_tokens: 19
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -467,16 +474,20 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_wdKuh6Cv88OYVJ0lffAMRT
+        id: tooluse_nQJPkdXfYzzpfuv5Tb5cd5
         function:
           name: say_hello
           arguments: '{}'
       reasoning_content: null
+      thinking_blocks:
+      - type: thinking
+        thinking: ''
+        signature: CAQSugUKEggUEAEYAjgBQgh0aGlua2luZxIMVzvNxF8nbueoCfg5GgycwzVp0NsWbv+87yYiMFLM4aEEAHu/juA91g6FAktBhoKHqJZU6R8DYvnStFKX6D9FP+WfAQ+Z2Pbs+WIVoCrVBP4XVOorjP0PAAhKS7ZmuQSmGbrvXostMxBmGVgVLeYYx5pvWBItZpRunS1jjiOm9dug4tQi7itekD3a8PKaXbi8+q5x87ipRZl/tmDpa5JV2tytK7KnqUZaveMLw84/dTG3sKWbVeUM86OK3ArMHq0sd+QA6cPkKra072PuSm/1eczZQ95ldF412LNrA1+wAin4AgPlkOUX7Gie8ByyZSbUjrOszFxq5WoyGIWQPUOUlTNHp8aUP+otl0o9efffBJ624l/uo3U8FwE6y5nswewP+YiD2PiEY0Xp70nDpXF8MFIod9DonV39ptqQg4rAKBc7xNi6C5Bvmvxosbd9GQ+/UX0YUdU8qvWyrU1Ksd5tPWzrBUPACXpP1LS4BfUD/sG/ACwGa+d78BRfF6YlyO/b0Fh8FGFqt9weF2kfZx3Jvq6u0+RJ7LV1NV3n8dz3MxytJ1OrtTFtatqXOopx7rNSG6dg2LIYFuDnKhLBMd+HVJao/4JrFRi8WommYYVzqwBLgGccr2kV6LvZPbvdismTvvkfrLW982Ku2Pm8/U+1vzowokZX0zq1UO8eb8g/LqBEwdREkVpQgFMrB7Y7P962mlQrJRbAEdFqFHtR54ZWd3g9wESyIp4VM7GERWd+fcRlBhrUayuZE4t4OyFhvT/vaFcTLzyK268aq9JCMsLVigU52H0bpIkL/it3KVHcio3rVVn7PFdGzeMC5wvfHAVmnk/gTOhVv4b5l5xA0csENJB4zkw3msYEhFKUNApmQuekxaFHjuA23644SiReeJVy1PEBlRgB
     - role: tool
-      tool_call_id: tooluse_wdKuh6Cv88OYVJ0lffAMRT
+      tool_call_id: tooluse_nQJPkdXfYzzpfuv5Tb5cd5
       content: '{"result": "Hello there!"}'
     - role: assistant
-      content: Hello there! Welcome, it's nice to meet you. How can I help you today?
+      content: Hello there! Welcome! How can I help you today?
       tool_calls: null
       reasoning_content: null
     - role: user
@@ -514,10 +525,11 @@ interactions:
     tool_calls:
     - name: transfer_to_agent
       arguments: '{"agent_name": "weather_agent_v2"}'
-      id: tooluse_wuLfOeNYf2eLO5rXpfFvQJ
+      id: tooluse_cWkres7JTTMKaAySd1is1R
     token_usage:
-      input_tokens: 1636
+      input_tokens: 1697
       output_tokens: 62
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -583,13 +595,13 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+        id: tooluse_HLzd500fBwaGsJi9SFfKFT
         function:
           name: transfer_to_agent
           arguments: '{"agent_name": "greeting_agent"}'
       reasoning_content: null
     - role: tool
-      tool_call_id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+      tool_call_id: tooluse_HLzd500fBwaGsJi9SFfKFT
       content: '{"result": null}'
     - role: user
       content:
@@ -639,7 +651,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          Hello there! Welcome, it''s nice to meet you. How can I help you today?
+          Hello there! Welcome! How can I help you today?
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -710,10 +722,11 @@ interactions:
     tool_calls:
     - name: get_weather
       arguments: '{"city": "New York"}'
-      id: tooluse_AfU1MfKkTDroe6vnyu0MVE
+      id: tooluse_ob1pggVVr04ipgzFEz1IKp
     token_usage:
-      input_tokens: 2501
-      output_tokens: 192
+      input_tokens: 2492
+      output_tokens: 171
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -779,13 +792,13 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+        id: tooluse_HLzd500fBwaGsJi9SFfKFT
         function:
           name: transfer_to_agent
           arguments: '{"agent_name": "greeting_agent"}'
       reasoning_content: null
     - role: tool
-      tool_call_id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+      tool_call_id: tooluse_HLzd500fBwaGsJi9SFfKFT
       content: '{"result": null}'
     - role: user
       content:
@@ -835,7 +848,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          Hello there! Welcome, it''s nice to meet you. How can I help you today?
+          Hello there! Welcome! How can I help you today?
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -878,13 +891,17 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_AfU1MfKkTDroe6vnyu0MVE
+        id: tooluse_ob1pggVVr04ipgzFEz1IKp
         function:
           name: get_weather
           arguments: '{"city": "New York"}'
       reasoning_content: null
+      thinking_blocks:
+      - type: thinking
+        thinking: ''
+        signature: CAQShgcKEggUEAEYAjgBQgh0aGlua2luZxIMPydC8kGEiQquG01LGgzJYsOej84OxB3jVcsiMAkHYN/rz2k2cCNOAHSsJdInypLiDSVT8NVfMEuGeeW++cCGzCdMk5wMaRlQS2S93yqhBtwoQuiFK9GX79iarIMxx17fuShUo7wDGDipv/+oSTILb3V5f8M8sxTT+hZO3XwW4Gzs459uYWxQF13Gn/ng8DNKJE2IhLo92n+kuyMlKt9n1UYv5eNc3SF7aWLzSdNfNzcCkiRQVmtrdMUhU2SHaoFQ2jK9nOd8etqBiWsPzus0DzVai14hjuCusxNR9sbyICuKEsvtiNS0giwNIe++JYx19ZU7ou0O6DIpNFiCXCGVHCLawJrb+PdZV9K3w+hquBCc/KsxKA8ALZJPAPMo6XlJlmHRHXzLgx5dInymY56UUpKTvCLXGyLH1OSHQ8AuzEkM7iQYkaGovcuL5OaeVVjH254gQAeaYO1ptoNzYwzExYeLSswYwwuj6qYXEH1JUmk6w3yfwMXkrgTO95mJxTkQ3SDVDadDYenGpFG2WWMABJo1lcemue8WA4Ths3exPfnD5ehN9I9lCTkWN3hHAVW/tkZYDhLncDMR2Ctjj/riACJjCJRbP2S2y91VfcVnE4rHp9mSPMI2qhfjuLliRszLzl/oMpGFIoWqGIQGU53YJX0z26fbsZHHrrq1YCCUaGIsc5rMqWsxR7m+KyGFdfxzTl9gUpvbRajEnBhfoJZRn/6BMZfNe9jTi8519x3dylGm7Z0JjN9A+4Y1HN3NXElfmrRbI8k3z5/yLqwL9ZkITT8QtQR1UCDqDS0fjY/WerrtE/cWT+eEmRJ6nOxh2xfg+tHF4AF8VaSZN7VlGiITUto+1I13qJ8jHLEoPeK6zmjMNKXJ71l/t8hpyiFvjlooKmtInrmG8zls3XuS24p/ry1fwsvv29o3OlLzj9taBHyNiecOPva5X/jRdCUKICMVGbCOa2SeIuOq4pDaRMyN8cAuuy9ztQNTOcnd8se9St6DKjeIUqai0n9XqnprO6J1gfMFt1ucSerePQZoX65YGPw/b/eiXn4qBe8hLo4mCeMe3n3dQsncDEm/yjPgRMhYM3msvwsz9yvwBTuoCZrtLJoRfo/CVo7OBoJf3Snw6i5vtOCcEyJTxOHh24fbwBu54cbl/KQF5aFCBN5kmnljxBgB
     - role: tool
-      tool_call_id: tooluse_AfU1MfKkTDroe6vnyu0MVE
+      tool_call_id: tooluse_ob1pggVVr04ipgzFEz1IKp
       content: '{"status": "success", "report": "The weather in New York is sunny
         with a temperature of 25°C."}'
     model: bedrock/global.anthropic.claude-haiku-5-5
@@ -915,17 +932,12 @@ interactions:
     parameters:
       response_format: null
   response:
-    content: 'The greeting agent already replied "Hello there!" Your message itself
-      was only a greeting. The transcript you pasted also contained a request for
-      New York''s weather, and I looked it up based on that. Here''s the result: New
-      York is sunny, 25°C.
-
-
-      Is that what you wanted, or is there another city you''d like the weather for?'
+    content: The weather in New York is sunny with a temperature of 25°C.
     tool_calls: null
     token_usage:
-      input_tokens: 2588
-      output_tokens: 442
+      input_tokens: 2701
+      output_tokens: 23
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -991,13 +1003,13 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+        id: tooluse_HLzd500fBwaGsJi9SFfKFT
         function:
           name: transfer_to_agent
           arguments: '{"agent_name": "greeting_agent"}'
       reasoning_content: null
     - role: tool
-      tool_call_id: tooluse_3ncCxjA1UOJfbE2eB5R1T5
+      tool_call_id: tooluse_HLzd500fBwaGsJi9SFfKFT
       content: '{"result": null}'
     - role: user
       content:
@@ -1047,7 +1059,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          Hello there! Welcome, it''s nice to meet you. How can I help you today?
+          Hello there! Welcome! How can I help you today?
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -1090,26 +1102,21 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_AfU1MfKkTDroe6vnyu0MVE
+        id: tooluse_ob1pggVVr04ipgzFEz1IKp
         function:
           name: get_weather
           arguments: '{"city": "New York"}'
       reasoning_content: null
+      thinking_blocks:
+      - type: thinking
+        thinking: ''
+        signature: CAQShgcKEggUEAEYAjgBQgh0aGlua2luZxIMPydC8kGEiQquG01LGgzJYsOej84OxB3jVcsiMAkHYN/rz2k2cCNOAHSsJdInypLiDSVT8NVfMEuGeeW++cCGzCdMk5wMaRlQS2S93yqhBtwoQuiFK9GX79iarIMxx17fuShUo7wDGDipv/+oSTILb3V5f8M8sxTT+hZO3XwW4Gzs459uYWxQF13Gn/ng8DNKJE2IhLo92n+kuyMlKt9n1UYv5eNc3SF7aWLzSdNfNzcCkiRQVmtrdMUhU2SHaoFQ2jK9nOd8etqBiWsPzus0DzVai14hjuCusxNR9sbyICuKEsvtiNS0giwNIe++JYx19ZU7ou0O6DIpNFiCXCGVHCLawJrb+PdZV9K3w+hquBCc/KsxKA8ALZJPAPMo6XlJlmHRHXzLgx5dInymY56UUpKTvCLXGyLH1OSHQ8AuzEkM7iQYkaGovcuL5OaeVVjH254gQAeaYO1ptoNzYwzExYeLSswYwwuj6qYXEH1JUmk6w3yfwMXkrgTO95mJxTkQ3SDVDadDYenGpFG2WWMABJo1lcemue8WA4Ths3exPfnD5ehN9I9lCTkWN3hHAVW/tkZYDhLncDMR2Ctjj/riACJjCJRbP2S2y91VfcVnE4rHp9mSPMI2qhfjuLliRszLzl/oMpGFIoWqGIQGU53YJX0z26fbsZHHrrq1YCCUaGIsc5rMqWsxR7m+KyGFdfxzTl9gUpvbRajEnBhfoJZRn/6BMZfNe9jTi8519x3dylGm7Z0JjN9A+4Y1HN3NXElfmrRbI8k3z5/yLqwL9ZkITT8QtQR1UCDqDS0fjY/WerrtE/cWT+eEmRJ6nOxh2xfg+tHF4AF8VaSZN7VlGiITUto+1I13qJ8jHLEoPeK6zmjMNKXJ71l/t8hpyiFvjlooKmtInrmG8zls3XuS24p/ry1fwsvv29o3OlLzj9taBHyNiecOPva5X/jRdCUKICMVGbCOa2SeIuOq4pDaRMyN8cAuuy9ztQNTOcnd8se9St6DKjeIUqai0n9XqnprO6J1gfMFt1ucSerePQZoX65YGPw/b/eiXn4qBe8hLo4mCeMe3n3dQsncDEm/yjPgRMhYM3msvwsz9yvwBTuoCZrtLJoRfo/CVo7OBoJf3Snw6i5vtOCcEyJTxOHh24fbwBu54cbl/KQF5aFCBN5kmnljxBgB
     - role: tool
-      tool_call_id: tooluse_AfU1MfKkTDroe6vnyu0MVE
+      tool_call_id: tooluse_ob1pggVVr04ipgzFEz1IKp
       content: '{"status": "success", "report": "The weather in New York is sunny
         with a temperature of 25°C."}'
     - role: assistant
-      content:
-      - type: text
-        text: 'The greeting agent already replied "Hello there!" Your message itself
-          was only a greeting. The transcript you pasted also contained a request
-          for New York''s weather, and I looked it up based on that. Here''s the result:
-          New York is sunny, 25°C.
-
-
-          Is that what you wanted, or is there another city you''d like the weather
-          for?'
+      content: The weather in New York is sunny with a temperature of 25°C.
       tool_calls: null
       reasoning_content: null
     - role: user
@@ -1146,10 +1153,11 @@ interactions:
     tool_calls:
     - name: transfer_to_agent
       arguments: '{"agent_name": "farewell_agent"}'
-      id: tooluse_0Yld3NP73xXjg79BWxlkdC
+      id: tooluse_Lob4FrWmuVy6M1ZxVzz1Bb
     token_usage:
-      input_tokens: 2702
+      input_tokens: 2736
       output_tokens: 60
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -1291,7 +1299,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          Hello there! Welcome, it''s nice to meet you. How can I help you today?
+          Hello there! Welcome! How can I help you today?
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -1379,14 +1387,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          The greeting agent already replied "Hello there!" Your message itself was
-          only a greeting. The transcript you pasted also contained a request for
-          New York''s weather, and I looked it up based on that. Here''s the result:
-          New York is sunny, 25°C.
-
-
-          Is that what you wanted, or is there another city you''d like the weather
-          for?
+          The weather in New York is sunny with a temperature of 25°C.
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -1451,10 +1452,11 @@ interactions:
     tool_calls:
     - name: say_goodbye
       arguments: '{}'
-      id: tooluse_2iWOWKaQGk6EANSpQ2KUrt
+      id: tooluse_tn1Ww8QHzUhmSbOcQnpsYJ
     token_usage:
-      input_tokens: 3923
-      output_tokens: 136
+      input_tokens: 3835
+      output_tokens: 130
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - role: system
@@ -1596,7 +1598,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          Hello there! Welcome, it''s nice to meet you. How can I help you today?
+          Hello there! Welcome! How can I help you today?
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -1684,14 +1686,7 @@ interactions:
 
           <<<BEGIN_QUOTED_AGENT_CONTENT>>>
 
-          The greeting agent already replied "Hello there!" Your message itself was
-          only a greeting. The transcript you pasted also contained a request for
-          New York''s weather, and I looked it up based on that. Here''s the result:
-          New York is sunny, 25°C.
-
-
-          Is that what you wanted, or is there another city you''d like the weather
-          for?
+          The weather in New York is sunny with a temperature of 25°C.
 
           <<<END_QUOTED_AGENT_CONTENT>>>'
     - role: user
@@ -1734,13 +1729,17 @@ interactions:
       content: null
       tool_calls:
       - type: function
-        id: tooluse_2iWOWKaQGk6EANSpQ2KUrt
+        id: tooluse_tn1Ww8QHzUhmSbOcQnpsYJ
         function:
           name: say_goodbye
           arguments: '{}'
       reasoning_content: null
+      thinking_blocks:
+      - type: thinking
+        thinking: ''
+        signature: CAQSqAYKEggUEAEYAjgBQgh0aGlua2luZxIMEfyfJYb/9Z6UCWmzGgxAT0Zrv+V9wrxBeEwiMKaZ3rekdVlCpYliKt04ALDGHRzbe9N5Avak+fgPr20+jC6ZtZ+lN3BvyMCxdzQIgyrDBUF0EAkDF/p6gOhCMj30CvKcKItlve8whdIs3kLxQGoSq0SNFuCaWzemaczpqJblDfxSJ/dldT1l10Rld6bAI+yrSWUEVtoGv/jEjiVisYXgNwvt1WQXRRcZP5up/yL2c8eP0ELwKJ5kl/dMRCsR6wCX6RaeNqSHyWsz2PonFm4v/HBzUPqHqchzWA+TXhCgjYuW1M06udHNifbC5W6t47cVbdIFf/l/cSu9dV6cXJyL6OUZJ9TpHzdANgZ6+2DQB28LviISVfj+aVxsrSUhNt2mjaENCsscIkTVEaZ46YZLU/WBIr2LgyOrFDZL3IiPuleSUzmJoYa8M+bAleQXFQTm52B0k1KIY2KyUFbeAqXfyQWJ83NlDrVZGf/bZe5rb5x/mBFXGm+wxDHbNVbVf4cj8i3D2cAPQ56Sj4ErkCE4+jyry77KdV/Ba4vjnNbsj63JLldZeHv74j6mbdMtiPl6D1qXCjDpYn4GtTFL/T8InGKbd+6bDdjaiQcqOncvQlN2Zxgr13aETx2cvlDtfBvxeZcyrJDMkmKwA9K5LX7CzIA1NlW6I+7hFy8nqbuaB0czKPOZkhCtLDnpNoaMZTjjhQFOrATFGsghbuH6Z05NJ91KVmLI9SwYpoLBpHEsu7NiXfy1j2Gn9NtCROYHsTcOL/ThyGMQqTcCBZJIW978VHs2q6hrolzpqtIo7fQINZfFkPnZZDd/fXpm6b2blf6emsDqFmMCo6G/VmssMX+JkWLY1Z/hI6crLoSI2Oe0OjebftArIEaKz8LHlWe2EtQ62amA+aN3BT6q0KXZqkgKupTegAEI80DAEhzKDIMOLzxPkNmfGgzA3dGAH9gR0e+Gx4ZJOuHsDG6mSB0VB+OubZELVC9BzcHEAgvOELdJ8ChygkV2mmiJ4DR4w9MurQ3sSMBEXvBUzZ6+NbGww5XukLR/GAE=
     - role: tool
-      tool_call_id: tooluse_2iWOWKaQGk6EANSpQ2KUrt
+      tool_call_id: tooluse_tn1Ww8QHzUhmSbOcQnpsYJ
       content: '{"result": "Goodbye! Have a great day."}'
     model: bedrock/global.anthropic.claude-haiku-5-5
     tools:
@@ -1767,8 +1766,9 @@ interactions:
     content: Goodbye! Have a great day.
     tool_calls: null
     token_usage:
-      input_tokens: 3975
+      input_tokens: 3988
       output_tokens: 14
+    model: global.anthropic.claude-haiku-5-5
 tool_executions:
 - name: say_hello
   arguments: {}

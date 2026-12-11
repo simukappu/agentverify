@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.11.0
-  recorded_at: '2026-12-09T14:38:57.057138+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:22:27.034850+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -486,7 +486,7 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_os3myJsPpR8MwSxv4KXnxI
+      id: tooluse_ZXXADpP51mI9eYfDavzn3B
     token_usage:
       input_tokens: 3265
       output_tokens: 76
@@ -502,13 +502,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_os3myJsPpR8MwSxv4KXnxI
+          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_os3myJsPpR8MwSxv4KXnxI
+          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -987,7 +987,7 @@ interactions:
     tool_calls:
     - name: get_book_status
       arguments: '{"book_id": "BOOK-123"}'
-      id: tooluse_r2udxM1Xu3Xt3EHn8vAgig
+      id: tooluse_DOEJsQiwSbsdz1v13gdBTa
     token_usage:
       input_tokens: 3374
       output_tokens: 70
@@ -1003,13 +1003,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_os3myJsPpR8MwSxv4KXnxI
+          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_os3myJsPpR8MwSxv4KXnxI
+          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
           status: success
     - role: assistant
       content:
@@ -1018,13 +1018,13 @@ interactions:
           input:
             book_id: BOOK-123
           name: get_book_status
-          toolUseId: tooluse_r2udxM1Xu3Xt3EHn8vAgig
+          toolUseId: tooluse_DOEJsQiwSbsdz1v13gdBTa
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"book_id": "BOOK-123", "status": "ACTIVE"}'
-          toolUseId: tooluse_r2udxM1Xu3Xt3EHn8vAgig
+          toolUseId: tooluse_DOEJsQiwSbsdz1v13gdBTa
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -1499,21 +1499,23 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Great — the book is active and eligible for renewal! However, I do need
-      to pause here on the renewal period. 📚
+    content: 'Great news — the book is active and eligible for renewal! However, I
+      do need to let you know about an important library policy regarding your requested
+      renewal period.
 
 
-      You''ve requested a **90-day renewal**, but unfortunately our library policy
-      caps renewals at a maximum of **30 days**, so I''m unable to process a 90-day
-      renewal for *The Great Gatsby*.
+      Unfortunately, I''m unable to process a **90-day renewal** for *The Great Gatsby*.
+      Our library''s maximum renewal period is **30 days**, so a 90-day renewal falls
+      outside what the system allows.
 
 
-      I love that you''re so eager to spend more time with this classic! Keep up the
-      wonderful reading and learning — F. Scott Fitzgerald would be proud! 🌟'
+      What a wonderful book to be so excited about, though! 🎉 We love your enthusiasm
+      for reading and learning. Keep exploring great literature — there''s so much
+      more to discover on your journey!'
     tool_calls: null
     token_usage:
       input_tokens: 3474
-      output_tokens: 114
+      output_tokens: 127
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books

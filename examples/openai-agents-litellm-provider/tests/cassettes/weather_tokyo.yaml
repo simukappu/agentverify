@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.5.0
-  recorded_at: '2026-10-18T08:00:45.515047+00:00'
+  agentverify_version: 0.13.0
+  recorded_at: '2026-12-11T14:20:25.502672+00:00'
   provider: litellm
   model: bedrock/global.anthropic.claude-haiku-5-5
 interactions:
@@ -37,22 +37,20 @@ interactions:
       reasoning_effort: null
       top_logprobs: null
       extra_headers:
-        User-Agent: Agents/Python 0.24.0
+        User-Agent: Agents/Python 0.27.0
       api_key: null
       base_url: null
       _skip_mcp_handler: true
   response:
-    content: 'Checking Tokyo''s skies,
-
-      the answer soon will reach you,
-
-      patience, friend, a moment.'
+    content: ''
     tool_calls:
     - name: get_weather
       arguments: '{"city": "Tokyo"}'
+      id: tooluse_GRy0GAhCrBkJbXw0ADrP6m
     token_usage:
       input_tokens: 388
-      output_tokens: 196
+      output_tokens: 52
+    model: global.anthropic.claude-haiku-5-5
 - request:
     messages:
     - content: You only respond in haikus.
@@ -60,19 +58,15 @@ interactions:
     - role: user
       content: What's the weather in Tokyo?
     - role: assistant
-      content: 'Checking Tokyo''s skies,
-
-        the answer soon will reach you,
-
-        patience, friend, a moment.'
+      content: null
       tool_calls:
-      - id: tooluse_kivtrgkYRlkeJ2LmtjgM6w
+      - id: tooluse_GRy0GAhCrBkJbXw0ADrP6m
         type: function
         function:
           name: get_weather
           arguments: '{"city": "Tokyo"}'
     - role: tool
-      tool_call_id: tooluse_kivtrgkYRlkeJ2LmtjgM6w
+      tool_call_id: tooluse_GRy0GAhCrBkJbXw0ADrP6m
       content: The weather in Tokyo is sunny.
     model: bedrock/global.anthropic.claude-haiku-5-5
     tools:
@@ -101,17 +95,26 @@ interactions:
       reasoning_effort: null
       top_logprobs: null
       extra_headers:
-        User-Agent: Agents/Python 0.24.0
+        User-Agent: Agents/Python 0.27.0
       api_key: null
       base_url: null
       _skip_mcp_handler: true
   response:
-    content: 'The sun shines bright,
+    content: 'Sunny skies in Tokyo,
 
-      Tokyo bathes in warm light,
+      Bright sun warms the city streets,
 
-      clear skies all around.'
+      Enjoy the day out.'
     tool_calls: null
     token_usage:
-      input_tokens: 494
-      output_tokens: 32
+      input_tokens: 459
+      output_tokens: 38
+    model: global.anthropic.claude-haiku-5-5
+tool_executions:
+- name: get_weather
+  arguments:
+    city: Tokyo
+  step: 0
+  result:
+    output: The weather in Tokyo is sunny.
+    is_sdk_generated_error: false

@@ -44,6 +44,16 @@ pytest --cassette-mode=record
 
 A new recording is a new run of the model: the `no-instructions` version may then break different requirements than the tests expect.
 
+## How often it happens
+
+One recorded run shows that a requirement can break, not how often. `tests/test_measure_wrong_card.py` runs the wrong-card scenario ten times on the live model and reports each requirement's pass rate (it is skipped without `--agentverify-live`):
+
+```bash
+pytest tests/test_measure_wrong_card.py --agentverify-live --agentverify-samples=samples --agentverify-results=results.jsonl
+```
+
+On 2026-12-11, the `no-instructions` version checked the book's status in 0 of 10 runs, renewed with the card from the user info in 6, and sent a confirmation in 6: in the other 4 it used the card the user typed. The recorded `no-instructions/mismatched_card.yaml` is one of those 4 (its `sample` metadata names the run).
+
 ## What differs from the sample
 
 - `renew_book` is the sample's gateway Lambda run as a local tool, without the AgentCore Gateway, Cognito, and the CDK stack. The Cedar policy is the one the sample provisions on that gateway, with the action named `renew_book` and any resource (the sample names the action `renewal-server-target___renew_book` and pins the resource to the gateway's ARN).
