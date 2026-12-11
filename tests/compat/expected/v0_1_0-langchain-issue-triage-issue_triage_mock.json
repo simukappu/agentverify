@@ -1,0 +1,217 @@
+{
+ "result": {
+  "final_output": "Issue Triage Results:\nIssue #1: Add async support for cassette recorder - Label: enhancement - Priority: priority:low - Suggestion: Add to backlog as a feature request\nIssue #2: assert_tool_calls fails with partial_args and nested dicts - Label: bug, priority:high - Priority: high (bug in existing functionality) - Suggestion: Fix in the next sprint\nIssue #3: Question: How to test agents with streaming responses? - Label: question - Priority: priority:low - Suggestion: Address by adding documentation\n",
+  "steps": [
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 0,
+    "input_context": {
+     "messages": [
+      {
+       "content": "Triage the issues in simukappu/agentverify.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 280,
+     "output_tokens": 35
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "repo": "simukappu/agentverify",
+       "state": "open"
+      },
+      "call_id": "call_replayed_0",
+      "name": "list_issues",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "[{\"number\": 1, \"title\": \"Add async support for cassette recorder\", \"state\": \"open\", \"labels\": [{\"name\": \"enhancement\"}]},\n {\"number\": 2, \"title\": \"assert_tool_calls fails with partial_args and nested dicts\", \"state\": \"open\", \"labels\": [{\"name\": \"bug\"}]},\n {\"number\": 3, \"title\": \"Question: How to test agents with streaming responses?\", \"state\": \"open\", \"labels\": [{\"name\": \"question\"}]}]\n"
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 1,
+    "input_context": {
+     "messages": [
+      {
+       "content": "Triage the issues in simukappu/agentverify.",
+       "role": "user"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "arguments": {
+          "repo": "simukappu/agentverify",
+          "state": "open"
+         },
+         "name": "list_issues"
+        }
+       ]
+      },
+      {
+       "content": "[{\"number\": 1, \"title\": \"Add async support for cassette recorder\", \"state\": \"open\", \"labels\": [{\"name\": \"enhancement\"}]},\n {\"number\": 2, \"title\": \"assert_tool_calls fails with partial_args and nested dicts\", \"state\": \"open\", \"labels\": [{\"name\": \"bug\"}]},\n {\"number\": 3, \"title\": \"Question: How to test agents with streaming responses?\", \"state\": \"open\", \"labels\": [{\"name\": \"question\"}]}]\n",
+       "role": "tool"
+      }
+     ],
+     "model": "gpt-4"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 520,
+     "output_tokens": 40
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "issue_number": 2,
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_replayed_1",
+      "name": "get_issue",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "{\"number\": 2, \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails.\",\n \"state\": \"open\", \"labels\": [{\"name\": \"bug\"}], \"user\": {\"login\": \"contributor2\"}}\n"
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 2,
+    "input_context": {
+     "messages": [
+      {
+       "content": "Triage the issues in simukappu/agentverify.",
+       "role": "user"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "arguments": {
+          "issue_number": 2,
+          "repo": "simukappu/agentverify"
+         },
+         "name": "get_issue"
+        }
+       ]
+      },
+      {
+       "content": "{\"number\": 2, \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails.\",\n \"state\": \"open\", \"labels\": [{\"name\": \"bug\"}], \"user\": {\"login\": \"contributor2\"}}\n",
+       "role": "tool"
+      }
+     ],
+     "model": "gpt-4"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 750,
+     "output_tokens": 32
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_replayed_2",
+      "name": "list_labels",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "[{\"name\": \"bug\", \"description\": \"Something isn't working\"},\n {\"name\": \"enhancement\", \"description\": \"New feature or request\"},\n {\"name\": \"question\", \"description\": \"Further information is requested\"},\n {\"name\": \"priority:high\", \"description\": \"High priority\"},\n {\"name\": \"priority:low\", \"description\": \"Low priority\"}]\n"
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 3,
+    "input_context": {
+     "messages": [
+      {
+       "content": "Triage the issues in simukappu/agentverify.",
+       "role": "user"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "arguments": {
+          "repo": "simukappu/agentverify"
+         },
+         "name": "list_labels"
+        }
+       ]
+      },
+      {
+       "content": "[{\"name\": \"bug\", \"description\": \"Something isn't working\"},\n {\"name\": \"enhancement\", \"description\": \"New feature or request\"},\n {\"name\": \"question\", \"description\": \"Further information is requested\"},\n {\"name\": \"priority:high\", \"description\": \"High priority\"},\n {\"name\": \"priority:low\", \"description\": \"Low priority\"}]\n",
+       "role": "tool"
+      }
+     ],
+     "model": "gpt-4"
+    },
+    "name": null,
+    "output": "Issue Triage Results:\nIssue #1: Add async support for cassette recorder - Label: enhancement - Priority: priority:low - Suggestion: Add to backlog as a feature request\nIssue #2: assert_tool_calls fails with partial_args and nested dicts - Label: bug, priority:high - Priority: high (bug in existing functionality) - Suggestion: Fix in the next sprint\nIssue #3: Question: How to test agents with streaming responses? - Label: question - Priority: priority:low - Suggestion: Address by adding documentation\n",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 980,
+     "output_tokens": 320
+    },
+    "tool_calls": [],
+    "tool_results": [],
+    "tool_results_meta": null
+   }
+  ],
+  "token_usage": {
+   "input_tokens": 2530,
+   "output_tokens": 427
+  },
+  "total_cost_usd": null
+ },
+ "trace": [
+  [
+   "tool_call",
+   "list_issues"
+  ],
+  [
+   "tool_call",
+   "get_issue"
+  ],
+  [
+   "tool_call",
+   "list_labels"
+  ],
+  [
+   "final_output",
+   null
+  ]
+ ]
+}

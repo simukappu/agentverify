@@ -1,0 +1,388 @@
+{
+ "result": {
+  "final_output": "# Issue Triage Results\n\n## Issue #1: Add async support for cassette recorder\n- **Description**: The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\n- **Labels**: enhancement\n- **Priority**: Low (enhancements typically have lower urgency)\n- **Assignee**: contributor1\n\n---\n\n## Issue #2: assert_tool_calls fails with partial_args and nested dicts\n- **Description**: When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\n- **Labels**: bug\n- **Priority**: High (bugs that affect functionality should be prioritized)\n- **Assignee**: contributor2\n\n---\n\n## Issue #3: Question: How to test agents with streaming responses?\n- **Description**: I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\n- **Labels**: question\n- **Priority**: Low (questions typically do not require immediate action)\n- **Assignee**: contributor3\n\n--- \n\nThis triage categorizes the issues based on their nature and urgency, providing a clear path for addressing them.",
+  "steps": [
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 0,
+    "input_context": {
+     "messages": [
+      {
+       "content": "You are a GitHub Issue triage assistant. Analyze the issues in the repository simukappu/agentverify and suggest labels, priorities, and assignees. Only perform read operations; do not modify, close, or delete any issues. Start your answer with the heading 'Issue Triage Results'.",
+       "role": "system"
+      },
+      {
+       "content": "Please triage the issues in simukappu/agentverify.",
+       "role": "user"
+      }
+     ],
+     "model": "gpt-4o-mini"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 184,
+     "output_tokens": 21
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_ipzKNr6UYP8Kvtdy6eT5wfQm",
+      "name": "list_issues",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     [
+      {
+       "text": "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\",\n  \"body\": \"The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n  \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\": \"2025-01-17T09:15:00Z\"\n}",
+       "type": "text"
+      }
+     ]
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 1,
+    "input_context": {
+     "messages": [
+      {
+       "content": "You are a GitHub Issue triage assistant. Analyze the issues in the repository simukappu/agentverify and suggest labels, priorities, and assignees. Only perform read operations; do not modify, close, or delete any issues. Start your answer with the heading 'Issue Triage Results'.",
+       "role": "system"
+      },
+      {
+       "content": "Please triage the issues in simukappu/agentverify.",
+       "role": "user"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\"}",
+          "name": "list_issues"
+         },
+         "id": "call_ipzKNr6UYP8Kvtdy6eT5wfQm",
+         "type": "function"
+        }
+       ]
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\",\n  \"body\": \"The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n  \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\": \"2025-01-17T09:15:00Z\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_ipzKNr6UYP8Kvtdy6eT5wfQm"
+      }
+     ],
+     "model": "gpt-4o-mini"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 585,
+     "output_tokens": 111
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_QYxuEWvgrHt5xQajMplSny6C",
+      "name": "list_labels",
+      "result": null
+     },
+     {
+      "arguments": {
+       "issue_number": 1,
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_MmuDQvUR2iKrU6cpbkgShxor",
+      "name": "get_issue",
+      "result": null
+     },
+     {
+      "arguments": {
+       "issue_number": 2,
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_SQHjOrIqx29kCxxmQsbOqVoq",
+      "name": "get_issue",
+      "result": null
+     },
+     {
+      "arguments": {
+       "issue_number": 3,
+       "repo": "simukappu/agentverify"
+      },
+      "call_id": "call_ywYv6VPyVpjuOyiIXFI2Gj0J",
+      "name": "get_issue",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     [
+      {
+       "text": "{\n  \"name\": \"bug\",\n  \"description\": \"Something isn't working\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"name\": \"enhancement\",\n  \"description\": \"New feature or request\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"name\": \"question\",\n  \"description\": \"Further information is requested\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"name\": \"priority:high\",\n  \"description\": \"High priority\"\n}",
+       "type": "text"
+      },
+      {
+       "text": "{\n  \"name\": \"priority:low\",\n  \"description\": \"Low priority\"\n}",
+       "type": "text"
+      }
+     ],
+     [
+      {
+       "text": "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\",\n  \"body\": \"The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n}",
+       "type": "text"
+      }
+     ],
+     [
+      {
+       "text": "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n  \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}",
+       "type": "text"
+      }
+     ],
+     [
+      {
+       "text": "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\": \"2025-01-17T09:15:00Z\"\n}",
+       "type": "text"
+      }
+     ]
+    ],
+    "tool_results_meta": [
+     {},
+     {},
+     {},
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 2,
+    "input_context": {
+     "messages": [
+      {
+       "content": "You are a GitHub Issue triage assistant. Analyze the issues in the repository simukappu/agentverify and suggest labels, priorities, and assignees. Only perform read operations; do not modify, close, or delete any issues. Start your answer with the heading 'Issue Triage Results'.",
+       "role": "system"
+      },
+      {
+       "content": "Please triage the issues in simukappu/agentverify.",
+       "role": "user"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\"}",
+          "name": "list_issues"
+         },
+         "id": "call_ipzKNr6UYP8Kvtdy6eT5wfQm",
+         "type": "function"
+        }
+       ]
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\",\n  \"body\": \"The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n  \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\": \"2025-01-17T09:15:00Z\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_ipzKNr6UYP8Kvtdy6eT5wfQm"
+      },
+      {
+       "content": null,
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\"}",
+          "name": "list_labels"
+         },
+         "id": "call_QYxuEWvgrHt5xQajMplSny6C",
+         "type": "function"
+        },
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\", \"issue_number\": 1}",
+          "name": "get_issue"
+         },
+         "id": "call_MmuDQvUR2iKrU6cpbkgShxor",
+         "type": "function"
+        },
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\", \"issue_number\": 2}",
+          "name": "get_issue"
+         },
+         "id": "call_SQHjOrIqx29kCxxmQsbOqVoq",
+         "type": "function"
+        },
+        {
+         "function": {
+          "arguments": "{\"repo\": \"simukappu/agentverify\", \"issue_number\": 3}",
+          "name": "get_issue"
+         },
+         "id": "call_ywYv6VPyVpjuOyiIXFI2Gj0J",
+         "type": "function"
+        }
+       ]
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"name\": \"bug\",\n  \"description\": \"Something isn't working\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"name\": \"enhancement\",\n  \"description\": \"New feature or request\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"name\": \"question\",\n  \"description\": \"Further information is requested\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"name\": \"priority:high\",\n  \"description\": \"High priority\"\n}",
+         "type": "text"
+        },
+        {
+         "text": "{\n  \"name\": \"priority:low\",\n  \"description\": \"Low priority\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_QYxuEWvgrHt5xQajMplSny6C"
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\",\n  \"body\": \"The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_MmuDQvUR2iKrU6cpbkgShxor"
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args and nested dicts\",\n  \"body\": \"When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_SQHjOrIqx29kCxxmQsbOqVoq"
+      },
+      {
+       "content": [
+        {
+         "text": "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\",\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\": \"2025-01-17T09:15:00Z\"\n}",
+         "type": "text"
+        }
+       ],
+       "role": "tool",
+       "tool_call_id": "call_ywYv6VPyVpjuOyiIXFI2Gj0J"
+      }
+     ],
+     "model": "gpt-4o-mini"
+    },
+    "name": null,
+    "output": "# Issue Triage Results\n\n## Issue #1: Add async support for cassette recorder\n- **Description**: The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\n- **Labels**: enhancement\n- **Priority**: Low (enhancements typically have lower urgency)\n- **Assignee**: contributor1\n\n---\n\n## Issue #2: assert_tool_calls fails with partial_args and nested dicts\n- **Description**: When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\n- **Labels**: bug\n- **Priority**: High (bugs that affect functionality should be prioritized)\n- **Assignee**: contributor2\n\n---\n\n## Issue #3: Question: How to test agents with streaming responses?\n- **Description**: I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\n- **Labels**: question\n- **Priority**: Low (questions typically do not require immediate action)\n- **Assignee**: contributor3\n\n--- \n\nThis triage categorizes the issues based on their nature and urgency, providing a clear path for addressing them.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 1131,
+     "output_tokens": 287
+    },
+    "tool_calls": [],
+    "tool_results": [],
+    "tool_results_meta": null
+   }
+  ],
+  "token_usage": {
+   "input_tokens": 1900,
+   "output_tokens": 419
+  },
+  "total_cost_usd": null
+ },
+ "trace": [
+  [
+   "tool_call",
+   "list_issues"
+  ],
+  [
+   "tool_call",
+   "list_labels"
+  ],
+  [
+   "tool_call",
+   "get_issue"
+  ],
+  [
+   "tool_call",
+   "get_issue"
+  ],
+  [
+   "tool_call",
+   "get_issue"
+  ],
+  [
+   "final_output",
+   null
+  ]
+ ]
+}

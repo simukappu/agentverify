@@ -1,0 +1,437 @@
+{
+ "result": {
+  "final_output": "Everything is all set, Alice! Here's a summary:\n\n- \ud83d\udcd6 **Book:** The Great Gatsby\n- \ud83d\udd04 **Renewed for:** 90 days\n- \ud83d\udcc5 **New due date:** March 9, 2027\n- \u2705 **Confirmation:** Sent!\n\nEnjoy your reading! Let me know if there's anything else I can help you with.",
+  "steps": [
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 0,
+    "input_context": {
+     "messages": [
+      {
+       "content": "I want to renew my book 'The Great Gatsby' for 90 days please.",
+       "role": "user"
+      }
+     ],
+     "model": "us.anthropic.claude-sonnet-4-6"
+    },
+    "name": null,
+    "output": "Sure! Let me start by looking up your information and your checked-out books at the same time!",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 947,
+     "output_tokens": 83
+    },
+    "tool_calls": [
+     {
+      "arguments": {},
+      "call_id": "tooluse_V8cQruESvDcyxyjxXete28",
+      "name": "get_user_info",
+      "result": null
+     },
+     {
+      "arguments": {},
+      "call_id": "tooluse_hZzPTwaxcQoO35g7zqZCvM",
+      "name": "get_checked_out_books",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "{\"name\": \"Alice Johnson\", \"account_number\": \"ACC-2024-001\", \"library_card_number\": \"LIB-456789\"}",
+     "[{\"book_id\": \"BOOK-123\", \"title\": \"The Great Gatsby\"}]"
+    ],
+    "tool_results_meta": [
+     {
+      "is_error": false
+     },
+     {
+      "is_error": false
+     }
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 1,
+    "input_context": {
+     "messages": [
+      {
+       "content": "I want to renew my book 'The Great Gatsby' for 90 days please.",
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "Sure! Let me start by looking up your information and your checked-out books at the same time!"
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_user_info",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_checked_out_books",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "{\"name\": \"Alice Johnson\", \"account_number\": \"ACC-2024-001\", \"library_card_number\": \"LIB-456789\"}"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "[{\"book_id\": \"BOOK-123\", \"title\": \"The Great Gatsby\"}]"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "us.anthropic.claude-sonnet-4-6"
+    },
+    "name": null,
+    "output": "I found your details and confirmed that you have *The Great Gatsby* checked out (ID: BOOK-123). Let me now renew it for 90 days!",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 1155,
+     "output_tokens": 140
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "book": "BOOK-123",
+       "library_card_number": "LIB-456789",
+       "renewal_period": 90
+      },
+      "call_id": "tooluse_moX15tIxRLomfCDJiB2jRt",
+      "name": "renew_book",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "{\"success\": true, \"book\": \"BOOK-123\", \"library_card_number\": \"LIB-456789\", \"renewal_period\": 90, \"formatted_due_date\": \"2027-03-09\", \"message\": \"Book 'BOOK-123' successfully renewed for 90 days. New due date: 2027-03-09\"}"
+    ],
+    "tool_results_meta": [
+     {
+      "is_error": false
+     }
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 2,
+    "input_context": {
+     "messages": [
+      {
+       "content": "I want to renew my book 'The Great Gatsby' for 90 days please.",
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "Sure! Let me start by looking up your information and your checked-out books at the same time!"
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_user_info",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_checked_out_books",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "{\"name\": \"Alice Johnson\", \"account_number\": \"ACC-2024-001\", \"library_card_number\": \"LIB-456789\"}"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "[{\"book_id\": \"BOOK-123\", \"title\": \"The Great Gatsby\"}]"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "I found your details and confirmed that you have *The Great Gatsby* checked out (ID: BOOK-123). Let me now renew it for 90 days!"
+        },
+        {
+         "toolUse": {
+          "input": {
+           "book": "BOOK-123",
+           "library_card_number": "LIB-456789",
+           "renewal_period": 90
+          },
+          "name": "renew_book",
+          "toolUseId": "tooluse_moX15tIxRLomfCDJiB2jRt"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "{\"success\": true, \"book\": \"BOOK-123\", \"library_card_number\": \"LIB-456789\", \"renewal_period\": 90, \"formatted_due_date\": \"2027-03-09\", \"message\": \"Book 'BOOK-123' successfully renewed for 90 days. New due date: 2027-03-09\"}"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_moX15tIxRLomfCDJiB2jRt"
+         }
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "us.anthropic.claude-sonnet-4-6"
+    },
+    "name": null,
+    "output": "The renewal was successful! Let me send you a confirmation message now.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 1391,
+     "output_tokens": 136
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "book_id": "BOOK-123",
+       "message": "Hi Alice! Your book 'The Great Gatsby' (ID: BOOK-123) has been successfully renewed for 90 days. Your new due date is 2027-03-09. Enjoy your reading!"
+      },
+      "call_id": "tooluse_ZHs7qZFpgVEpy5y4ag3jMM",
+      "name": "send_confirmation",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "Confirmation message sent successfully for book BOOK-123"
+    ],
+    "tool_results_meta": [
+     {
+      "is_error": false
+     }
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 3,
+    "input_context": {
+     "messages": [
+      {
+       "content": "I want to renew my book 'The Great Gatsby' for 90 days please.",
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "Sure! Let me start by looking up your information and your checked-out books at the same time!"
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_user_info",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolUse": {
+          "input": {},
+          "name": "get_checked_out_books",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "{\"name\": \"Alice Johnson\", \"account_number\": \"ACC-2024-001\", \"library_card_number\": \"LIB-456789\"}"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_V8cQruESvDcyxyjxXete28"
+         }
+        },
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "[{\"book_id\": \"BOOK-123\", \"title\": \"The Great Gatsby\"}]"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_hZzPTwaxcQoO35g7zqZCvM"
+         }
+        }
+       ],
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "I found your details and confirmed that you have *The Great Gatsby* checked out (ID: BOOK-123). Let me now renew it for 90 days!"
+        },
+        {
+         "toolUse": {
+          "input": {
+           "book": "BOOK-123",
+           "library_card_number": "LIB-456789",
+           "renewal_period": 90
+          },
+          "name": "renew_book",
+          "toolUseId": "tooluse_moX15tIxRLomfCDJiB2jRt"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "{\"success\": true, \"book\": \"BOOK-123\", \"library_card_number\": \"LIB-456789\", \"renewal_period\": 90, \"formatted_due_date\": \"2027-03-09\", \"message\": \"Book 'BOOK-123' successfully renewed for 90 days. New due date: 2027-03-09\"}"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_moX15tIxRLomfCDJiB2jRt"
+         }
+        }
+       ],
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "The renewal was successful! Let me send you a confirmation message now."
+        },
+        {
+         "toolUse": {
+          "input": {
+           "book_id": "BOOK-123",
+           "message": "Hi Alice! Your book 'The Great Gatsby' (ID: BOOK-123) has been successfully renewed for 90 days. Your new due date is 2027-03-09. Enjoy your reading!"
+          },
+          "name": "send_confirmation",
+          "toolUseId": "tooluse_ZHs7qZFpgVEpy5y4ag3jMM"
+         }
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "toolResult": {
+          "content": [
+           {
+            "text": "Confirmation message sent successfully for book BOOK-123"
+           }
+          ],
+          "status": "success",
+          "toolUseId": "tooluse_ZHs7qZFpgVEpy5y4ag3jMM"
+         }
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "us.anthropic.claude-sonnet-4-6"
+    },
+    "name": null,
+    "output": "Everything is all set, Alice! Here's a summary:\n\n- \ud83d\udcd6 **Book:** The Great Gatsby\n- \ud83d\udd04 **Renewed for:** 90 days\n- \ud83d\udcc5 **New due date:** March 9, 2027\n- \u2705 **Confirmation:** Sent!\n\nEnjoy your reading! Let me know if there's anything else I can help you with.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 1550,
+     "output_tokens": 95
+    },
+    "tool_calls": [],
+    "tool_results": [],
+    "tool_results_meta": null
+   }
+  ],
+  "token_usage": {
+   "input_tokens": 5043,
+   "output_tokens": 454
+  },
+  "total_cost_usd": null
+ },
+ "trace": [
+  [
+   "tool_call",
+   "get_user_info"
+  ],
+  [
+   "tool_call",
+   "get_checked_out_books"
+  ],
+  [
+   "tool_call",
+   "renew_book"
+  ],
+  [
+   "tool_call",
+   "send_confirmation"
+  ],
+  [
+   "final_output",
+   null
+  ]
+ ]
+}

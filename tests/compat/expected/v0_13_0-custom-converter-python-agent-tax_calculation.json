@@ -1,0 +1,202 @@
+{
+ "result": {
+  "final_output": "The sum of 100 and 200 with 10% tax added comes to **$330.00**.",
+  "steps": [
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 0,
+    "input_context": {
+     "messages": [
+      {
+       "content": "What's 100 + 200 with 10% tax added?",
+       "role": "user"
+      }
+     ],
+     "model": "claude-haiku-4-5"
+    },
+    "name": null,
+    "output": null,
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 760,
+     "output_tokens": 69
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "a": 100,
+       "b": 200
+      },
+      "call_id": "toolu_01PHPb8NDNZizgqwx9uoX3QJ",
+      "name": "add",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "300"
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 1,
+    "input_context": {
+     "messages": [
+      {
+       "content": "What's 100 + 200 with 10% tax added?",
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "id": "toolu_01PHPb8NDNZizgqwx9uoX3QJ",
+         "input": {
+          "a": 100,
+          "b": 200
+         },
+         "name": "add",
+         "type": "tool_use"
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "content": "300",
+         "tool_use_id": "toolu_01PHPb8NDNZizgqwx9uoX3QJ",
+         "type": "tool_result"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-haiku-4-5"
+    },
+    "name": null,
+    "output": "Now I'll apply the 10% tax to that total:",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 842,
+     "output_tokens": 86
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "amount": 300,
+       "rate": 0.1
+      },
+      "call_id": "toolu_015TVqUUNqc6SxfGmnhGnDmi",
+      "name": "apply_tax",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "330.0"
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 2,
+    "input_context": {
+     "messages": [
+      {
+       "content": "What's 100 + 200 with 10% tax added?",
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "id": "toolu_01PHPb8NDNZizgqwx9uoX3QJ",
+         "input": {
+          "a": 100,
+          "b": 200
+         },
+         "name": "add",
+         "type": "tool_use"
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "content": "300",
+         "tool_use_id": "toolu_01PHPb8NDNZizgqwx9uoX3QJ",
+         "type": "tool_result"
+        }
+       ],
+       "role": "user"
+      },
+      {
+       "content": [
+        {
+         "text": "Now I'll apply the 10% tax to that total:",
+         "type": "text"
+        },
+        {
+         "id": "toolu_015TVqUUNqc6SxfGmnhGnDmi",
+         "input": {
+          "amount": 300,
+          "rate": 0.1
+         },
+         "name": "apply_tax",
+         "type": "tool_use"
+        }
+       ],
+       "role": "assistant"
+      },
+      {
+       "content": [
+        {
+         "content": "330.0",
+         "tool_use_id": "toolu_015TVqUUNqc6SxfGmnhGnDmi",
+         "type": "tool_result"
+        }
+       ],
+       "role": "user"
+      }
+     ],
+     "model": "claude-haiku-4-5"
+    },
+    "name": null,
+    "output": "The sum of 100 and 200 with 10% tax added comes to **$330.00**.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 943,
+     "output_tokens": 27
+    },
+    "tool_calls": [],
+    "tool_results": [],
+    "tool_results_meta": null
+   }
+  ],
+  "token_usage": {
+   "input_tokens": 2545,
+   "output_tokens": 182
+  },
+  "total_cost_usd": null
+ },
+ "trace": [
+  [
+   "tool_call",
+   "add"
+  ],
+  [
+   "tool_call",
+   "apply_tax"
+  ],
+  [
+   "final_output",
+   null
+  ]
+ ]
+}

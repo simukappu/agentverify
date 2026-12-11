@@ -1,0 +1,110 @@
+{
+ "result": {
+  "final_output": "The sun shines bright,\nTokyo bathes in warm light,\nclear skies all around.",
+  "steps": [
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 0,
+    "input_context": {
+     "messages": [
+      {
+       "content": "You only respond in haikus.",
+       "role": "system"
+      },
+      {
+       "content": "What's the weather in Tokyo?",
+       "role": "user"
+      }
+     ],
+     "model": "bedrock/global.anthropic.claude-haiku-5-5"
+    },
+    "name": null,
+    "output": "Checking Tokyo's skies,\nthe answer soon will reach you,\npatience, friend, a moment.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 388,
+     "output_tokens": 196
+    },
+    "tool_calls": [
+     {
+      "arguments": {
+       "city": "Tokyo"
+      },
+      "call_id": "call_replayed_0",
+      "name": "get_weather",
+      "result": null
+     }
+    ],
+    "tool_results": [
+     "The weather in Tokyo is sunny."
+    ],
+    "tool_results_meta": [
+     {}
+    ]
+   },
+   {
+    "agent": null,
+    "duration_ms": null,
+    "index": 1,
+    "input_context": {
+     "messages": [
+      {
+       "content": "You only respond in haikus.",
+       "role": "system"
+      },
+      {
+       "content": "What's the weather in Tokyo?",
+       "role": "user"
+      },
+      {
+       "content": "Checking Tokyo's skies,\nthe answer soon will reach you,\npatience, friend, a moment.",
+       "role": "assistant",
+       "tool_calls": [
+        {
+         "function": {
+          "arguments": "{\"city\": \"Tokyo\"}",
+          "name": "get_weather"
+         },
+         "id": "tooluse_kivtrgkYRlkeJ2LmtjgM6w",
+         "type": "function"
+        }
+       ]
+      },
+      {
+       "content": "The weather in Tokyo is sunny.",
+       "role": "tool",
+       "tool_call_id": "tooluse_kivtrgkYRlkeJ2LmtjgM6w"
+      }
+     ],
+     "model": "bedrock/global.anthropic.claude-haiku-5-5"
+    },
+    "name": null,
+    "output": "The sun shines bright,\nTokyo bathes in warm light,\nclear skies all around.",
+    "source": "llm",
+    "token_usage": {
+     "input_tokens": 494,
+     "output_tokens": 32
+    },
+    "tool_calls": [],
+    "tool_results": [],
+    "tool_results_meta": null
+   }
+  ],
+  "token_usage": {
+   "input_tokens": 882,
+   "output_tokens": 228
+  },
+  "total_cost_usd": null
+ },
+ "trace": [
+  [
+   "tool_call",
+   "get_weather"
+  ],
+  [
+   "final_output",
+   null
+  ]
+ ]
+}
