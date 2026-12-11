@@ -124,19 +124,36 @@ def from_strands(source: Any) -> ExecutionResult:
             steps.append(step)
             pending_input_context = None
         elif is_user:
-            tool_results = _extract_tool_results(content)
-            if tool_results and steps:
+            envelopes = _extract_tool_results(content)
+            if envelopes and steps:
+                from agentverify.cassette.recorder import _block_text
+
                 prev = steps[-1]
-                new_results = prev.tool_results + tool_results
-                prev_meta = list(prev.tool_results_meta or [])
-                for tr in tool_results:
+
+                def answer(tr: Any) -> Any:
+                    # The tool's answer, as a cassette of the same run holds it (a lone JSON block's value, or the text).
+                    return _block_text(tr.get("content")) if isinstance(tr, dict) else tr
+
+                def flag(tr: Any) -> dict[str, bool]:
                     status = tr.get("status") if isinstance(tr, dict) else None
-                    if status == "error":
-                        prev_meta.append({"is_error": True})
-                    elif status == "success":
-                        prev_meta.append({"is_error": False})
-                    else:
+                    return {"is_error": True} if status == "error" else {"is_error": False} if status == "success" else {}
+
+                ids = [call.call_id for call in prev.tool_calls]
+                keys = [tr.get("toolUseId") if isinstance(tr, dict) else None for tr in envelopes]
+                new_results = list(prev.tool_results)
+                prev_meta = list(prev.tool_results_meta or [{} for _ in new_results])
+                if ids and all(key is not None and key in ids for key in keys) and len(set(keys)) == len(keys):
+                    # Each result goes to its call's place, by toolUseId: concurrent tools finish in any order, a call may get no result,
+                    # and the answer alone no longer says which call it belongs to. A call with no result yet holds None.
+                    while len(new_results) < len(ids):
+                        new_results.append(None)
                         prev_meta.append({})
+                    for key, tr in zip(keys, envelopes):
+                        new_results[ids.index(key)] = answer(tr)
+                        prev_meta[ids.index(key)] = flag(tr)
+                else:
+                    new_results += [answer(tr) for tr in envelopes]
+                    prev_meta += [flag(tr) for tr in envelopes]
                 steps[-1] = replace(prev, tool_results=new_results, tool_results_meta=prev_meta)
             pending_input_context = {"messages": [msg]}
 

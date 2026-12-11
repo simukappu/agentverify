@@ -373,7 +373,7 @@ def test_from_strands_on_a_real_agent():
         agent_result = agent("1+2?")
     result = from_strands(agent)
     assert [(c.name, c.arguments) for c in result.tool_calls] == [("add", {"a": 1, "b": 2})]
-    assert result.steps[0].tool_results[0]["content"] == [{"text": "3"}] and result.final_output == "It is 3."
+    assert result.steps[0].tool_results[0] == "3" and result.final_output == "It is 3."  # the answer, not the toolResult envelope
     with pytest.raises(TypeError, match="pass the agent"):
         from_strands(agent_result)
 

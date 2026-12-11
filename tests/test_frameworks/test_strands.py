@@ -465,3 +465,63 @@ class TestAgent:
         agent_result = SimpleNamespace(state={}, message={"role": "assistant", "content": [{"text": "It is 3."}]}, metrics=SimpleNamespace())
         with pytest.raises(TypeError, match=r"from_strands\(agent\)"):
             from_strands(agent_result)
+
+
+def test_tool_results_are_the_answers_not_the_envelopes():
+    """A step's tool result is the tool's answer, as a cassette of the same run holds it; the envelope's status is the error flag."""
+    from agentverify.frameworks.strands import from_strands
+
+    messages = [
+        {"role": "assistant", "content": [{"toolUse": {"toolUseId": "a", "name": "presence", "input": {}}}, {"toolUse": {"toolUseId": "b", "name": "note", "input": {}}}, {"toolUse": {"toolUseId": "c", "name": "both", "input": {}}}]},
+        {"role": "user", "content": [
+            {"toolResult": {"toolUseId": "a", "status": "success", "content": [{"json": {"status": "known", "observed_at": "2026-12-11T10:00:00Z"}}]}},
+            {"toolResult": {"toolUseId": "b", "status": "error", "content": [{"text": "a "}, {"text": "failure"}]}},
+            {"toolResult": {"toolUseId": "c", "status": "success", "content": [{"json": {"k": 1}}, {"text": "and text"}]}},
+        ]},
+    ]
+    from types import SimpleNamespace
+
+    result = from_strands(SimpleNamespace(messages=messages))
+    assert result.steps[0].tool_results == [{"status": "known", "observed_at": "2026-12-11T10:00:00Z"}, "a failure", [{"json": {"k": 1}}, {"text": "and text"}]]
+    assert [m.get("is_error") for m in result.steps[0].tool_results_meta] == [False, True, False]
+    from agentverify import Trace
+    from agentverify.temporal import call
+
+    assert call("presence", **{"result.status": "known"}).matches(Trace.from_result(result)[0])
+
+
+def test_tool_results_follow_the_calls_not_the_finishing_order():
+    """Concurrent tools finish in any order; the results are put in the order of the calls, by toolUseId."""
+    from types import SimpleNamespace
+
+    from agentverify.frameworks.strands import from_strands
+
+    messages = [
+        {"role": "assistant", "content": [{"toolUse": {"toolUseId": "a", "name": "slow", "input": {}}}, {"toolUse": {"toolUseId": "b", "name": "fast", "input": {}}}]},
+        {"role": "user", "content": [
+            {"toolResult": {"toolUseId": "b", "status": "error", "content": [{"text": "fast failed"}]}},
+            {"toolResult": {"toolUseId": "a", "status": "success", "content": [{"text": "slow ok"}]}},
+        ]},
+    ]
+    step = from_strands(SimpleNamespace(messages=messages)).steps[0]
+    assert step.tool_results == ["slow ok", "fast failed"]
+    assert [m.get("is_error") for m in step.tool_results_meta] == [False, True]
+    # Without ids (or with ids that name no call), the order stays as written.
+    unnamed = [messages[0], {"role": "user", "content": [{"toolResult": {"status": "success", "content": [{"text": "x"}]}}, {"toolResult": {"toolUseId": "zz", "content": [{"text": "y"}]}}]}]
+    assert from_strands(SimpleNamespace(messages=unnamed)).steps[0].tool_results == ["x", "y"]
+    # An envelope with no content is an answer of None, not the envelope.
+    empty = [messages[0], {"role": "user", "content": [{"toolResult": {"toolUseId": "a", "status": "success"}}]}]
+    assert from_strands(SimpleNamespace(messages=empty)).steps[0].tool_results == [None, None]  # a: no content; b: no result
+
+
+def test_a_call_without_a_result_keeps_its_place():
+    from types import SimpleNamespace
+
+    from agentverify.frameworks.strands import from_strands
+
+    calls = {"role": "assistant", "content": [{"toolUse": {"toolUseId": i, "name": i, "input": {}}} for i in ("a", "b", "c")]}
+    first = {"role": "user", "content": [{"toolResult": {"toolUseId": "c", "status": "success", "content": [{"text": "C"}]}}, {"toolResult": {"toolUseId": "a", "status": "error", "content": [{"text": "A"}]}}]}
+    step = from_strands(SimpleNamespace(messages=[calls, first])).steps[0]
+    assert step.tool_results == ["A", None, "C"] and [m.get("is_error") for m in step.tool_results_meta] == [True, None, False]
+    later = {"role": "user", "content": [{"toolResult": {"toolUseId": "b", "status": "success", "content": [{"text": "B"}]}}]}
+    assert from_strands(SimpleNamespace(messages=[calls, first, later])).steps[0].tool_results == ["A", "B", "C"]
