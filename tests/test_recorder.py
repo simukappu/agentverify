@@ -1072,3 +1072,23 @@ class TestCassetteToolOutcomeBackfill:
         assert record_raised is True
         assert replay_raised is True
         assert record_raised == replay_raised
+
+
+def test_a_mode_given_as_its_value_is_the_mode(tmp_path):
+    from agentverify import CassetteMode, LLMCassetteRecorder
+
+    path = tmp_path / "c.yaml"
+    path.write_text("metadata: {provider: openai}\ninteractions: []\n", encoding="utf-8")
+    assert LLMCassetteRecorder(path, mode="replay", provider="openai").mode == CassetteMode.REPLAY
+    assert LLMCassetteRecorder(tmp_path / "new.yaml", mode="record-missing", provider="openai").mode == CassetteMode.RECORD
+    with pytest.raises(ValueError):
+        LLMCassetteRecorder(path, mode="replay-everything", provider="openai")
+    with pytest.raises(TypeError):
+        LLMCassetteRecorder(path, mode=1, provider="openai")
+    from agentverify import OnMissingRequest
+
+    assert LLMCassetteRecorder(path, mode="replay", on_missing="fallback", provider="openai").on_missing == OnMissingRequest.FALLBACK
+    with pytest.raises(ValueError):
+        LLMCassetteRecorder(path, on_missing="falback", provider="openai")
+    with pytest.raises(TypeError):
+        LLMCassetteRecorder(path, on_missing=True, provider="openai")

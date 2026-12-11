@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **`LLMCassetteRecorder(mode="replay")` replays.** The recorder took only a `CassetteMode`; a mode given as its value (as the fixture and `--cassette-mode` take it) was neither replay nor record, so the run called the real API and saved nothing. A value that is no mode is now a `ValueError`.
+
 ## 0.13.0 (2026-12-10)
 
 ### Features

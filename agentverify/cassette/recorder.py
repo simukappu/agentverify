@@ -16,7 +16,7 @@ import time
 import warnings
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 from agentverify.cassette.adapters.base import (
     LLMProviderAdapter,
@@ -141,8 +141,8 @@ class LLMCassetteRecorder:
     def __init__(
         self,
         cassette_path: Path | str,
-        mode: CassetteMode = CassetteMode.AUTO,
-        on_missing: OnMissingRequest = OnMissingRequest.ERROR,
+        mode: Union[CassetteMode, str] = CassetteMode.AUTO,
+        on_missing: Union[OnMissingRequest, str] = OnMissingRequest.ERROR,
         provider: str | LLMProviderAdapter = "openai",
         match_requests: bool = True,
         sanitize: bool | list[SanitizePattern] = True,
@@ -170,7 +170,16 @@ class LLMCassetteRecorder:
         # Set by the cassette fixture for a live run saved as a sample: its run and test, kept in the cassette's metadata.
         self.sample: dict[str, Any] | None = None
         self._request_errors: list[CassetteRequestMismatchError] = []
+        # The mode's value (``"replay"``, ``"record-missing"``) as the fixture and --cassette-mode take it; anything else is an error, not a silent live call.
+        if isinstance(mode, str):
+            mode = CassetteMode(mode)
+        elif not isinstance(mode, CassetteMode):
+            raise TypeError(f"mode must be a CassetteMode or its value, such as \"replay\"; got {type(mode).__name__}")
         self._requested_mode = mode
+        if isinstance(on_missing, str):
+            on_missing = OnMissingRequest(on_missing)
+        elif not isinstance(on_missing, OnMissingRequest):
+            raise TypeError(f"on_missing must be an OnMissingRequest or its value, such as \"fallback\"; got {type(on_missing).__name__}")
         self.on_missing = on_missing
         self.match_requests = match_requests
         self._adapter = _resolve_provider(provider)
