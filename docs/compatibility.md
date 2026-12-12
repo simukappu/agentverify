@@ -42,5 +42,5 @@ Not part of the API, at any level: the wording of failure messages (what they sa
 
 - **Python**: 3.11 and later, the versions CI tests (3.11 to 3.14). A Python version past its [end of life](https://devguide.python.org/versions/) may be dropped in a minor release, and the CHANGELOG says so in the release before.
 - **pytest**: 8 and later.
-- **Frameworks and provider SDKs**: the releases current when an agentverify release comes out, which CI tests, plus older ones as long as they keep working. A framework change that breaks an adapter is a bug to fix in a patch release.
+- **Frameworks and provider SDKs**: agent frameworks and model SDKs now release every week or two, and an agent project has to move with them. So agentverify does not pin them: the provider SDKs are optional dependencies with no upper bound, and the frameworks are not dependencies at all, so agentverify installs next to whatever versions a project already uses. What each release is **tested** with is the versions current when it comes out, which CI runs against. Older versions are not tested, but keep working as long as their APIs do. A framework or SDK release that breaks an adapter or a cassette is a bug, fixed in a patch release.
 - The 0.x releases still install on Python 3.10 and pytest 7, and get no more fixes.
