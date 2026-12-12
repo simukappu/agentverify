@@ -43,6 +43,7 @@ from agentverify.assertions import (
     assert_step_uses_result_from,
     assert_tool_calls,
     assert_tool_calls_allowed,
+    assert_that,
     assert_trajectory,
     check_trajectory,
     rule_coverage,
@@ -62,6 +63,7 @@ from agentverify.credentials import assert_no_credential_urls
 from agentverify.cassette.tools import cassette_tool
 from agentverify.errors import (
     AgentVerifyError,
+    ConditionError,
     TemporalRuleError,
     ToolAuthorizationError,
     CassetteDriftError,
@@ -89,6 +91,7 @@ from agentverify.errors import (
     ToolPolicyError,
     ToolResultMatchError,
 )
+from agentverify._checks import raising
 from agentverify.matchers import ANY, BETWEEN, GE, GT, LE, LT, MATCHES, NONE_OF, ONE_OF, OrderMode
 from agentverify.temporal import AGE_AT_MOST, RuleCoverage, Violation
 from agentverify.mocking import MockLLM, mock_response
@@ -97,6 +100,9 @@ from agentverify.probe import ProbeHandle, step_probe
 
 __all__ = [
     "assert_trajectory",
+    "assert_that",
+    "raising",
+    "ConditionError",
     "check_trajectory",
     "Violation",
     "rule_coverage",

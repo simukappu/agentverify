@@ -521,6 +521,13 @@ def _own_error(excinfo: Any) -> bool:
 
 
 
+class ConditionError(AgentVerifyError):
+    """``assert_that``: the condition was false, or raised."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+
+
 class TemporalRuleError(AgentVerifyError):
     """Raised by :func:`assert_trajectory` when a trace breaks temporal rules.
 

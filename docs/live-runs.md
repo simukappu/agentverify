@@ -28,8 +28,8 @@ During a live run, agentverify's `assert_*` functions do not stop the test at th
 - An assertion is known by its function and its place in the test: `assert_final_output#2` is the test's second `assert_final_output`.
 - `tag=` labels it for the results (any text, such as `"outer"` for tool calls, arguments, and policies, or `"content"` for the wording of the answer). Every `assert_*` takes it; it does nothing outside a live run.
 - `assert_all` is not counted itself; each assertion inside it is.
-- Plain `assert` statements and other exceptions still stop the run there.
-- Code that expects an assertion to raise (`with pytest.raises(ToolPolicyError): assert_tool_calls_allowed(...)`, or a `try` around one) sees no error during a live run. Mark such a test `@pytest.mark.agentverify(collect=False)` to keep its assertions raising.
+- Plain `assert` statements and other exceptions still stop the run there. To count a plain condition like the others, write it as `assert_that(condition, name="A-notice-1", tag="outer", message="no notice queued")`: it raises `ConditionError` outside a live run, and during one it is recorded under its `name` (or `assert_that#n`). The condition may be a plain function of no arguments (not async: await it first); an exception it raises counts as a failure, so one run's broken data does not stop the rest of the checks.
+- Code that expects an assertion to raise (`with pytest.raises(ToolPolicyError): assert_tool_calls_allowed(...)`, or a `try` around one, often inside a helper) sees no error during a live run. Wrap that call in `with agentverify.raising():`, where assertions raise and are not recorded, so the helper decides what to report (in the same thread: a worker thread started inside does not inherit it); or mark the whole test `@pytest.mark.agentverify(collect=False)`.
 
 ## Samples
 

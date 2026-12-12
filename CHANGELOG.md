@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **`assert_that(condition, *, message=None, tag=None, name=None)`** counts a plain condition as an assertion: it raises `ConditionError` outside a live run, and during one it is recorded and the run goes on, under its `name` in the report and the results file. The condition may be a plain function, whose exception counts as a failure; an async one is a `TypeError` (await it first).
+- **`with agentverify.raising():`** makes assertions raise, and not be recorded, inside the block during a live run, for a helper that acts on an assertion's failure. It holds in the thread or task that enters it, not in a plain worker thread started inside.
+
 ## 1.0.0rc1 (2026-12-12)
 
 The first stable release. What 1.x keeps stable, what stays provisional until 1.1, how old cassettes keep replaying, and which Python, pytest, and framework versions are supported is in [docs/compatibility.md](docs/compatibility.md).

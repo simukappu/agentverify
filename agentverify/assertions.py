@@ -1225,6 +1225,53 @@ def assert_no_handoff(
 
 
 # ---------------------------------------------------------------------------
+# Plain conditions
+# ---------------------------------------------------------------------------
+
+
+def assert_that(condition: Any, *, message: Optional[str] = None, tag: Optional[str] = None, name: Optional[str] = None) -> None:
+    """Verify a plain condition, as agentverify's other assertions do: during a live run it is recorded and the run goes on, so it gets its own pass rate.
+
+    Args:
+        condition: The condition, or a plain (not async) function of no arguments returning it. An exception from the function, or from judging the value's truth, counts as a failure, so a check that cannot be evaluated on one run does not stop the others.
+        message: What failed, for the error and the results file.
+        tag: A label for the live-run report, as on every assertion.
+        name: The assertion's name in the live-run report and the results file (``A-presence-4``), instead of ``assert_that#n``: non-empty text without ``#``, not starting with ``assert_``. A name used again in the test gets ``#2``, ``#3``.
+
+    Raises:
+        ConditionError: When the condition is false or raises (outside a live run).
+    """
+    __tracebackhide__ = True
+    import inspect
+
+    from agentverify.errors import ConditionError
+
+    if name is not None and (not isinstance(name, str) or not name or "#" in name or name.startswith("assert_")):
+        raise ValueError(f"assert_that's name= must be non-empty text, without '#' and not starting with 'assert_', so it names one assertion in the report; got {name!r}")
+    label = f" ({name})" if name else ""
+    note = f": {message}" if message else ""
+    try:
+        value = condition() if callable(condition) else condition
+        if inspect.isawaitable(value):
+            if inspect.iscoroutine(value):
+                value.close()
+            raise TypeError("assert_that takes a value or a plain function; await an async condition first and pass its result")
+        holds = bool(value)
+    except TypeError as exc:
+        if "await an async condition" in str(exc):
+            raise
+        raise ConditionError(f"the condition{label} raised TypeError: {exc}{note}") from exc
+    except Exception as exc:
+        raise ConditionError(f"the condition{label} raised {type(exc).__name__}: {exc}{note}") from exc
+    if not holds:
+        raise ConditionError(f"the condition{label} is false{note}")
+
+
+assert_that._named = True  # type: ignore[attr-defined]  # the live-run report uses its name= argument
+assert_that = checked(assert_that)
+
+
+# ---------------------------------------------------------------------------
 # Temporal rules
 # ---------------------------------------------------------------------------
 

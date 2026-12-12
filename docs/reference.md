@@ -8,7 +8,7 @@ Every public name, what it is for, and where it is described. Names are imported
 |---|---|---|
 | Results | `ExecutionResult`, `Step`, `ToolCall`, `TokenUsage`, `Handoff` | [Build an ExecutionResult](frameworks.md#build-an-executionresult), [Result Objects](#result-objects) |
 | Matchers | `ANY`, `MATCHES`, `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, `NONE_OF`, `AGE_AT_MOST` (temporal conditions only), `OrderMode` | [Assertion Modes](assertions.md#assertion-modes) |
-| Assertion labels | `tag=` on every `assert_*` (live runs) | [live-runs.md](live-runs.md#every-assertion-on-every-run) |
+| Assertion labels | `tag=` on every `assert_*` (live runs), `assert_that` for a plain condition, `raising()` for code that needs an assertion to raise | [live-runs.md](live-runs.md#every-assertion-on-every-run) |
 | Tool call assertions | `assert_tool_calls`, `assert_no_tool_call`, `assert_tool_calls_allowed`, `assert_all` | [Assertion Modes](assertions.md#assertion-modes), [Allowed Tools](assertions.md#allowed-tools) |
 | Budgets and output | `assert_cost`, `assert_latency`, `assert_final_output` | [Budgets and Final Output](assertions.md#budgets-and-final-output) |
 | Step assertions | `assert_step`, `assert_step_output`, `assert_step_uses_result_from`, `step_probe`, `ProbeHandle` | [Step-Level Assertions](assertions.md#step-level-assertions), [`step_probe`](#step_probe) |
@@ -164,6 +164,7 @@ Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytes
 | `ToolResultMatchError` | `assert_tool_result_matches` |
 | `RetryBudgetError` | `assert_retry_count` |
 | `CredentialURLError` | `assert_no_credential_urls` |
+| `ConditionError` | `assert_that` |
 | `TemporalRuleError` | `assert_trajectory` |
 | `ToolAuthorizationError` | `assert_tool_calls_authorized` |
 | `CassetteRequestMismatchError` | replay, when the request changed |

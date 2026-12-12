@@ -322,3 +322,131 @@ def test_the_budget_skips_the_runs_after_it_is_spent(pytester, option, used):
 def test_the_budget_must_be_positive(pytester, option):
     result = _run(pytester, "def test_x(): pass\n", "--agentverify-live", option)
     result.stderr.fnmatch_lines([f"*{option.split('=')[0]} must be a positive integer*"])
+
+
+# --- assert_that and raising() -------------------------------------------------
+
+def test_assert_that_outside_a_live_run():
+    from agentverify import ConditionError, assert_that
+
+    assert_that(True)
+    assert_that(lambda: [1])
+    with pytest.raises(ConditionError, match=r"the condition \(A-1\) is false: no notice queued"):
+        assert_that(False, message="no notice queued", name="A-1")
+    with pytest.raises(ConditionError, match="raised KeyError") as error:
+        assert_that(lambda: {}["missing"])
+    assert isinstance(error.value.__cause__, KeyError)
+
+
+def test_assert_that_is_counted_by_name_and_raising_turns_collection_off():
+    from agentverify import ToolPolicyError, assert_that, assert_tool_calls_allowed, raising
+
+    collector = _checks.start()
+    try:
+        assert_that(True, name="A-presence-4", tag="outer")
+        assert_that(False, name="A-presence-4", tag="outer")  # a repeat of a name gets its number
+        assert_that(lambda: 1 / 0, tag="content")
+        with raising():
+            with pytest.raises(ToolPolicyError):  # a helper that acts on the failure sees it
+                assert_tool_calls_allowed(RESULT, allowed={"get_weather": {}})
+            assert_that(True)  # not recorded either
+        assert_tool_calls_allowed(RESULT, allowed={"get_weather": {}})  # recorded again after the block
+    finally:
+        _checks.stop()
+    assert [(c.assertion, c.tag, c.passed) for c in collector.checks] == [
+        ("A-presence-4", "outer", True),
+        ("A-presence-4#2", "outer", False),
+        ("assert_that#1", "content", False),
+        ("assert_tool_calls_allowed#1", None, False),
+    ]
+
+
+def test_raising_holds_per_async_task():
+    import asyncio
+
+    from agentverify import assert_that, raising
+
+    collector = _checks.start()
+
+    async def helper():
+        with raising():
+            await asyncio.sleep(0)
+            with pytest.raises(AssertionError):
+                assert_that(False, name="inside")
+
+    async def other():
+        await asyncio.sleep(0)
+        assert_that(False, name="outside")
+
+    async def main():
+        await asyncio.gather(helper(), other())
+
+    try:
+        asyncio.run(main())
+    finally:
+        _checks.stop()
+    assert [c.assertion for c in collector.checks] == ["outside"]
+
+
+def test_assert_that_in_the_results_file(pytester):
+    source = """
+from agentverify import assert_that
+
+def test_counts(cassette):
+    assert_that(False, name="A-notice-1", tag="outer", message="no notice")
+    assert_that(True, name="A-notice-2", tag="content")
+"""
+    result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=2", "--agentverify-results=r.jsonl")
+    result.assert_outcomes(failed=1)
+    rows = [r for r in _rows(pytester.path / "r.jsonl") if r["type"] == "assert"]
+    assert [(r["assertion"], r["tag"], r["passed"]) for r in rows] == [("A-notice-1", "outer", False), ("A-notice-2", "content", True)] * 2
+    assert "no notice" in rows[0]["error"]
+
+
+def test_assert_that_review_fixes():
+    import asyncio
+
+    from agentverify import ConditionError, assert_that, raising
+
+    async def queued():
+        return False
+
+    with pytest.raises(TypeError, match="await an async condition"):
+        assert_that(queued)
+
+    class Ambiguous:
+        def __bool__(self):
+            raise ValueError("the truth value is ambiguous")
+
+    with pytest.raises(ConditionError, match="ambiguous"):
+        assert_that(lambda: Ambiguous())
+    with pytest.raises(ConditionError, match="raised TypeError: bad"):
+        assert_that(lambda: (_ for _ in ()).throw(TypeError("bad")))
+    with pytest.raises(ConditionError, match="'notice_id'"):
+        assert_that(lambda: {}["notice_id"])
+    for bad in (4, "", "A#2", "assert_tool_calls"):
+        with pytest.raises(ValueError):
+            assert_that(True, name=bad)
+    # Left in another context than it was entered in (an async fixture's teardown), raising() does not fail.
+    import contextvars
+
+    block = raising()
+    block.__enter__()
+    try:
+        contextvars.copy_context().run(lambda: block.__exit__(None, None, None))
+    finally:
+        _checks._raising.set(False)
+
+    class Awaitable:
+        def __await__(self):
+            yield
+
+    with pytest.raises(TypeError, match="await an async condition"):
+        assert_that(lambda: Awaitable())
+    collector = _checks.start()
+    try:
+        assert_that(False, name="after")
+    finally:
+        _checks.stop()
+    assert [c.assertion for c in collector.checks] == ["after"]
+    asyncio.run(asyncio.sleep(0))
