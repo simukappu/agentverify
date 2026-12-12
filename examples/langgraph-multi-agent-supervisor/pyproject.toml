@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "langgraph-multi-agent-supervisor"
 version = "0.1.0"
 description = "LangGraph multi-agent supervisor example for agentverify"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "langgraph",
     "langgraph-supervisor",

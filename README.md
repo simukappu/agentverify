@@ -47,7 +47,7 @@ agentverify tests, measures, and verifies what the agent did. It runs next to a 
 pip install agentverify
 ```
 
-Requires Python 3.10+ and pytest 7+.
+Requires Python 3.11+ and pytest 8+. (0.x releases also run on Python 3.10 and pytest 7.)
 
 ## Quick Start
 
@@ -417,6 +417,7 @@ We want agentverify to become the way people test, measure, and verify agents: t
 | [Tool results](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md) and [handoffs](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md) | how each framework's errors and handoffs are read |
 | [CI](https://github.com/simukappu/agentverify/blob/main/docs/ci.md) | the GitHub Actions workflow |
 | [API reference](https://github.com/simukappu/agentverify/blob/main/docs/reference.md) | every public name and option, and every error |
+| [Compatibility](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md) | versioning, what is stable and what is provisional, old cassettes, supported Python, pytest, and frameworks |
 
 ## Changelog
 

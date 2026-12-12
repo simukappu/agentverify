@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Callable, Iterable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional
 
 from agentverify._checks import checked
 from agentverify._deprecation import deprecated as _deprecated
@@ -28,6 +28,9 @@ from agentverify.errors import (
 )
 from agentverify.matchers import OrderMode
 from agentverify.models import ExecutionResult, Handoff, ToolCall, _same_agent
+
+if TYPE_CHECKING:
+    from agentverify.temporal import Rule, RuleCoverage, Violation
 
 
 def _tool_call_matches(
@@ -1227,7 +1230,7 @@ def assert_no_handoff(
 
 
 @checked
-def assert_trajectory(source, *rules, tag: Optional[str] = None) -> None:  # type: ignore[no-untyped-def]
+def assert_trajectory(source: Any, *rules: Rule, tag: Optional[str] = None) -> None:
     """Verify that a trace keeps every temporal rule (``agentverify.temporal``).
 
     Args:
@@ -1254,7 +1257,7 @@ def assert_trajectory(source, *rules, tag: Optional[str] = None) -> None:  # typ
         raise TemporalRuleError(violations, len(trace))
 
 
-def check_trajectory(source, *rules):  # type: ignore[no-untyped-def]
+def check_trajectory(source: Any, *rules: Rule) -> list[Violation]:
     """The violations of temporal rules in a trace, without raising: for counting them, as in a daily check of production records.
 
     Takes what ``assert_trajectory`` takes. Each ``Violation`` has the rule's title (``rule``), the ``name=`` it was given (``rule_name``), the event's position and description, and the reason.
@@ -1273,7 +1276,7 @@ def check_trajectory(source, *rules):  # type: ignore[no-untyped-def]
     return check(as_trace(source), rules)
 
 
-def rule_coverage(source, *rules):  # type: ignore[no-untyped-def]
+def rule_coverage(source: Any, *rules: Rule) -> list[RuleCoverage]:
     """How much of a trace each rule looked at, to find rules that passed without checking anything: for each rule, a ``RuleCoverage`` with how many events each of its patterns matched (``counts``: ``{"first": 2, "then": 0}``), and ``vacuous``, true when the pattern the rule checks matched none (``then`` of ``before``, ``trigger`` of ``after`` and ``never_after``, ``open`` of ``never_between``, ``start`` of ``exclusive``, ``pattern`` of ``once_per``; never for ``never`` and ``eventually``).
 
     Takes what ``assert_trajectory`` takes.

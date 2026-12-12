@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "strands-library-book-renewal"
 version = "0.1.0"
 description = "The Strands Library Book Renewal Agent sample, with its renewal requirements checked by agentverify's runtime verification"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "strands-agents>=1.61",
     "agentverify[dogwood]",

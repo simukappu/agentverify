@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "langchain-issue-triage"
 version = "0.1.0"
 description = "LangChain GitHub Issue triage example for agentverify"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "langchain",
     "langchain-openai",

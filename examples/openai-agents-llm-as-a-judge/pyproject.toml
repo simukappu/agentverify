@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "openai-agents-llm-as-a-judge"
 version = "0.1.0"
 description = "OpenAI Agents SDK LLM-as-a-judge example for agentverify"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "openai-agents",
     "agentverify",

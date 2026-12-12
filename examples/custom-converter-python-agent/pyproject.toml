@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "custom-converter-python-agent"
 version = "0.1.0"
 description = "Custom converter reference example for agentverify (Anthropic SDK, no framework)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "anthropic",
     "agentverify",

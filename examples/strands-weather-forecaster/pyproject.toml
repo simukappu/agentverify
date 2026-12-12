@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "strands-weather-forecaster"
 version = "0.1.0"
 description = "Strands Weather Forecaster example for agentverify"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "strands-agents>=1.61",  # http_request is one of its vended tools (strands-agents-tools 0.9 dropped its own)
     "agentverify",

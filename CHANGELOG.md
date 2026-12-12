@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+The first stable release. What 1.x keeps stable, what stays provisional until 1.1, how old cassettes keep replaying, and which Python, pytest, and framework versions are supported is in [docs/compatibility.md](docs/compatibility.md).
+
+### Breaking Changes
+
+- **Python 3.11+ and pytest 8+.** Python 3.10 reached its end of life in October 2026. The 0.x releases keep installing on Python 3.10 and pytest 7.
+
+### Features
+
+- **Development Status: Production/Stable.**
+- **`assert_trajectory`, `check_trajectory`, and `rule_coverage` are typed** (`*rules: Rule`, returning `list[Violation]` and `list[RuleCoverage]`), so they pass strict type checkers.
+
+### Documentation
+
+- **[docs/compatibility.md](docs/compatibility.md)**: semantic versioning, the stable and the provisional APIs, deprecation before removal, old cassettes replaying in every 1.x, and the supported versions.
+
 ## 0.14.0 (2026-12-12)
 
 The last 0.x release before 1.0: what 1.0 keeps stable is set by it.
