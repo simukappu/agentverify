@@ -1,14 +1,19 @@
 metadata:
-  agentverify_version: 0.1.0
-  recorded_at: '2025-07-15T06:00:00+00:00'
+  agentverify_version: 1.0.0rc1
+  recorded_at: '2026-12-12T00:57:19.571102+00:00'
   provider: openai
-  model: gpt-4
+  model: gpt-4o-mini
 interactions:
 - request:
     messages:
-    - role: user
-      content: Triage the issues in simukappu/agentverify.
-    model: gpt-4
+    - content: You are a GitHub Issue triage assistant. Analyze the issues in the
+        repository simukappu/agentverify and suggest labels, priorities, and assignees.
+        Only perform read operations; do not modify, close, or delete any issues.
+        Start your answer with the heading 'Issue Triage Results'.
+      role: system
+    - content: Please triage the issues in simukappu/agentverify.
+      role: user
+    model: gpt-4o-mini
     tools:
     - name: list_issues
       parameters:
@@ -18,100 +23,1156 @@ interactions:
             type: string
           repo:
             type: string
-          state:
+          direction:
             type: string
-    - name: get_issue
-      parameters:
-        type: object
-        properties:
-          owner:
-            type: string
-          repo:
-            type: string
-          issue_number:
-            type: integer
-    - name: list_labels
-      parameters:
-        type: object
-        properties:
-          owner:
-            type: string
-          repo:
-            type: string
-    - name: add_label
-      parameters:
-        type: object
-        properties:
-          owner:
-            type: string
-          repo:
-            type: string
-          issue_number:
-            type: integer
+            enum:
+            - asc
+            - desc
           labels:
             type: array
             items:
               type: string
+          page:
+            type: number
+          per_page:
+            type: number
+          since:
+            type: string
+          sort:
+            type: string
+            enum:
+            - created
+            - updated
+            - comments
+          state:
+            type: string
+            enum:
+            - open
+            - closed
+            - all
+        required:
+        - owner
+        - repo
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
+    - name: search_issues
+      parameters:
+        type: object
+        properties:
+          q:
+            type: string
+          order:
+            type: string
+            enum:
+            - asc
+            - desc
+          page:
+            type: number
+            minimum: 1
+          per_page:
+            type: number
+            minimum: 1
+            maximum: 100
+          sort:
+            type: string
+            enum:
+            - comments
+            - reactions
+            - reactions-+1
+            - reactions--1
+            - reactions-smile
+            - reactions-thinking_face
+            - reactions-heart
+            - reactions-tada
+            - interactions
+            - created
+            - updated
+        required:
+        - q
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
+    - name: get_issue
+      parameters:
+        type: object
+        properties:
+          owner:
+            type: string
+          repo:
+            type: string
+          issue_number:
+            type: number
+        required:
+        - owner
+        - repo
+        - issue_number
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
+    parameters:
+      stream: false
+      temperature: 0.0
   response:
     content: null
     tool_calls:
     - name: list_issues
-      arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
+      arguments: '{"owner":"simukappu","repo":"agentverify","state":"open"}'
+      id: call_EkDu72WIq3AyChHewQwIQkug
     token_usage:
       input_tokens: 350
-      output_tokens: 42
+      output_tokens: 27
+    model: gpt-4o-mini-2024-07-18
 - request:
     messages:
-    - role: user
-      content: Triage the issues in simukappu/agentverify.
-    - role: assistant
-      content: null
+    - content: You are a GitHub Issue triage assistant. Analyze the issues in the
+        repository simukappu/agentverify and suggest labels, priorities, and assignees.
+        Only perform read operations; do not modify, close, or delete any issues.
+        Start your answer with the heading 'Issue Triage Results'.
+      role: system
+    - content: Please triage the issues in simukappu/agentverify.
+      role: user
+    - content: null
+      role: assistant
       tool_calls:
-      - name: list_issues
-        arguments:
-          owner: simukappu
-          repo: agentverify
-          state: open
-    - role: tool
-      content: |
-        [{"number": 1, "title": "Add async support for cassette recorder", "state": "open", "labels": []}]
-    model: gpt-4
-  response:
-    content: null
-    tool_calls:
+      - type: function
+        id: call_EkDu72WIq3AyChHewQwIQkug
+        function:
+          name: list_issues
+          arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
+    - content:
+      - type: text
+        text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\"\
+          ,\n    \"id\": 6957158109,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABWNmbnA\"\
+          ,\n    \"number\": 22,\n    \"title\": \"1.0.0rc1: the first stable release,\
+          \ as a release candidate\",\n    \"user\": {\n      \"login\": \"simukappu\"\
+          ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n\
+          \      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [],\n    \"state\":\
+          \ \"open\",\n    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\"\
+          : null,\n    \"comments\": 0,\n    \"created_at\": \"2026-12-12T00:36:25Z\"\
+          ,\n    \"updated_at\": \"2026-12-12T00:36:25Z\",\n    \"closed_at\": null,\n\
+          \    \"assignee\": null,\n    \"author_association\": \"OWNER\",\n    \"\
+          issue_field_values\": [],\n    \"type\": null,\n    \"active_lock_reason\"\
+          : null,\n    \"draft\": false,\n    \"pull_request\": {\n      \"url\":\
+          \ \"https://api.github.com/repos/simukappu/agentverify/pulls/22\",\n   \
+          \   \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\",\n\
+          \      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/22.diff\"\
+          ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/22.patch\"\
+          ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc1: the first\
+          \ stable release, as a release candidate\\n\\n0.14.0 settled the shapes.\
+          \ This PR adds only what 1.0 promises.\\n\\n- **docs/compatibility.md**\
+          \ (new):\\n  - Semantic versioning. A stable API changes only in a major\
+          \ release, after at least one minor release with a `DeprecationWarning`\
+          \ that names the replacement.\\n  - Stable in 1.0: assertions, matchers,\
+          \ results, cassettes, `MockLLM`, the adapters, and `from_otel`.\\n  - Provisional\
+          \ until 1.1: measuring and runtime verification.\\n  - Failure-message wording\
+          \ is not part of the API.\\n  - **Any cassette recorded since 0.1.0 replays\
+          \ in every 1.x release.** This is checked by `tests/test_cassette_compat.py`,\
+          \ which now also covers a 0.14.0 cassette with tool call times.\\n  - Supported\
+          \ versions: Python 3.11+ and pytest 8+, plus the framework and SDK releases\
+          \ current at each agentverify release. A Python version past its end of\
+          \ life may be dropped in a minor release, announced one release before.\\\
+          n- **Breaking**: `requires-python >= 3.11` and `pytest >= 8`. CI drops Python\
+          \ 3.10 and pytest 7. The 0.x releases keep installing on them.\\n- `assert_trajectory`,\
+          \ `check_trajectory`, and `rule_coverage` are typed, so they pass pyright\
+          \ strict.\\n- Development Status: Production/Stable.\\n\\n1304 tests pass\
+          \ with 100% coverage.\\n\",\n    \"closed_by\": null,\n    \"reactions\"\
+          : {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/22/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n\
+          \  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/20\"\
+          ,\n    \"id\": 6923327504,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABnKmYEA\"\
+          ,\n    \"number\": 20,\n    \"title\": \"Feedback wanted: which rules must\
+          \ your agent's runs keep?\",\n    \"user\": {\n      \"login\": \"simukappu\"\
+          ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n\
+          \      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-12-10T15:02:18Z\",\n    \"updated_at\": \"2026-12-10T15:02:18Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
+          category\": \"backlog\"\n    },\n    \"active_lock_reason\": null,\n   \
+          \ \"sub_issues_summary\": {\n      \"total\": 0,\n      \"completed\": 0,\n\
+          \      \"percent_completed\": 0\n    },\n    \"issue_dependencies_summary\"\
+          : {\n      \"blocked_by\": 0,\n      \"total_blocked_by\": 0,\n      \"\
+          blocking\": 0,\n      \"total_blocking\": 0\n    },\n    \"body\": \"Since\
+          \ 0.12.0, agentverify checks a run against rules about order and timing,\
+          \ not just single calls: `before`, `after`, `never`, `never_after`, `exclusive`,\
+          \ ... over a trace from a cassette, an `ExecutionResult`, or a log of your\
+          \ own (`from_events`), and each tool call against the Dogwood or Cedar policies\
+          \ a gateway enforces ([docs](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md)).\
+          \ These APIs are provisional until 1.1.\\n\\nIf your agent has rules like\
+          \ \\\"an approval before acting\\\", \\\"no tool call after the answer\\\
+          \", or \\\"one run at a time\\\", we'd like to hear:\\n\\n- A rule you need\
+          \ that these cannot express, in plain words\\n- Where the events it needs\
+          \ live: the model conversation, a gateway log, your own code, OpenTelemetry\\\
+          n- Whether you would check it in CI on recorded runs, on live runs, or on\
+          \ production records\\n\\nA comment in plain words is enough; no code needed.\\\
+          n\",\n    \"closed_by\": null,\n    \"reactions\": {\n      \"url\": \"\
+          https://api.github.com/repos/simukappu/agentverify/issues/20/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/20/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/15\"\
+          ,\n    \"id\": 6842442964,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABl9dk1A\"\
+          ,\n    \"number\": 15,\n    \"title\": \"Feedback wanted: measuring a live\
+          \ model with the tests you already have\",\n    \"user\": {\n      \"login\"\
+          : \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\"\
+          ,\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-10T15:02:16Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
+          category\": \"backlog\"\n    },\n    \"active_lock_reason\": null,\n   \
+          \ \"sub_issues_summary\": {\n      \"total\": 0,\n      \"completed\": 0,\n\
+          \      \"percent_completed\": 0\n    },\n    \"issue_dependencies_summary\"\
+          : {\n      \"blocked_by\": 0,\n      \"total_blocked_by\": 0,\n      \"\
+          blocking\": 0,\n      \"total_blocking\": 0\n    },\n    \"body\": \"0.10.0\
+          \ can run the tests you already have against the live model several times\
+          \ and report each assertion's pass rate:\\n\\n    pytest --agentverify-live\
+          \ --agentverify-runs=10 --agentverify-max-calls=2000 --agentverify-results=week1.jsonl\\\
+          n\\n`--agentverify-max-calls` / `--agentverify-max-tokens` (0.11.0) cap\
+          \ the session's cost.\\n\\nIt can also put faults with a known answer into\
+          \ tool results, to check the judge you use (`mutate_cassette`, `calibrate_judge`).\
+          \ These APIs are provisional until 1.1, so this is the best time to change\
+          \ them.\\n\\nIf you try it, we'd like to hear:\\n\\n- Which assertions held\
+          \ on every run, and which split\\n- Whether `tag=` (for example `outer`\
+          \ / `content`) is the right way to group them, or you want something else\\\
+          n- What a fault you care about looks like in your agent's tool results,\
+          \ and whether the changes in `agentverify.faults` can express it\\n- What\
+          \ the results file is missing for your own reports\\n\\nDocs: [live runs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md),\
+          \ [faults and judges](https://github.com/simukappu/agentverify/blob/main/docs/faults.md).\\\
+          n\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n      \"url\":\
+          \ \"https://api.github.com/repos/simukappu/agentverify/issues/15/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/15/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/9\"\
+          ,\n    \"id\": 5975771407,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8JDw\"\
+          ,\n    \"number\": 9,\n    \"title\": \"Which agent framework or LLM provider\
+          \ should agentverify support next?\",\n    \"user\": {\n      \"login\"\
+          : \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\"\
+          ,\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-10-22T08:23:48Z\",\n    \"updated_at\": \"2026-10-22T08:23:48Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+          : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+          : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\"\
+          : 0,\n      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+          : 0\n    },\n    \"body\": \"agentverify records and replays OpenAI (Chat\
+          \ Completions, Responses), Anthropic, Gemini, Bedrock, and LiteLLM, and\
+          \ has built-in adapters for LangChain, LangGraph, Strands Agents, the OpenAI\
+          \ Agents SDK, Pydantic AI, Google ADK, and CrewAI.\\n\\nIf you use something\
+          \ else (Semantic Kernel, AutoGen / AG2, LlamaIndex, smolagents, Mastra,\
+          \ a provider SDK called directly, ...), please comment with what you use\
+          \ and how your agent calls the model. A \U0001F44D on an existing comment\
+          \ counts too.\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n  \
+          \    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/9/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/7\"\
+          ,\n    \"id\": 5975770438,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8FRg\"\
+          ,\n    \"number\": 7,\n    \"title\": \"Share a trace that `from_otel` does\
+          \ not convert well\",\n    \"user\": {\n      \"login\": \"simukappu\",\n\
+          \      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n\
+          \      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-10-22T08:23:44Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+          : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+          : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\"\
+          : 0,\n      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+          : 0\n    },\n    \"body\": \"`agentverify.traces.from_otel` turns OpenTelemetry\
+          \ traces into an `ExecutionResult`, so the same assertions run on production\
+          \ runs. It reads the GenAI semantic conventions (current and earlier), OpenInference,\
+          \ and Google ADK's default attributes, and was tested on traces from Strands\
+          \ Agents and Pydantic AI.\\n\\nInstrumentations differ, and we have not\
+          \ seen them all. If a trace from your stack comes out with missing steps,\
+          \ tool calls, or tool results, please post:\\n\\n- The framework and instrumentation\
+          \ (with versions)\\n- A small trace with the content redacted (span names\
+          \ and attribute keys matter most)\\n- What you expected to see\\n\",\n \
+          \   \"closed_by\": null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/7/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/6\"\
+          ,\n    \"id\": 5975769831,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8C5w\"\
+          ,\n    \"number\": 6,\n    \"title\": \"Feedback wanted: is stale cassette\
+          \ detection too strict, or not strict enough?\",\n    \"user\": {\n    \
+          \  \"login\": \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\"\
+          : \"MDQ6VXNlcjMyNTg4NzQ=\",\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-10-22T08:23:42Z\",\n    \"updated_at\": \"2026-10-22T08:23:42Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+          : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+          : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\"\
+          : 0,\n      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+          : 0\n    },\n    \"body\": \"Since 0.7.0, replay compares each request with\
+          \ the recording: model, tool names and schemas, the system prompt, and user\
+          \ message text. A difference fails the test with a diff, and pytest lists\
+          \ the cassettes to re-record. `match_ignore` leaves changing text (dates,\
+          \ ids) out.\\n\\nWe would like to know how this works on a real project:\\\
+          n\\n- Did it catch a change you would have missed?\\n- Did it fail on a\
+          \ change that should not matter? What was the text, and would `match_ignore`\
+          \ have handled it?\\n- How often do you re-record, and is the printed `pytest\
+          \ --cassette-mode=record ...` command the way you do it?\\n\",\n    \"closed_by\"\
+          : null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/6/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5\"\
+          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/5\"\
+          ,\n    \"id\": 5975769487,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8Bjw\"\
+          ,\n    \"number\": 5,\n    \"title\": \"Feedback wanted: which tool calls\
+          \ must run for real when a cassette replays?\",\n    \"user\": {\n     \
+          \ \"login\": \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\":\
+          \ \"MDQ6VXNlcjMyNTg4NzQ=\",\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+          ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
+          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
+          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-10-22T08:23:40Z\",\n    \"updated_at\": \"2026-10-22T08:23:40Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+          : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+          : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\"\
+          : 0,\n      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+          : 0\n    },\n    \"body\": \"Since 0.7.0, replaying a cassette also replays\
+          \ the agent's tool calls: each tool returns its recorded result instead\
+          \ of running. A few calls already run for real on replay (LangGraph interrupts,\
+          \ ADK `transfer_to_agent` / `exit_loop`, Strands `handoff_to_agent`, results\
+          \ that do not survive YAML), and `replay_tools=False` turns tool replay\
+          \ off for a whole cassette.\\n\\nWhat replay does not restore is what a\
+          \ tool changes inside the process: ADK `tool_context.state`, Pydantic AI\
+          \ `deps`, an Agents SDK context object, a cache your own code fills.\\n\\\
+          nIf your agent has tools like that, we would like to hear:\\n\\n- Which\
+          \ framework, and what the tool changes\\n- Whether a per-tool switch (for\
+          \ example, a list of tool names that always run) would cover it, or whether\
+          \ you need something else\\n\\nA comment with a short description is enough;\
+          \ no code needed.\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n\
+          \      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/reactions\"\
+          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
+          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
+          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  }\n]"
+      role: tool
+      tool_call_id: call_EkDu72WIq3AyChHewQwIQkug
+    model: gpt-4o-mini
+    tools:
+    - name: list_issues
+      parameters:
+        type: object
+        properties:
+          owner:
+            type: string
+          repo:
+            type: string
+          direction:
+            type: string
+            enum:
+            - asc
+            - desc
+          labels:
+            type: array
+            items:
+              type: string
+          page:
+            type: number
+          per_page:
+            type: number
+          since:
+            type: string
+          sort:
+            type: string
+            enum:
+            - created
+            - updated
+            - comments
+          state:
+            type: string
+            enum:
+            - open
+            - closed
+            - all
+        required:
+        - owner
+        - repo
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
+    - name: search_issues
+      parameters:
+        type: object
+        properties:
+          q:
+            type: string
+          order:
+            type: string
+            enum:
+            - asc
+            - desc
+          page:
+            type: number
+            minimum: 1
+          per_page:
+            type: number
+            minimum: 1
+            maximum: 100
+          sort:
+            type: string
+            enum:
+            - comments
+            - reactions
+            - reactions-+1
+            - reactions--1
+            - reactions-smile
+            - reactions-thinking_face
+            - reactions-heart
+            - reactions-tada
+            - interactions
+            - created
+            - updated
+        required:
+        - q
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
     - name: get_issue
-      arguments: '{"owner": "simukappu", "repo": "agentverify", "issue_number": 1}'
-    token_usage:
-      input_tokens: 580
-      output_tokens: 45
-- request:
-    messages:
-    - role: user
-      content: Triage the issues in simukappu/agentverify.
-    - role: assistant
-      content: null
-      tool_calls:
-      - name: get_issue
-        arguments:
-          owner: simukappu
-          repo: agentverify
-          issue_number: 1
-    - role: tool
-      content: |
-        {"number": 1, "title": "Add async support for cassette recorder",
-         "body": "The LLM_Cassette_Recorder currently only supports synchronous usage. Native async support would be great.",
-         "state": "open", "labels": [], "user": {"login": "contributor1"}}
-    model: gpt-4
+      parameters:
+        type: object
+        properties:
+          owner:
+            type: string
+          repo:
+            type: string
+          issue_number:
+            type: number
+        required:
+        - owner
+        - repo
+        - issue_number
+        additionalProperties: false
+        $schema: http://json-schema.org/draft-07/schema#
+    parameters:
+      stream: false
+      temperature: 0.0
   response:
-    content: >
-      Issue Triage Results:
+    content: '# Issue Triage Results
 
-      Issue #1: Add async support for cassette recorder
-      - Type: feature request (enhancement)
-      - Priority: medium
-      - Suggested labels: enhancement, priority:medium
-      - Suggestion: Add async/await support. Requires implementing __aenter__/__aexit__ in the cassette recorder.
+
+      Here are the triaged issues from the `simukappu/agentverify` repository:
+
+
+      ### 1. [Issue #22](https://github.com/simukappu/agentverify/pull/22)
+
+      - **Title**: 1.0.0rc1: the first stable release, as a release candidate
+
+      - **Labels**: None
+
+      - **Priority**: High (Release Candidate)
+
+      - **Assignee**: simukappu (Owner)
+
+      - **Comments**: 0
+
+      - **Description**: This issue is related to the first stable release candidate,
+      which includes significant updates and breaking changes.
+
+
+      ---
+
+
+      ### 2. [Issue #20](https://github.com/simukappu/agentverify/issues/20)
+
+      - **Title**: Feedback wanted: which rules must your agent''s runs keep?
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Requesting feedback on rules that agents must adhere to during
+      runs.
+
+
+      ---
+
+
+      ### 3. [Issue #15](https://github.com/simukappu/agentverify/issues/15)
+
+      - **Title**: Feedback wanted: measuring a live model with the tests you already
+      have
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Seeking feedback on measuring live models using existing
+      tests.
+
+
+      ---
+
+
+      ### 4. [Issue #9](https://github.com/simukappu/agentverify/issues/9)
+
+      - **Title**: Which agent framework or LLM provider should agentverify support
+      next?
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Inquiry about which frameworks or providers should be supported
+      next.
+
+
+      ---
+
+
+      ### 5. [Issue #7](https://github.com/simukappu/agentverify/issues/7)
+
+      - **Title**: Share a trace that `from_otel` does not convert well
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Request for users to share traces that are not converting
+      well with the `from_otel` function.
+
+
+      ---
+
+
+      ### 6. [Issue #6](https://github.com/simukappu/agentverify/issues/6)
+
+      - **Title**: Feedback wanted: is stale cassette detection too strict, or not
+      strict enough?
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Seeking feedback on the strictness of stale cassette detection.
+
+
+      ---
+
+
+      ### 7. [Issue #5](https://github.com/simukappu/agentverify/issues/5)
+
+      - **Title**: Feedback wanted: which tool calls must run for real when a cassette
+      replays?
+
+      - **Labels**: question
+
+      - **Priority**: Medium
+
+      - **Assignee**: None
+
+      - **Comments**: 0
+
+      - **Description**: Inquiry about which tool calls should execute in real-time
+      during cassette replay.
+
+
+      ---
+
+
+      ### Summary
+
+      - **High Priority**: 1 issue (Release Candidate)
+
+      - **Medium Priority**: 6 issues (Feedback and inquiries)
+
+      - **Assignee**: Only the release candidate issue is assigned to the owner.
+
+
+      This triage can help prioritize the issues based on their urgency and importance
+      to the project.'
     tool_calls: null
     token_usage:
-      input_tokens: 820
-      output_tokens: 250
+      input_tokens: 8919
+      output_tokens: 763
+    model: gpt-4o-mini-2024-07-18
+tool_executions:
+- name: list_issues
+  arguments:
+    owner: simukappu
+    repo: agentverify
+    state: open
+  step: 0
+  at: '2026-12-12T00:57:11.591Z'
+  result:
+  - type: text
+    text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\",\n\
+      \    \"id\": 6957158109,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABWNmbnA\",\n\
+      \    \"number\": 22,\n    \"title\": \"1.0.0rc1: the first stable release, as\
+      \ a release candidate\",\n    \"user\": {\n      \"login\": \"simukappu\",\n\
+      \      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n    \
+      \  \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\",\n\
+      \      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [],\n    \"state\": \"open\",\n\
+      \    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\": null,\n\
+      \    \"comments\": 0,\n    \"created_at\": \"2026-12-12T00:36:25Z\",\n    \"\
+      updated_at\": \"2026-12-12T00:36:25Z\",\n    \"closed_at\": null,\n    \"assignee\"\
+      : null,\n    \"author_association\": \"OWNER\",\n    \"issue_field_values\"\
+      : [],\n    \"type\": null,\n    \"active_lock_reason\": null,\n    \"draft\"\
+      : false,\n    \"pull_request\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/pulls/22\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\"\
+      ,\n      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/22.diff\"\
+      ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/22.patch\"\
+      ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc1: the first\
+      \ stable release, as a release candidate\\n\\n0.14.0 settled the shapes. This\
+      \ PR adds only what 1.0 promises.\\n\\n- **docs/compatibility.md** (new):\\\
+      n  - Semantic versioning. A stable API changes only in a major release, after\
+      \ at least one minor release with a `DeprecationWarning` that names the replacement.\\\
+      n  - Stable in 1.0: assertions, matchers, results, cassettes, `MockLLM`, the\
+      \ adapters, and `from_otel`.\\n  - Provisional until 1.1: measuring and runtime\
+      \ verification.\\n  - Failure-message wording is not part of the API.\\n  -\
+      \ **Any cassette recorded since 0.1.0 replays in every 1.x release.** This is\
+      \ checked by `tests/test_cassette_compat.py`, which now also covers a 0.14.0\
+      \ cassette with tool call times.\\n  - Supported versions: Python 3.11+ and\
+      \ pytest 8+, plus the framework and SDK releases current at each agentverify\
+      \ release. A Python version past its end of life may be dropped in a minor release,\
+      \ announced one release before.\\n- **Breaking**: `requires-python >= 3.11`\
+      \ and `pytest >= 8`. CI drops Python 3.10 and pytest 7. The 0.x releases keep\
+      \ installing on them.\\n- `assert_trajectory`, `check_trajectory`, and `rule_coverage`\
+      \ are typed, so they pass pyright strict.\\n- Development Status: Production/Stable.\\\
+      n\\n1304 tests pass with 100% coverage.\\n\",\n    \"closed_by\": null,\n  \
+      \  \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n  },\n\
+      \  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/20\"\
+      ,\n    \"id\": 6923327504,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABnKmYEA\",\n\
+      \    \"number\": 20,\n    \"title\": \"Feedback wanted: which rules must your\
+      \ agent's runs keep?\",\n    \"user\": {\n      \"login\": \"simukappu\",\n\
+      \      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n    \
+      \  \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\",\n\
+      \      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-12-10T15:02:18Z\",\n    \"updated_at\": \"2026-12-10T15:02:18Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
+      backlog\"\n    },\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+      : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+      : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"Since 0.12.0, agentverify checks a run against\
+      \ rules about order and timing, not just single calls: `before`, `after`, `never`,\
+      \ `never_after`, `exclusive`, ... over a trace from a cassette, an `ExecutionResult`,\
+      \ or a log of your own (`from_events`), and each tool call against the Dogwood\
+      \ or Cedar policies a gateway enforces ([docs](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md)).\
+      \ These APIs are provisional until 1.1.\\n\\nIf your agent has rules like \\\
+      \"an approval before acting\\\", \\\"no tool call after the answer\\\", or \\\
+      \"one run at a time\\\", we'd like to hear:\\n\\n- A rule you need that these\
+      \ cannot express, in plain words\\n- Where the events it needs live: the model\
+      \ conversation, a gateway log, your own code, OpenTelemetry\\n- Whether you\
+      \ would check it in CI on recorded runs, on live runs, or on production records\\\
+      n\\nA comment in plain words is enough; no code needed.\\n\",\n    \"closed_by\"\
+      : null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/15\"\
+      ,\n    \"id\": 6842442964,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABl9dk1A\",\n\
+      \    \"number\": 15,\n    \"title\": \"Feedback wanted: measuring a live model\
+      \ with the tests you already have\",\n    \"user\": {\n      \"login\": \"simukappu\"\
+      ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n  \
+      \    \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-10T15:02:16Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
+      backlog\"\n    },\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+      : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+      : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"0.10.0 can run the tests you already have against\
+      \ the live model several times and report each assertion's pass rate:\\n\\n\
+      \    pytest --agentverify-live --agentverify-runs=10 --agentverify-max-calls=2000\
+      \ --agentverify-results=week1.jsonl\\n\\n`--agentverify-max-calls` / `--agentverify-max-tokens`\
+      \ (0.11.0) cap the session's cost.\\n\\nIt can also put faults with a known\
+      \ answer into tool results, to check the judge you use (`mutate_cassette`, `calibrate_judge`).\
+      \ These APIs are provisional until 1.1, so this is the best time to change them.\\\
+      n\\nIf you try it, we'd like to hear:\\n\\n- Which assertions held on every\
+      \ run, and which split\\n- Whether `tag=` (for example `outer` / `content`)\
+      \ is the right way to group them, or you want something else\\n- What a fault\
+      \ you care about looks like in your agent's tool results, and whether the changes\
+      \ in `agentverify.faults` can express it\\n- What the results file is missing\
+      \ for your own reports\\n\\nDocs: [live runs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md),\
+      \ [faults and judges](https://github.com/simukappu/agentverify/blob/main/docs/faults.md).\\\
+      n\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/15/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/9\",\n\
+      \    \"id\": 5975771407,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8JDw\",\n \
+      \   \"number\": 9,\n    \"title\": \"Which agent framework or LLM provider should\
+      \ agentverify support next?\",\n    \"user\": {\n      \"login\": \"simukappu\"\
+      ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n  \
+      \    \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-10-22T08:23:48Z\",\n    \"updated_at\": \"2026-10-22T08:23:48Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
+      \      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\":\
+      \ 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"agentverify records and replays OpenAI (Chat Completions,\
+      \ Responses), Anthropic, Gemini, Bedrock, and LiteLLM, and has built-in adapters\
+      \ for LangChain, LangGraph, Strands Agents, the OpenAI Agents SDK, Pydantic\
+      \ AI, Google ADK, and CrewAI.\\n\\nIf you use something else (Semantic Kernel,\
+      \ AutoGen / AG2, LlamaIndex, smolagents, Mastra, a provider SDK called directly,\
+      \ ...), please comment with what you use and how your agent calls the model.\
+      \ A \U0001F44D on an existing comment counts too.\\n\",\n    \"closed_by\":\
+      \ null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/9/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/7\",\n\
+      \    \"id\": 5975770438,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8FRg\",\n \
+      \   \"number\": 7,\n    \"title\": \"Share a trace that `from_otel` does not\
+      \ convert well\",\n    \"user\": {\n      \"login\": \"simukappu\",\n      \"\
+      id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n      \"avatar_url\"\
+      : \"https://avatars.githubusercontent.com/u/3258874?v=4\",\n      \"gravatar_id\"\
+      : \"\",\n      \"url\": \"https://api.github.com/users/simukappu\",\n      \"\
+      html_url\": \"https://github.com/simukappu\",\n      \"followers_url\": \"https://api.github.com/users/simukappu/followers\"\
+      ,\n      \"following_url\": \"https://api.github.com/users/simukappu/following{/other_user}\"\
+      ,\n      \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-10-22T08:23:44Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
+      \      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\":\
+      \ 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"`agentverify.traces.from_otel` turns OpenTelemetry\
+      \ traces into an `ExecutionResult`, so the same assertions run on production\
+      \ runs. It reads the GenAI semantic conventions (current and earlier), OpenInference,\
+      \ and Google ADK's default attributes, and was tested on traces from Strands\
+      \ Agents and Pydantic AI.\\n\\nInstrumentations differ, and we have not seen\
+      \ them all. If a trace from your stack comes out with missing steps, tool calls,\
+      \ or tool results, please post:\\n\\n- The framework and instrumentation (with\
+      \ versions)\\n- A small trace with the content redacted (span names and attribute\
+      \ keys matter most)\\n- What you expected to see\\n\",\n    \"closed_by\": null,\n\
+      \    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/7/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/6\",\n\
+      \    \"id\": 5975769831,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8C5w\",\n \
+      \   \"number\": 6,\n    \"title\": \"Feedback wanted: is stale cassette detection\
+      \ too strict, or not strict enough?\",\n    \"user\": {\n      \"login\": \"\
+      simukappu\",\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\"\
+      ,\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-10-22T08:23:42Z\",\n    \"updated_at\": \"2026-10-22T08:23:42Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
+      \      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\":\
+      \ 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"Since 0.7.0, replay compares each request with\
+      \ the recording: model, tool names and schemas, the system prompt, and user\
+      \ message text. A difference fails the test with a diff, and pytest lists the\
+      \ cassettes to re-record. `match_ignore` leaves changing text (dates, ids) out.\\\
+      n\\nWe would like to know how this works on a real project:\\n\\n- Did it catch\
+      \ a change you would have missed?\\n- Did it fail on a change that should not\
+      \ matter? What was the text, and would `match_ignore` have handled it?\\n- How\
+      \ often do you re-record, and is the printed `pytest --cassette-mode=record\
+      \ ...` command the way you do it?\\n\",\n    \"closed_by\": null,\n    \"reactions\"\
+      : {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/6/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5\"\
+      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/5\",\n\
+      \    \"id\": 5975769487,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABZC8Bjw\",\n \
+      \   \"number\": 5,\n    \"title\": \"Feedback wanted: which tool calls must\
+      \ run for real when a cassette replays?\",\n    \"user\": {\n      \"login\"\
+      : \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\"\
+      ,\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
+      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
+      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
+      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
+      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
+      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
+      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
+      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
+      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
+      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
+      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-10-22T08:23:40Z\",\n    \"updated_at\": \"2026-10-22T08:23:40Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
+      \      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\":\
+      \ 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"Since 0.7.0, replaying a cassette also replays\
+      \ the agent's tool calls: each tool returns its recorded result instead of running.\
+      \ A few calls already run for real on replay (LangGraph interrupts, ADK `transfer_to_agent`\
+      \ / `exit_loop`, Strands `handoff_to_agent`, results that do not survive YAML),\
+      \ and `replay_tools=False` turns tool replay off for a whole cassette.\\n\\\
+      nWhat replay does not restore is what a tool changes inside the process: ADK\
+      \ `tool_context.state`, Pydantic AI `deps`, an Agents SDK context object, a\
+      \ cache your own code fills.\\n\\nIf your agent has tools like that, we would\
+      \ like to hear:\\n\\n- Which framework, and what the tool changes\\n- Whether\
+      \ a per-tool switch (for example, a list of tool names that always run) would\
+      \ cover it, or whether you need something else\\n\\nA comment with a short description\
+      \ is enough; no code needed.\\n\",\n    \"closed_by\": null,\n    \"reactions\"\
+      : {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/reactions\"\
+      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
+      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  }\n]"
+    id: lc_948a2544-265d-4dcf-af30-f08f1770a88d

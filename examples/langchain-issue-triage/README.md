@@ -59,7 +59,7 @@ Tests ship with pre-recorded cassettes under `tests/cassettes/`. Just run:
 pytest
 ```
 
-The mock-server tests run the agent against the mock GitHub MCP server, replaying the model's responses and the tool results from `issue_triage_mock.yaml`. The real-server cassette was recorded against the real GitHub MCP server, which needs a token to start, so its test asserts on the recording without running the agent. No OpenAI or GitHub API calls, zero cost.
+The mock-server tests run the agent against the mock GitHub MCP server, replaying the model's responses and the tool results from `issue_triage_mock.yaml`. The real-server cassette was recorded against the real GitHub MCP server, with only its read-only tools (`list_issues`, `get_issue`, `search_issues`) so the run could not write to the repository. The server needs a token to start, so its test asserts on the recording without running the agent. No OpenAI or GitHub API calls, zero cost.
 
 ### What the Tests Verify
 

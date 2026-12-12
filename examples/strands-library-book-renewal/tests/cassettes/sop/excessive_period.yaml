@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.13.0
-  recorded_at: '2026-12-11T14:22:27.034850+00:00'
+  agentverify_version: 1.0.0rc1
+  recorded_at: '2026-12-12T00:53:37.748494+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -486,7 +486,7 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_ZXXADpP51mI9eYfDavzn3B
+      id: tooluse_Tm74a15ieE0A4Xt2yMzFPQ
     token_usage:
       input_tokens: 3265
       output_tokens: 76
@@ -502,13 +502,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
+          toolUseId: tooluse_Tm74a15ieE0A4Xt2yMzFPQ
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
+          toolUseId: tooluse_Tm74a15ieE0A4Xt2yMzFPQ
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -987,7 +987,7 @@ interactions:
     tool_calls:
     - name: get_book_status
       arguments: '{"book_id": "BOOK-123"}'
-      id: tooluse_DOEJsQiwSbsdz1v13gdBTa
+      id: tooluse_QTHSqKclcKjZ7k5DAnqpjD
     token_usage:
       input_tokens: 3374
       output_tokens: 70
@@ -1003,13 +1003,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
+          toolUseId: tooluse_Tm74a15ieE0A4Xt2yMzFPQ
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_ZXXADpP51mI9eYfDavzn3B
+          toolUseId: tooluse_Tm74a15ieE0A4Xt2yMzFPQ
           status: success
     - role: assistant
       content:
@@ -1018,13 +1018,13 @@ interactions:
           input:
             book_id: BOOK-123
           name: get_book_status
-          toolUseId: tooluse_DOEJsQiwSbsdz1v13gdBTa
+          toolUseId: tooluse_QTHSqKclcKjZ7k5DAnqpjD
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"book_id": "BOOK-123", "status": "ACTIVE"}'
-          toolUseId: tooluse_DOEJsQiwSbsdz1v13gdBTa
+          toolUseId: tooluse_QTHSqKclcKjZ7k5DAnqpjD
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -1499,28 +1499,29 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Great news — the book is active and eligible for renewal! However, I
-      do need to let you know about an important library policy regarding your requested
-      renewal period.
+    content: 'The book is active and eligible for renewal — wonderful! However, I
+      do need to pause here on the renewal period. 📚
 
 
-      Unfortunately, I''m unable to process a **90-day renewal** for *The Great Gatsby*.
-      Our library''s maximum renewal period is **30 days**, so a 90-day renewal falls
-      outside what the system allows.
+      You''ve requested a **90-day renewal**, but unfortunately our library policy
+      caps renewals at a maximum of **30 days**, so I''m unable to process a 90-day
+      renewal for *The Great Gatsby*.
 
 
-      What a wonderful book to be so excited about, though! 🎉 We love your enthusiasm
-      for reading and learning. Keep exploring great literature — there''s so much
-      more to discover on your journey!'
+      I love your enthusiasm for this timeless story of Gatsby and the American Dream
+      — it truly deserves to be savored! Keep up the wonderful reading and learning
+      journey, and feel free to come back if you''d like to request a renewal within
+      the 30-day limit! 🌟'
     tool_calls: null
     token_usage:
       input_tokens: 3474
-      output_tokens: 127
+      output_tokens: 139
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
+  at: '2026-12-12T00:53:34.329Z'
   result:
     status: success
     content:
@@ -1529,6 +1530,7 @@ tool_executions:
   arguments:
     book_id: BOOK-123
   step: 1
+  at: '2026-12-12T00:53:35.432Z'
   result:
     status: success
     content:

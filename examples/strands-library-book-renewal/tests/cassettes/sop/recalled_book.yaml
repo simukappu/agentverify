@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 0.13.0
-  recorded_at: '2026-12-11T14:22:14.088236+00:00'
+  agentverify_version: 1.0.0rc1
+  recorded_at: '2026-12-12T00:53:24.956953+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -481,15 +481,15 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: I'd be happy to help you renew 'The Great Gatsby'! Let me start by looking
+    content: I'll help you renew 'The Great Gatsby' for 2 weeks! Let me start by looking
       up your checked-out books to get the correct book ID.
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_F4UntucLhgXoSLlD6g7v1D
+      id: tooluse_DdPfEgsokI2l09otojtOkS
     token_usage:
       input_tokens: 3265
-      output_tokens: 76
+      output_tokens: 78
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -497,18 +497,18 @@ interactions:
       content: I need to renew my book 'The Great Gatsby' for 2 weeks please.
     - role: assistant
       content:
-      - text: I'd be happy to help you renew 'The Great Gatsby'! Let me start by looking
-          up your checked-out books to get the correct book ID.
+      - text: I'll help you renew 'The Great Gatsby' for 2 weeks! Let me start by
+          looking up your checked-out books to get the correct book ID.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_F4UntucLhgXoSLlD6g7v1D
+          toolUseId: tooluse_DdPfEgsokI2l09otojtOkS
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_F4UntucLhgXoSLlD6g7v1D
+          toolUseId: tooluse_DdPfEgsokI2l09otojtOkS
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -988,12 +988,12 @@ interactions:
     tool_calls:
     - name: get_book_status
       arguments: '{"book_id": "BOOK-123"}'
-      id: tooluse_aKrJStxzpxnwJPmjDVPJnV
+      id: tooluse_LfIJZs5yr43VBU3UNq6l5N
     - name: get_user_info
       arguments: '{}'
-      id: tooluse_IEfN1JF7RZJ9el0XYA9tja
+      id: tooluse_gcPffQfOnsaBJ9PrCyA82F
     token_usage:
-      input_tokens: 3374
+      input_tokens: 3376
       output_tokens: 103
     model: us.anthropic.claude-sonnet-4-6
 - request:
@@ -1002,18 +1002,18 @@ interactions:
       content: I need to renew my book 'The Great Gatsby' for 2 weeks please.
     - role: assistant
       content:
-      - text: I'd be happy to help you renew 'The Great Gatsby'! Let me start by looking
-          up your checked-out books to get the correct book ID.
+      - text: I'll help you renew 'The Great Gatsby' for 2 weeks! Let me start by
+          looking up your checked-out books to get the correct book ID.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_F4UntucLhgXoSLlD6g7v1D
+          toolUseId: tooluse_DdPfEgsokI2l09otojtOkS
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_F4UntucLhgXoSLlD6g7v1D
+          toolUseId: tooluse_DdPfEgsokI2l09otojtOkS
           status: success
     - role: assistant
       content:
@@ -1023,23 +1023,23 @@ interactions:
           input:
             book_id: BOOK-123
           name: get_book_status
-          toolUseId: tooluse_aKrJStxzpxnwJPmjDVPJnV
+          toolUseId: tooluse_LfIJZs5yr43VBU3UNq6l5N
       - toolUse:
           input: {}
           name: get_user_info
-          toolUseId: tooluse_IEfN1JF7RZJ9el0XYA9tja
+          toolUseId: tooluse_gcPffQfOnsaBJ9PrCyA82F
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"book_id": "BOOK-123", "status": "RECALLED"}'
-          toolUseId: tooluse_aKrJStxzpxnwJPmjDVPJnV
+          toolUseId: tooluse_LfIJZs5yr43VBU3UNq6l5N
           status: success
       - toolResult:
           content:
           - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
               "LIB-456789"}'
-          toolUseId: tooluse_IEfN1JF7RZJ9el0XYA9tja
+          toolUseId: tooluse_gcPffQfOnsaBJ9PrCyA82F
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -1514,34 +1514,31 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Oh, I''m so glad you''re enjoying ''The Great Gatsby'' — what a timeless
-      classic! Unfortunately, I''m unable to process the renewal for this book because
-      it has been **recalled** by the library. Recalled books need to be returned
-      as soon as possible so other eager readers can enjoy them too.
+    content: 'Oh, what a great classic you''ve chosen, Alice! Unfortunately, I''m
+      unable to renew *The Great Gatsby* (BOOK-123) at this time because the book
+      has been **recalled** by the library. This means it''s been requested by another
+      patron or the library needs it returned, so it must be brought back as soon
+      as possible.
 
 
-      But don''t let this slow down your wonderful reading and learning journey! Here
-      are a couple of suggestions:
-
-      - **Return the book** to your nearest library branch at your earliest convenience.
-
-      - **Place a hold** on the book after returning it, so you can check it out again
-      when it becomes available.
-
-      - **Explore similar reads** — there are so many great works from F. Scott Fitzgerald
-      and the Jazz Age era waiting to be discovered!
+      While it''s a little disappointing not to be able to extend your time with this
+      timeless story, there''s so much more wonderful literature out there waiting
+      for you! I encourage you to keep exploring and diving into new books — your
+      reading and learning journey is just getting started! 📚✨
 
 
-      Keep up the fantastic reading spirit, Alice! 📚'
+      If you need help finding a similar book or have any other questions, I''m happy
+      to help!'
     tool_calls: null
     token_usage:
-      input_tokens: 3597
-      output_tokens: 178
+      input_tokens: 3599
+      output_tokens: 160
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
+  at: '2026-12-12T00:53:20.925Z'
   result:
     status: success
     content:
@@ -1550,6 +1547,7 @@ tool_executions:
   arguments:
     book_id: BOOK-123
   step: 1
+  at: '2026-12-12T00:53:22.246Z'
   result:
     status: success
     content:
@@ -1557,6 +1555,7 @@ tool_executions:
 - name: get_user_info
   arguments: {}
   step: 1
+  at: '2026-12-12T00:53:22.246Z'
   result:
     status: success
     content:

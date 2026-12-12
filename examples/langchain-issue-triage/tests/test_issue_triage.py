@@ -82,7 +82,7 @@ class TestIssueTriage_RealMCP:
     def test_tool_call_with_real_github(self, cassette):
         """Verify tool calls from a real GitHub MCP interaction.
 
-        This test replays a cassette recorded against the actual GitHub MCP server to verify the agent calls list_issues.
+        This test replays a cassette recorded against the actual GitHub MCP server to verify the agent calls list_issues. It was recorded with only the server's read-only tools (list_issues, get_issue, search_issues), so the recording run could not write to the repository.
         """
         with cassette("issue_triage_real.yaml", provider="openai") as rec:
             pass  # cassette replay — no real API calls
