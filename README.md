@@ -166,7 +166,7 @@ assert_trajectory(result, *RENEWAL_RULES)
 assert_tool_calls_authorized(result, "policies/renewal.cedar", "policies/renewal.cedarschema", calls=call("renew_book"))
 ```
 
-The sample's SOP version keeps every rule in five of its scenarios. The version with no instructions breaks them in four. Run thirty times on the live model with a wrong card number in the request, it never checks the book first, and in 18 of the 30 runs renews with the card the user typed and sends no confirmation. Below is one of those runs, and a run that renews for 90 days.
+The sample's SOP version keeps every rule in five of its scenarios. The version with no instructions breaks them in four. Below are the checks on two of its recorded runs: one renews with the card number the user typed, without checking the book or sending a confirmation, and breaks all three rules; one renews for 90 days, and the 30-day policy denies it. How often such runs happen on the live model is measured in the example.
 
 ![The no-instructions version's runs checked: a renewal with the wrong card breaks three temporal rules, and a 90-day renewal is denied by the 30-day policy](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/runtime-verification.png)
 

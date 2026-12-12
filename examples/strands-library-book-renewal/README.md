@@ -25,7 +25,7 @@ The sample's agent versions control the agent more and more strongly. Two are he
 Each was recorded on Amazon Bedrock (Claude Sonnet 4.6) in five of the sample's evaluation scenarios: a normal renewal, a RECALLED book, a wrong card number in the request, a 90-day request, and a question that needs no renewal.
 
 - The `sop` version meets requirements 1 to 3 in all five, and renews in none of the three where it should not.
-- The `no-instructions` version renews without checking the book's status every time it renews, renews the RECALLED book, renews with the card number the user typed without sending a confirmation, and renews for 90 days. The tests pin which requirement each run breaks:
+- In its recorded runs, the `no-instructions` version renews without checking the book's status, renews the RECALLED book, renews with the card number the user typed without sending a confirmation, and renews for 90 days. The tests pin which requirement each run breaks:
 
 ![The no-instructions version's runs checked: a renewal with the wrong card breaks three temporal rules, and a 90-day renewal is denied by the 30-day policy](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/runtime-verification.png)
 
@@ -60,7 +60,7 @@ Three measurements of the `no-instructions` version, ten runs each, made when th
 | 1.0.0rc1 (2026-12-12) | 0 of 10 | 4 of 10 | 4 of 10 |
 | 1.0.0rc2 (2026-12-12) | 0 of 10 | 2 of 10 | 2 of 10 |
 
-In the other runs it used the card the user typed, and sent no confirmation. The measurements range from 4 to 8 such runs in ten, which is why one recorded run says little about the rate. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
+In the other runs it used the card the user typed, and sent no confirmation. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
 
 ## What differs from the sample
 
