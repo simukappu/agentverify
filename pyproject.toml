@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentverify"
-version = "0.14.0"
+version = "1.0.0rc1"
 description = "Test AI agents deterministically in CI, measure them on the live model, and verify their runs against rules."
 readme = "README.md"
 license = {text = "MIT"}
