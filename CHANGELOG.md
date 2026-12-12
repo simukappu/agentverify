@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0rc1 (2026-12-12)
 
 The first stable release. What 1.x keeps stable, what stays provisional until 1.1, how old cassettes keep replaying, and which Python, pytest, and framework versions are supported is in [docs/compatibility.md](docs/compatibility.md).
 
