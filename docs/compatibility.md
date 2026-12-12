@@ -27,6 +27,7 @@ A stable API is removed or changed only in a major release, and only after at le
 **Provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible.
 
 - measuring: live-run samples and the results file (`--agentverify-runs`, `--agentverify-samples`, `--agentverify-results`, and the lines it writes), `tag=` and `collect=`, the live-run budgets, `cassette_diff` and `agentverify diff`, faults (`mutate_cassette`, `tool_mutations`, `agentverify.faults`), `calibrate_judge`, `detection_power` and `agentverify power`
+- cassettes: `before_write` and the `agentverify_before_write` setting, and the `tool_times` a `replay_tools=False` recording keeps
 - runtime verification: `Trace`, `Event`, `from_events`, `agentverify.temporal`, `assert_trajectory`, `check_trajectory`, `Violation`, `rule_coverage`, `RuleCoverage`, `assert_tool_calls_authorized`, and the matchers `LT`, `LE`, `GT`, `GE`, `BETWEEN`, `ONE_OF`, `NONE_OF`, and `AGE_AT_MOST`
 
 Not part of the API, at any level: the wording of failure messages (what they say may get clearer in any release, though they never start showing values they did not), names that start with `_`, and modules not named in the [API reference](reference.md).

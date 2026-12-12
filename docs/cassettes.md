@@ -61,7 +61,7 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 - Replay returns the recorded result only. What a tool does to the agent's own state is not replayed: Google ADK `tool_context.state`, Pydantic AI `deps`, an OpenAI Agents SDK context object, or anything else the tool changes in the process. LangChain tool callbacks (`on_tool_start` / `on_tool_end`) do not fire for a replayed call either. Pass `replay_tools=False` when a test depends on these.
 - MCP servers still start on replay, since the agent lists their tools.
 - Cassettes recorded before 0.7.0 have no `tool_executions`, and their tools run for real.
-- Each recorded tool call keeps when it started (`at`, UTC ISO 8601; from 0.14.0). Replay gives it to `ToolCall.at` and to the call's trace event, so time rules (`within=`, `AGE_AT_MOST`) work on a cassette's run and on live-run samples. Calls recorded earlier, and framework adapters, have no time.
+- Each recorded tool call keeps when it started (`at`, UTC ISO 8601; from 0.14.0). With `replay_tools=False`, the cassette keeps only each call's name, step, and start time (`tool_times`, from 1.0), so time rules still work while the tools run for real on replay. Replay gives it to `ToolCall.at` and to the call's trace event, so time rules (`within=`, `AGE_AT_MOST`) work on a cassette's run and on live-run samples. Calls recorded earlier, and framework adapters, have no time.
 
 ## Sanitization
 
@@ -87,6 +87,24 @@ with cassette("test.yaml", provider="openai", sanitize=custom_patterns) as rec:
 ```
 
 `sanitize=False` turns sanitization off (not recommended). Request matching and drift compare the request sanitized the same way.
+
+### Checking a Cassette Before It Is Written
+
+Sanitizing redacts by pattern. A project with its own rules for what may be saved (names of people, values a person approved) can check every cassette before it is written:
+
+```toml
+# pyproject.toml
+[tool.pytest.ini_options]
+agentverify_before_write = "myproject.privacy:check_cassette"   # module:function
+```
+
+```python
+def check_cassette(document: dict) -> None:
+    if find_personal_data(document):
+        raise ValueError("this cassette holds personal data; not saving it")
+```
+
+The function gets a copy of the cassette as it will be written (after sanitizing). If it raises, nothing is written, the cassette already there (if any) stays, and the test fails with the function's own exception (or with its own failure, when the test had already failed). The setting applies to every cassette the `cassette` fixture writes: `record`, `record-missing`, `record-stale`, and live-run samples; it is imported at the first write, so a replay never imports it. `cassette(before_write=...)` sets the check for one cassette, and `before_write=None` turns it off there. Code outside pytest passes it itself: `LLMCassetteRecorder(before_write=...)`, `mutate_cassette(..., before_write=...)`, and `calibrate_judge(..., before_write=...)` for the judge's cassettes.
 
 ## Request Matching
 

@@ -437,6 +437,12 @@ class TestStrandsHook:
             pass
         with LLMCassetteRecorder(old, mode=CassetteMode.REPLAY):  # recorded without tool results
             assert asyncio.run(HookRegistry().invoke_callbacks_async("event")) == ("event", [])
+        # replay_tools=False keeps only the call's name and time, and leaves the result alone.
+        timed = tmp_path / "timed.yaml"
+        with LLMCassetteRecorder(timed, mode=CassetteMode.RECORD, replay_tools=False):
+            agent_runs_tool("t4")
+        saved = yaml.safe_load(timed.read_text())
+        assert "tool_executions" not in saved and [e["name"] for e in saved["tool_times"]] == ["http"]
 
 
 class TestOpenAIAgentsHook:

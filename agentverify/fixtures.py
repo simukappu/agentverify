@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from datetime import timedelta
 from pathlib import Path
-from typing import Union
+from typing import Any, Union
 
 import pytest
 
@@ -23,6 +23,31 @@ REREC_PROPERTY = "agentverify_rerecorded_cassettes"
 #: Sentinel value to distinguish "caller didn't pass mode" from "caller
 #: explicitly passed CassetteMode.AUTO".
 _MODE_NOT_SET = object()
+
+
+def _function(path: Any) -> Any:
+    """A check that calls the function a ``module:function`` setting names, imported at the first write (a replay never imports it); None for no setting."""
+    if not path or not str(path).strip():
+        return None
+    module, _, name = (part.strip() for part in str(path).partition(":"))
+    if not module or not name:
+        raise ValueError(f"agentverify_before_write must be module:function, got {path!r}")
+    def check(document: Any) -> None:
+        key = f"{module}:{name}"
+        if key not in _CHECKS:
+            import importlib
+
+            try:
+                _CHECKS[key] = getattr(importlib.import_module(module), name)
+            except (ImportError, AttributeError) as error:
+                raise ValueError(f"agentverify_before_write = {path!r}: {error}") from error
+        _CHECKS[key](document)
+
+    return check
+
+
+#: The agentverify_before_write functions imported so far, by module:function.
+_CHECKS: dict[str, Any] = {}
 
 
 def _ini(config, name: str):  # type: ignore[no-untyped-def]
@@ -80,6 +105,7 @@ def cassette(request):
         drift: Union[str, None] = None,
         drift_ignore: Union[list[str], None] = None,
         tool_mutations: Union[list, None] = None,
+        before_write: Any = _MODE_NOT_SET,
     ) -> LLMCassetteRecorder:
         # Resolve mode: explicit arg > CLI option > default AUTO
         if mode is _MODE_NOT_SET:
@@ -110,6 +136,10 @@ def cassette(request):
         if drift is None:
             drift = request.config.getoption("--cassette-drift", default=None) or _ini(request.config, "agentverify_cassette_drift") or "off"
 
+        # Resolve the write check: explicit arg (None: no check) > the agentverify_before_write ini setting (module:function)
+        if before_write is _MODE_NOT_SET:
+            before_write = _function(_ini(request.config, "agentverify_before_write"))
+
         if cassette_dir is None:
             # Resolve relative to the test file location
             test_file = Path(str(request.fspath))
@@ -137,6 +167,7 @@ def cassette(request):
                 sanitize=sanitize,
                 replay_tools=replay_tools,
                 tool_mutations=tool_mutations,
+                before_write=before_write,
             )
             live.test_id = request.node.nodeid
             if run is not None:
@@ -160,6 +191,7 @@ def cassette(request):
             drift=drift,
             drift_ignore=drift_ignore,
             tool_mutations=tool_mutations,
+            before_write=before_write,
         )
         recorder.test_id = request.node.nodeid
         return recorder

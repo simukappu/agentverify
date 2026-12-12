@@ -467,18 +467,24 @@ def manifest_path(dst: Union[str, Path]) -> Path:
     return dst.with_name(f"{dst.stem}.manifest.json")
 
 
-def mutate_cassette(src: Union[str, Path], dst: Union[str, Path], rules: Sequence[ToolResultMutation]) -> list[AppliedMutation]:
+def mutate_cassette(src: Union[str, Path], dst: Union[str, Path], rules: Sequence[ToolResultMutation], before_write: Optional[Callable[[dict[str, Any]], None]] = None) -> list[AppliedMutation]:
     """Write *src* with *rules* applied to *dst*, and what changed to ``<dst stem>.manifest.json`` next to it.
+
+    *before_write*, as for a recording, is given a copy of the document before it is written; raising stops the write (and the manifest).
 
     Returns the changes: one ``AppliedMutation`` per tool call changed (the mutation, the tool, which of its calls, the places, and the requests whose copy was rewritten). A rule that matched nothing is not in it.
     """
     from agentverify.cassette.io import load_document, save_document
 
+    if before_write is not None and not callable(before_write):
+        raise TypeError(f"before_write must be a function of the cassette document, got {type(before_write).__name__}")
     document = load_document(Path(src))
     applied = mutate_document(document, rules)
     metadata = document.setdefault("metadata", {})
     metadata["mutated_from"] = str(src)
     metadata["mutations"] = sorted({a.kind for a in applied})
+    if before_write is not None:
+        before_write(copy.deepcopy(document))
     save_document(dst, document)
     manifest = {"source": str(src), "cassette": str(dst), "changes": [a.to_dict() for a in applied]}
     manifest_path(dst).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

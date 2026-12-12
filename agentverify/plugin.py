@@ -48,6 +48,11 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
         help="Compare replayed tool results, messages, and parameters with the recording: off (default), warn, or fail. Overrides the agentverify_cassette_drift ini setting.",
     )
     parser.addini(
+        "agentverify_before_write",
+        default="",
+        help="A function (module:function) every cassette is given to before it is written: record, record-missing, record-stale, and live-run samples. Raising stops the write.",
+    )
+    parser.addini(
         "agentverify_cassette_drift",
         default="",
         help="Compare replayed tool results, messages, and parameters with the recording: off (default), warn, or fail.",

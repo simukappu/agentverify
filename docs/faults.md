@@ -13,7 +13,7 @@ rules = [
     ToolResultMutation("owners-swapped", "get_presence", swap_fields("phones[0].owner", "phones[1].owner"), calls=[0]),
     ToolResultMutation("silent-failure", "lock_door", error_as_success({"locked": True})),
 ]
-mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml", rules)
+mutate_cassette("tests/cassettes/door.yaml", "faults/door.stale.yaml", rules)  # before_write= checks the output, as for a recording
 ```
 
 ## Two Kinds of Broken Run

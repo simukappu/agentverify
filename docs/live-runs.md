@@ -33,7 +33,7 @@ During a live run, agentverify's `assert_*` functions do not stop the test at th
 
 ## Samples
 
-`--agentverify-samples=DIR` saves each run's cassettes as `DIR/<test file from the rootdir>/<test name>/<cassette name>.sample-<run>.yaml` (`.json` for a JSON cassette), so tests that share a cassette keep their own samples: `samples/2026-12-07/tests/test_door/test_reports_unlocked_door/door.sample-3.yaml`. The cassettes in `cassettes/` are never written. Samples go through the same sanitization as a recording, and failed runs are saved too. Use a new `DIR` for each session to keep them apart.
+`--agentverify-samples=DIR` saves each run's cassettes as `DIR/<test file from the rootdir>/<test name>/<cassette name>.sample-<run>.yaml` (`.json` for a JSON cassette), so tests that share a cassette keep their own samples: `samples/2026-12-07/tests/test_door/test_reports_unlocked_door/door.sample-3.yaml`. The cassettes in `cassettes/` are never written. Samples go through the same sanitization, and the same [`agentverify_before_write`](cassettes.md#checking-a-cassette-before-it-is-written) check, as a recording, and failed runs are saved too. Use a new `DIR` for each session to keep them apart.
 
 A sample's `metadata.sample` holds the run, the test, and the run's input and output tokens and time. Every cassette, sample or not, keeps the model version each response named (`response.model`). OpenAI, Anthropic, Gemini, and LiteLLM name it in the response; for Bedrock Converse it is the `modelId` of the call, which names a version unless it is an alias or an inference profile.
 

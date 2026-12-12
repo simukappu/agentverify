@@ -190,10 +190,10 @@ def _strands(stack: ExitStack) -> None:
         session = active_session()
         if session is not None and isinstance(event, AfterToolCallEvent):
             running = started.get((getattr(event, "tool_use", None) or {}).get("toolUseId"))
-            if running is not None and session.recording and isinstance(event.result, dict):
+            if running is not None and session.recording and not session.times_only and isinstance(event.result, dict):
                 event.result = faulted(session, event.tool_use["name"], running[1], event.result)
-            # The result before the agent's own after-hooks change it; they run again on replay.
-            raw = copy.deepcopy(event.result)
+            # The result before the agent's own after-hooks change it; they run again on replay. Not with replay_tools=False, which keeps no results.
+            raw = None if session.times_only else copy.deepcopy(event.result)
         outcome = await invoke(self, event, *args, **kwargs)
         if session is None:
             return outcome
@@ -214,7 +214,9 @@ def _strands(stack: ExitStack) -> None:
         elif isinstance(event, AfterToolCallEvent) and tool_use.get("toolUseId") in started:
             frame, step, at = session.end(started.pop(tool_use.get("toolUseId"))[0])
             session.running -= 1
-            if session.recording and raw is not None:
+            if session.recording and session.times_only:
+                session.add(tool_use["name"], None, step=step, at=at)
+            elif session.recording and raw is not None:
                 result = {k: v for k, v in dict(raw).items() if k != "toolUseId"}
                 session.add(tool_use["name"], tool_use.get("input"), result, llm_calls=frame, step=step, at=at)
         return outcome
@@ -384,7 +386,9 @@ def _crewai(stack: ExitStack) -> None:
             begun, call = started.pop(key)
             frame, step, at = session.end(begun)
             session.running -= 1
-            if session.recording:
+            if session.recording and session.times_only:
+                session.add(context.tool_name, None, step=step, at=at)
+            elif session.recording:
                 result = session.mutated(context.tool_name, call, context.tool_result)  # tool_mutations; an error is text here
                 session.add(context.tool_name, dict(context.tool_input), result, llm_calls=frame, step=step, at=at)
                 if result is not context.tool_result:

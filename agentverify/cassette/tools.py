@@ -125,6 +125,8 @@ class ToolSession:
     # Faults to put in the results of the calls run for real (cassette(tool_mutations=...)), and what they changed.
     mutations: list[Any] = field(default_factory=list)
     applied: list[Any] = field(default_factory=list)
+    # replay_tools=False: keep only each call's name, step, and start time; never touch its arguments or result.
+    times_only: bool = False
     _used: set[int] = field(default_factory=set)
     _calls: dict[str, int] = field(default_factory=dict)
     _lock: Any = field(default_factory=threading.Lock)
@@ -230,6 +232,9 @@ class ToolSession:
     ) -> None:
         if step is None:
             step = self.llm_count() - 1
+        if self.times_only:
+            self.recorded.append(ToolExecution(name=name, arguments=None, step=step if step >= 0 else None, at=at))
+            return
         if error is None and not faithful(result):
             run_on_replay, result = True, None
         self.recorded.append(
@@ -354,6 +359,9 @@ def call_tool(
             result = run()
     except Exception as error:
         frame, step, at = session.end(started)
+        if session.times_only:
+            session.add(name, None, step=step, at=at)
+            raise
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
             shown = _shown_success(success, decode, session)
@@ -363,6 +371,9 @@ def call_tool(
         session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, run_on_replay=_control_flow(error))
         raise
     frame, step, at = session.end(started)
+    if session.times_only:
+        session.add(name, None, step=step, at=at)
+        return result
     encoded = encode(result)
     changed = session.mutated(name, call, encoded)
     if changed is not encoded:
@@ -397,6 +408,9 @@ async def acall_tool(
             result = await run()
     except Exception as error:
         frame, step, at = session.end(started)
+        if session.times_only:
+            session.add(name, None, step=step, at=at)
+            raise
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
             shown = _shown_success(success, decode, session)
@@ -406,6 +420,9 @@ async def acall_tool(
         session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, run_on_replay=_control_flow(error))
         raise
     frame, step, at = session.end(started)
+    if session.times_only:
+        session.add(name, None, step=step, at=at)
+        return result
     encoded = encode(result)
     changed = session.mutated(name, call, encoded)
     if changed is not encoded:

@@ -11,6 +11,8 @@ The first stable release. What 1.x keeps stable, what stays provisional until 1.
 ### Features
 
 - **Development Status: Production/Stable.**
+- **`before_write`: a check every cassette goes through before it is written.** Set `agentverify_before_write = "module:function"` for every cassette the fixture writes (`record`, `record-missing`, `record-stale`, live-run samples), or pass `before_write=` to `cassette()`, `LLMCassetteRecorder`, `mutate_cassette`, and `calibrate_judge`: the function gets a copy of the cassette, and raising stops the write, keeping the cassette already there. See [docs/cassettes.md](docs/cassettes.md#checking-a-cassette-before-it-is-written).
+- **Tool call times with `replay_tools=False`**: such a recording keeps each call's name, step, and start time (`tool_times`), with no arguments or results, so time rules work on its replay too.
 - **`assert_trajectory`, `check_trajectory`, and `rule_coverage` are typed** (`*rules: Rule`, returning `list[Violation]` and `list[RuleCoverage]`), so they pass strict type checkers.
 
 ### Documentation

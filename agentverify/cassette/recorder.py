@@ -9,6 +9,7 @@ import threading
 from contextvars import ContextVar
 from dataclasses import replace
 
+import copy
 import json
 import re
 
@@ -16,7 +17,7 @@ import time
 import warnings
 from enum import Enum
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Callable, Union
 
 from agentverify.cassette.adapters.base import (
     LLMProviderAdapter,
@@ -27,7 +28,7 @@ from agentverify.cassette.adapters.base import (
 from agentverify.cassette.drift import check_drift, compile_ignore, describe, drift
 from agentverify.cassette.texts import _SYSTEM_KEYS
 from agentverify.cassette.expiry import MaxAge, check_on_expired, expiry, parse_max_age
-from agentverify.cassette.io import _parse_interactions, load_document, save_cassette
+from agentverify.cassette.io import _build_document, _parse_interactions, load_document, save_document
 from agentverify.cassette.sanitize import (
     DEFAULT_PATTERNS,
     SanitizePattern,
@@ -153,8 +154,13 @@ class LLMCassetteRecorder:
         drift: str = "off",
         drift_ignore: list[str] | None = None,
         tool_mutations: list[Any] | None = None,
+        before_write: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.cassette_path = Path(cassette_path)
+        if before_write is not None and not callable(before_write):
+            raise TypeError(f"before_write must be a function of the cassette document, got {type(before_write).__name__}")
+        #: Called with a copy of each cassette document before it is written; raising stops the write.
+        self.before_write = before_write
         self.tool_mutations = list(tool_mutations or [])
         if self.tool_mutations and not replay_tools:
             raise ValueError("tool_mutations needs replay_tools=True: the faults go in through the cassette's tool calls")
@@ -248,6 +254,8 @@ class LLMCassetteRecorder:
         # Load existing cassette when replaying. A cassette recorded without
         # tool results has no tool_executions key, and its tools run for real.
         self._recorded_tools: list[ToolExecution] | None = None
+        # The start times a replay_tools=False recording kept (name, step, at; no arguments).
+        self._tool_times: list[ToolExecution] = []
         if self.mode == CassetteMode.REPLAY:
             document = load_document(self.cassette_path)
             if self.tool_mutations:  # as mutate_cassette() would write it
@@ -257,6 +265,8 @@ class LLMCassetteRecorder:
             self._metadata, self._interactions = _parse_interactions(document)
             if isinstance(document.get("tool_executions"), list):
                 self._recorded_tools = [ToolExecution.from_dict(e) for e in document["tool_executions"]]
+            if isinstance(document.get("tool_times"), list):
+                self._tool_times = [ToolExecution.from_dict({**e, "arguments": None}) for e in document["tool_times"] if isinstance(e, dict)]
             self._interaction_probe_stack = [[] for _ in self._interactions]
         else:
             self._metadata: dict[str, Any] = {}
@@ -283,13 +293,15 @@ class LLMCassetteRecorder:
         self._probe_ctx.__enter__()
         from agentverify.cassette.tool_hooks import tool_hooks
 
-        if self.replay_tools:
+        # With replay_tools=False the tools still run for real, but a recording keeps when each call started (tool_times).
+        if self.replay_tools or self.mode != CassetteMode.REPLAY:
             patterns = self._sanitize_patterns
             self._tool_session = ToolSession(
                 self,
                 replayable=self._recorded_tools,
                 normalize=(lambda a: a) if patterns is None else (lambda a: sanitize_tool_arguments(a, patterns)),
                 mutations=self.tool_mutations,
+                times_only=not self.replay_tools,
             )
         # With replay_tools=False this still shields the block from an outer cassette's tool session.
         self._tool_ctx = tool_hooks(self._tool_session)
@@ -342,17 +354,26 @@ class LLMCassetteRecorder:
         failed_new = self._requested_mode in (CassetteMode.RECORD_MISSING, CassetteMode.RECORD_STALE) and args[0] is not None
         if self.mode == CassetteMode.RECORD and not failed_new:
             interactions = self._interactions
-            tools = None if self._tool_session is None else [e.to_dict() for e in self._tool_session.recorded]
+            recorded = [] if self._tool_session is None else self._tool_session.recorded
+            tools = [e.to_dict() for e in recorded] if self.replay_tools and self._tool_session is not None else None
             if self._sanitize_patterns is not None:
                 interactions = sanitize_interactions(interactions, self._sanitize_patterns)
                 tools = None if tools is None else sanitize_tool_executions(tools, self._sanitize_patterns)
-            save_cassette(
-                self.cassette_path,
-                interactions,
-                provider=self._adapter.name,
-                tool_executions=tools,
-                metadata=self._saved_metadata(),
-            )
+            document = _build_document(interactions, self._adapter.name, "", tools, self._saved_metadata())
+            if not self.replay_tools and recorded:
+                # Only the name, step, and start time: no arguments or results, which replay_tools=False leaves out.
+                document["tool_times"] = [{k: v for k, v in (("name", e.name), ("step", e.step), ("at", e.at)) if v is not None} for e in recorded]
+            try:
+                if self.before_write is not None:
+                    self.before_write(copy.deepcopy(document))  # raises to stop the write; the old recording, if any, stays
+            except Exception as blocked:
+                if args[0] is not None:
+                    return  # the test's own failure is the one to show; nothing is written
+                pending = self._request_errors[:1] or (self._tool_session.errors[:1] if self._tool_session is not None else [])
+                if pending:
+                    raise pending[0] from blocked
+                raise
+            save_document(self.cassette_path, document)
             if self._requested_mode in (CassetteMode.RECORD_MISSING, CassetteMode.RECORD_STALE) and self._previous is None:
                 _new_cassettes.append((str(self.cassette_path), self.test_id))
             elif self._previous is not None:
@@ -659,15 +680,18 @@ class LLMCassetteRecorder:
         )
         # When each tool call started, from the recording (replay) or this run (record): matched in order, by name and arguments.
         executions = self._recorded_tools if self.mode == CassetteMode.REPLAY else (self._tool_session.recorded if self._tool_session is not None else None)
-        if executions:
+        if self.mode == CassetteMode.REPLAY and not executions and self._tool_times:
+            _add_call_times(result, self._tool_times, by_name=True)
+        elif executions:
             patterns = self._sanitize_patterns
-            # Recorded arguments are sanitized (a credential key redacted); compare the calls' arguments the same way, as replay does.
-            normalize = (lambda a: a) if patterns is None else (lambda a: sanitize_tool_arguments(a, patterns))
+            # A cassette's arguments were sanitized when saved (a credential key redacted); compare the calls' the same way, as replay does. This run's are not yet.
+            replayed = self.mode == CassetteMode.REPLAY and patterns is not None
+            normalize = (lambda a: sanitize_tool_arguments(a, patterns)) if replayed else (lambda a: a)
             _add_call_times(result, executions, normalize)
         return result
 
 
-def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], normalize: Any = None) -> None:
+def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], normalize: Any = None, by_name: bool = False) -> None:
     """Set ``ToolCall.at`` on the calls of *result* from the recorded tool executions, matched by name and (sanitized) arguments.
 
     Executions are recorded as calls finish, so among those that match, each call takes the one that started first (calls run in parallel with the same arguments keep their order).
@@ -680,7 +704,8 @@ def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], no
     for step in result.steps:
         for number, call in enumerate(step.tool_calls):
             arguments = normalize(plain(call.arguments))
-            matching = [i for i, e in enumerate(executions) if i not in used and e.name == call.name and e.arguments == arguments]
+            # tool_times have no arguments: they match on the name and the step the call followed (the tools ran for real, maybe differently).
+            matching = [i for i, e in enumerate(executions) if i not in used and e.name == call.name and ((e.step is None or e.step == step.index) if by_name else e.arguments == arguments)]
             if not matching:
                 continue
             times = {i: _value_time(executions[i].at) for i in matching}

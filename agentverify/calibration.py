@@ -129,6 +129,7 @@ def calibrate_judge(
     max_calls: Optional[int] = None,
     judge_cassettes: Union[str, Path, None] = None,
     judge_provider: str = "openai",
+    before_write: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> CalibrationReport:
     """Call *judge* on both runs of every pair (*repeats* times each) and measure how well it tells them apart.
 
@@ -139,6 +140,7 @@ def calibrate_judge(
         max_calls: The most judge calls allowed; more raises ``ValueError`` before any call.
         judge_cassettes: A directory to record each judge call in (``pair-<i>-<original|mutated>-<repeat>.yaml``), and to replay it from after.
         judge_provider: The provider of the judge's model, for those cassettes.
+        before_write: Given a copy of each judge cassette before it is written, as for a recording; raising stops the write.
     """
     if repeats < 1:
         raise ValueError(f"repeats must be at least 1, got {repeats}")
@@ -152,7 +154,7 @@ def calibrate_judge(
             return bool(judge(subject))
         from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
 
-        with LLMCassetteRecorder(Path(judge_cassettes) / f"{name}.yaml", mode=CassetteMode.RECORD_MISSING, provider=judge_provider) as rec:
+        with LLMCassetteRecorder(Path(judge_cassettes) / f"{name}.yaml", mode=CassetteMode.RECORD_MISSING, provider=judge_provider, before_write=before_write) as rec:
             flagged = bool(judge(subject))
         for _, response in rec._interactions:
             if response.token_usage is not None:
