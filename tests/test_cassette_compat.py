@@ -36,7 +36,7 @@ def _reading(path: Path) -> dict:
 
 def test_there_is_a_cassette_for_each_format():
     versions = {path.name.split("-", 1)[0] for path in CASSETTES}
-    assert {"v0_1_0", "v0_2_0", "v0_3_0", "v0_5_0", "v0_6_0", "v0_7_0", "v0_8_0", "v0_11_0", "v0_13_0"} <= versions
+    assert {"v0_1_0", "v0_2_0", "v0_3_0", "v0_5_0", "v0_6_0", "v0_7_0", "v0_8_0", "v0_11_0", "v0_13_0", "v0_14_0"} <= versions
 
 
 @pytest.mark.parametrize("path", CASSETTES, ids=[p.stem for p in CASSETTES])
