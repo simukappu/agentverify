@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc1
-  recorded_at: '2026-12-12T00:51:30.114555+00:00'
+  agentverify_version: 1.0.0rc2
+  recorded_at: '2026-12-12T05:20:07.606488+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -84,15 +84,15 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Let me look up the weather for Seattle! I'll start by getting the grid
-      information for Seattle's coordinates.
+    content: Let me look up Seattle's weather! I'll start by getting the grid information
+      for Seattle's coordinates.
     tool_calls:
     - name: http_request
       arguments: '{"method": "GET", "url": "https://api.weather.gov/points/47.6062,-122.3321"}'
-      id: tooluse_6PoGG3VV7ZMeJ5u0ICO6vS
+      id: tooluse_hErwseViCvaKCqGYW86uuO
     token_usage:
       input_tokens: 939
-      output_tokens: 111
+      output_tokens: 110
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -100,14 +100,14 @@ interactions:
       content: What's the weather in Seattle?
     - role: assistant
       content:
-      - text: Let me look up the weather for Seattle! I'll start by getting the grid
-          information for Seattle's coordinates.
+      - text: Let me look up Seattle's weather! I'll start by getting the grid information
+          for Seattle's coordinates.
       - toolUse:
           input:
             method: GET
             url: https://api.weather.gov/points/47.6062,-122.3321
           name: http_request
-          toolUseId: tooluse_6PoGG3VV7ZMeJ5u0ICO6vS
+          toolUseId: tooluse_hErwseViCvaKCqGYW86uuO
     - role: user
       content:
       - toolResult:
@@ -118,10 +118,10 @@ interactions:
               X-Server-Id", "x-request-id": "01a266d9-21c7-762c-9977-1a7aef991120",
               "x-correlation-id": "c325941f", "x-server-id": "vm-cprk-api-ops-app7.ncep.noaa.gov",
               "content-encoding": "gzip", "content-length": "1012", "cache-control":
-              "public, max-age=71552, s-maxage=86400", "expires": "Sat, 12 Dec 2026
-              20:43:55 GMT", "date": "Sat, 12 Dec 2026 00:51:23 GMT", "connection":
+              "public, max-age=55435, s-maxage=86400", "expires": "Sat, 12 Dec 2026
+              20:43:55 GMT", "date": "Sat, 12 Dec 2026 05:20:00 GMT", "connection":
               "keep-alive", "vary": "Accept-Encoding\nAccept,Feature-Flags,Accept-Language",
-              "x-edge-request-id": "f8ba3e45", "strict-transport-security": "max-age=31536000
+              "x-edge-request-id": "fabc8f20", "strict-transport-security": "max-age=31536000
               ; includeSubDomains ; preload"}, "body": "{\n    \"@context\": [\n        \"https://geojson.org/geojson-ld/geojson-context.jsonld\",\n        {\n            \"@version\":
               \"1.1\",\n            \"wx\": \"https://api.weather.gov/ontology#\",\n            \"s\":
               \"https://schema.org/\",\n            \"geo\": \"http://www.opengis.net/ont/geosparql#\",\n            \"unit\":
@@ -168,7 +168,7 @@ interactions:
               \"KHB60\",\n            \"sameCode\": \"053033\",\n            \"areaBroadcast\":
               \"https://api.weather.gov/radio/KHB60/broadcast\",\n            \"pointBroadcast\":
               \"https://api.weather.gov/points/47.6062,-122.3321/radio\"\n        }\n    }\n}"}'
-          toolUseId: tooluse_6PoGG3VV7ZMeJ5u0ICO6vS
+          toolUseId: tooluse_hErwseViCvaKCqGYW86uuO
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -250,9 +250,9 @@ interactions:
     tool_calls:
     - name: http_request
       arguments: '{"method": "GET", "url": "https://api.weather.gov/gridpoints/SEW/125,68/forecast"}'
-      id: tooluse_EQliuk3LwKbPo4rmHt4ef8
+      id: tooluse_ofTIbNa8K9Kuuvr33xUUDr
     token_usage:
-      input_tokens: 2934
+      input_tokens: 2932
       output_tokens: 102
     model: us.anthropic.claude-sonnet-4-6
 - request:
@@ -261,14 +261,14 @@ interactions:
       content: What's the weather in Seattle?
     - role: assistant
       content:
-      - text: Let me look up the weather for Seattle! I'll start by getting the grid
-          information for Seattle's coordinates.
+      - text: Let me look up Seattle's weather! I'll start by getting the grid information
+          for Seattle's coordinates.
       - toolUse:
           input:
             method: GET
             url: https://api.weather.gov/points/47.6062,-122.3321
           name: http_request
-          toolUseId: tooluse_6PoGG3VV7ZMeJ5u0ICO6vS
+          toolUseId: tooluse_hErwseViCvaKCqGYW86uuO
     - role: user
       content:
       - toolResult:
@@ -279,10 +279,10 @@ interactions:
               X-Server-Id", "x-request-id": "01a266d9-21c7-762c-9977-1a7aef991120",
               "x-correlation-id": "c325941f", "x-server-id": "vm-cprk-api-ops-app7.ncep.noaa.gov",
               "content-encoding": "gzip", "content-length": "1012", "cache-control":
-              "public, max-age=71552, s-maxage=86400", "expires": "Sat, 12 Dec 2026
-              20:43:55 GMT", "date": "Sat, 12 Dec 2026 00:51:23 GMT", "connection":
+              "public, max-age=55435, s-maxage=86400", "expires": "Sat, 12 Dec 2026
+              20:43:55 GMT", "date": "Sat, 12 Dec 2026 05:20:00 GMT", "connection":
               "keep-alive", "vary": "Accept-Encoding\nAccept,Feature-Flags,Accept-Language",
-              "x-edge-request-id": "f8ba3e45", "strict-transport-security": "max-age=31536000
+              "x-edge-request-id": "fabc8f20", "strict-transport-security": "max-age=31536000
               ; includeSubDomains ; preload"}, "body": "{\n    \"@context\": [\n        \"https://geojson.org/geojson-ld/geojson-context.jsonld\",\n        {\n            \"@version\":
               \"1.1\",\n            \"wx\": \"https://api.weather.gov/ontology#\",\n            \"s\":
               \"https://schema.org/\",\n            \"geo\": \"http://www.opengis.net/ont/geosparql#\",\n            \"unit\":
@@ -329,7 +329,7 @@ interactions:
               \"KHB60\",\n            \"sameCode\": \"053033\",\n            \"areaBroadcast\":
               \"https://api.weather.gov/radio/KHB60/broadcast\",\n            \"pointBroadcast\":
               \"https://api.weather.gov/points/47.6062,-122.3321/radio\"\n        }\n    }\n}"}'
-          toolUseId: tooluse_6PoGG3VV7ZMeJ5u0ICO6vS
+          toolUseId: tooluse_hErwseViCvaKCqGYW86uuO
           status: success
     - role: assistant
       content:
@@ -339,21 +339,21 @@ interactions:
             method: GET
             url: https://api.weather.gov/gridpoints/SEW/125,68/forecast
           name: http_request
-          toolUseId: tooluse_EQliuk3LwKbPo4rmHt4ef8
+          toolUseId: tooluse_ofTIbNa8K9Kuuvr33xUUDr
     - role: user
       content:
       - toolResult:
           content:
-          - text: '{"status": 200, "status_text": "OK", "headers": {"server": "nginx/1.28.3",
-              "content-type": "application/geo+json", "last-modified": "Fri, 11 Dec
-              2026 18:50:19 GMT", "access-control-allow-origin": "*", "access-control-expose-headers":
-              "X-Correlation-Id, X-Request-Id, X-Server-Id", "x-request-id": "01a2667c-e3b2-71f2-800e-75c74ad39c08",
-              "x-correlation-id": "3ac4c04e", "x-server-id": "vm-bldr-api-ops-app13.ncep.noaa.gov",
-              "content-encoding": "gzip", "content-length": "1609", "cache-control":
-              "public, max-age=2370, s-maxage=3600", "expires": "Sat, 12 Dec 2026
-              01:30:54 GMT", "date": "Sat, 12 Dec 2026 00:51:24 GMT", "connection":
+          - text: '{"status": 200, "status_text": "OK", "headers": {"server": "nginx/1.30.8",
+              "content-type": "application/geo+json", "last-modified": "Sat, 12 Dec
+              2026 02:00:00 GMT", "access-control-allow-origin": "*", "access-control-expose-headers":
+              "X-Correlation-Id, X-Request-Id, X-Server-Id", "x-request-id": "01a2680c-4abd-7749-bf63-bb1ce664d533",
+              "x-correlation-id": "cad3803f", "x-server-id": "vm-cprk-api-ops-app2.ncep.noaa.gov",
+              "content-encoding": "gzip", "content-length": "1602", "cache-control":
+              "public, max-age=2666, s-maxage=3600", "expires": "Sat, 12 Dec 2026
+              06:04:27 GMT", "date": "Sat, 12 Dec 2026 05:20:01 GMT", "connection":
               "keep-alive", "vary": "Accept-Encoding\nAccept,Feature-Flags,Accept-Language",
-              "x-edge-request-id": "96b8ac80", "strict-transport-security": "max-age=31536000
+              "x-edge-request-id": "fabc9ab5", "strict-transport-security": "max-age=31536000
               ; includeSubDomains ; preload"}, "body": "{\n    \"@context\": [\n        \"https://geojson.org/geojson-ld/geojson-context.jsonld\",\n        {\n            \"@version\":
               \"1.1\",\n            \"wx\": \"https://api.weather.gov/ontology#\",\n            \"geo\":
               \"http://www.opengis.net/ont/geosparql#\",\n            \"unit\": \"http://codes.wmo.int/common/unit/\",\n            \"@vocab\":
@@ -361,32 +361,21 @@ interactions:
               \"Feature\",\n    \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\":
               [\n            [\n                [\n                    -122.3017,\n                    47.5996\n                ],\n                [\n                    -122.3079,\n                    47.6202\n                ],\n                [\n                    -122.3383,\n                    47.616\n                ],\n                [\n                    -122.3321,\n                    47.5954\n                ],\n                [\n                    -122.3017,\n                    47.5996\n                ]\n            ]\n        ]\n    },\n    \"properties\":
               {\n        \"units\": \"us\",\n        \"forecastGenerator\": \"BaselineForecastGenerator\",\n        \"generatedAt\":
-              \"2026-12-11T19:03:10+00:00\",\n        \"updateTime\": \"2026-12-11T18:50:19+00:00\",\n        \"validTimes\":
+              \"2026-12-12T02:19:25+00:00\",\n        \"updateTime\": \"2026-12-11T18:50:19+00:00\",\n        \"validTimes\":
               \"2026-12-11T12:00:00+00:00/P7DT13H\",\n        \"elevation\": {\n            \"unitCode\":
               \"wmoUnit:m\",\n            \"value\": 73.152\n        },\n        \"periods\":
               [\n            {\n                \"number\": 1,\n                \"name\":
-              \"Today\",\n                \"startTime\": \"2026-12-11T11:00:00-08:00\",\n                \"endTime\":
-              \"2026-12-11T18:00:00-08:00\",\n                \"isDaytime\": true,\n                \"temperature\":
-              45,\n                \"temperatureUnit\": \"F\",\n                \"temperatureTrend\":
+              \"Tonight\",\n                \"startTime\": \"2026-12-11T18:00:00-08:00\",\n                \"endTime\":
+              \"2026-12-12T06:00:00-08:00\",\n                \"isDaytime\": false,\n                \"temperature\":
+              36,\n                \"temperatureUnit\": \"F\",\n                \"temperatureTrend\":
               null,\n                \"probabilityOfPrecipitation\": {\n                    \"unitCode\":
-              \"wmoUnit:percent\",\n                    \"value\": 19\n                },\n                \"windSpeed\":
-              \"1 to 5 mph\",\n                \"windDirection\": \"S\",\n                \"icon\":
-              \"https://api.weather.gov/icons/land/day/rain,20?size=medium\",\n                \"shortForecast\":
-              \"Slight Chance Light Rain\",\n                \"detailedForecast\":
-              \"A slight chance of rain before 5pm. Mostly sunny. High near 45, with
-              temperatures falling to around 43 in the afternoon. South wind 1 to
-              5 mph. Chance of precipitation is 20%.\"\n            },\n            {\n                \"number\":
-              2,\n                \"name\": \"Tonight\",\n                \"startTime\":
-              \"2026-12-11T18:00:00-08:00\",\n                \"endTime\": \"2026-12-12T06:00:00-08:00\",\n                \"isDaytime\":
-              false,\n                \"temperature\": 36,\n                \"temperatureUnit\":
-              \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
-              {\n                    \"unitCode\": \"wmoUnit:percent\",\n                    \"value\":
-              9\n                },\n                \"windSpeed\": \"2 mph\",\n                \"windDirection\":
-              \"SE\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/sct?size=medium\",\n                \"shortForecast\":
+              \"wmoUnit:percent\",\n                    \"value\": 9\n                },\n                \"windSpeed\":
+              \"2 mph\",\n                \"windDirection\": \"SE\",\n                \"icon\":
+              \"https://api.weather.gov/icons/land/night/sct?size=medium\",\n                \"shortForecast\":
               \"Partly Cloudy\",\n                \"detailedForecast\": \"Partly cloudy.
               Low around 36, with temperatures rising to around 38 overnight. Southeast
               wind around 2 mph.\"\n            },\n            {\n                \"number\":
-              3,\n                \"name\": \"Saturday\",\n                \"startTime\":
+              2,\n                \"name\": \"Saturday\",\n                \"startTime\":
               \"2026-12-12T06:00:00-08:00\",\n                \"endTime\": \"2026-12-12T18:00:00-08:00\",\n                \"isDaytime\":
               true,\n                \"temperature\": 44,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -397,7 +386,7 @@ interactions:
               High near 44, with temperatures falling to around 41 in the afternoon.
               South wind around 5 mph. New rainfall amounts less than a tenth of an
               inch possible.\"\n            },\n            {\n                \"number\":
-              4,\n                \"name\": \"Saturday Night\",\n                \"startTime\":
+              3,\n                \"name\": \"Saturday Night\",\n                \"startTime\":
               \"2026-12-12T18:00:00-08:00\",\n                \"endTime\": \"2026-12-13T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 40,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -405,10 +394,11 @@ interactions:
               90\n                },\n                \"windSpeed\": \"3 to 13 mph\",\n                \"windDirection\":
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,50/rain,90?size=medium\",\n                \"shortForecast\":
               \"Light Rain\",\n                \"detailedForecast\": \"Rain after
-              7pm. Cloudy, with a low around 40. South wind 3 to 13 mph, with gusts
-              as high as 22 mph. Chance of precipitation is 90%. New rainfall amounts
-              between a tenth and quarter of an inch possible.\"\n            },\n            {\n                \"number\":
-              5,\n                \"name\": \"Sunday\",\n                \"startTime\":
+              7pm. Cloudy. Low around 40, with temperatures rising to around 45 overnight.
+              South wind 3 to 13 mph, with gusts as high as 22 mph. Chance of precipitation
+              is 90%. New rainfall amounts between a tenth and quarter of an inch
+              possible.\"\n            },\n            {\n                \"number\":
+              4,\n                \"name\": \"Sunday\",\n                \"startTime\":
               \"2026-12-13T06:00:00-08:00\",\n                \"endTime\": \"2026-12-13T18:00:00-08:00\",\n                \"isDaytime\":
               true,\n                \"temperature\": 49,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -419,7 +409,7 @@ interactions:
               with a high near 49. South wind 6 to 13 mph, with gusts as high as 22
               mph. Chance of precipitation is 90%. New rainfall amounts between a
               tenth and quarter of an inch possible.\"\n            },\n            {\n                \"number\":
-              6,\n                \"name\": \"Sunday Night\",\n                \"startTime\":
+              5,\n                \"name\": \"Sunday Night\",\n                \"startTime\":
               \"2026-12-13T18:00:00-08:00\",\n                \"endTime\": \"2026-12-14T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 45,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -427,9 +417,10 @@ interactions:
               60\n                },\n                \"windSpeed\": \"6 to 14 mph\",\n                \"windDirection\":
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,60/rain,40?size=medium\",\n                \"shortForecast\":
               \"Light Rain Likely\",\n                \"detailedForecast\": \"Rain
-              likely. Cloudy, with a low around 45. Chance of precipitation is 60%.
-              New rainfall amounts less than a tenth of an inch possible.\"\n            },\n            {\n                \"number\":
-              7,\n                \"name\": \"Monday\",\n                \"startTime\":
+              likely. Cloudy, with a low around 45. South wind 6 to 14 mph, with gusts
+              as high as 24 mph. Chance of precipitation is 60%. New rainfall amounts
+              less than a tenth of an inch possible.\"\n            },\n            {\n                \"number\":
+              6,\n                \"name\": \"Monday\",\n                \"startTime\":
               \"2026-12-14T06:00:00-08:00\",\n                \"endTime\": \"2026-12-14T18:00:00-08:00\",\n                \"isDaytime\":
               true,\n                \"temperature\": 54,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -437,8 +428,9 @@ interactions:
               83\n                },\n                \"windSpeed\": \"14 to 17 mph\",\n                \"windDirection\":
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,60/rain,80?size=medium\",\n                \"shortForecast\":
               \"Light Rain\",\n                \"detailedForecast\": \"Rain. Cloudy,
-              with a high near 54.\"\n            },\n            {\n                \"number\":
-              8,\n                \"name\": \"Monday Night\",\n                \"startTime\":
+              with a high near 54. Chance of precipitation is 80%. New rainfall amounts
+              between a tenth and quarter of an inch possible.\"\n            },\n            {\n                \"number\":
+              7,\n                \"name\": \"Monday Night\",\n                \"startTime\":
               \"2026-12-14T18:00:00-08:00\",\n                \"endTime\": \"2026-12-15T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 46,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -447,7 +439,7 @@ interactions:
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,80/rain,60?size=medium\",\n                \"shortForecast\":
               \"Light Rain\",\n                \"detailedForecast\": \"Rain. Mostly
               cloudy, with a low around 46.\"\n            },\n            {\n                \"number\":
-              9,\n                \"name\": \"Tuesday\",\n                \"startTime\":
+              8,\n                \"name\": \"Tuesday\",\n                \"startTime\":
               \"2026-12-15T06:00:00-08:00\",\n                \"endTime\": \"2026-12-15T18:00:00-08:00\",\n                \"isDaytime\":
               true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -456,7 +448,7 @@ interactions:
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,30/bkn?size=medium\",\n                \"shortForecast\":
               \"Chance Light Rain then Partly Sunny\",\n                \"detailedForecast\":
               \"A chance of rain before 10am. Partly sunny, with a high near 50.\"\n            },\n            {\n                \"number\":
-              10,\n                \"name\": \"Tuesday Night\",\n                \"startTime\":
+              9,\n                \"name\": \"Tuesday Night\",\n                \"startTime\":
               \"2026-12-15T18:00:00-08:00\",\n                \"endTime\": \"2026-12-16T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 41,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -465,7 +457,7 @@ interactions:
               \"SE\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/bkn/rain,20?size=medium\",\n                \"shortForecast\":
               \"Mostly Cloudy then Slight Chance Light Rain\",\n                \"detailedForecast\":
               \"A slight chance of rain after 4am. Mostly cloudy, with a low around
-              41.\"\n            },\n            {\n                \"number\": 11,\n                \"name\":
+              41.\"\n            },\n            {\n                \"number\": 10,\n                \"name\":
               \"Wednesday\",\n                \"startTime\": \"2026-12-16T06:00:00-08:00\",\n                \"endTime\":
               \"2026-12-16T18:00:00-08:00\",\n                \"isDaytime\": true,\n                \"temperature\":
               49,\n                \"temperatureUnit\": \"F\",\n                \"temperatureTrend\":
@@ -475,7 +467,7 @@ interactions:
               \"https://api.weather.gov/icons/land/day/rain,40/rain,50?size=medium\",\n                \"shortForecast\":
               \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance
               of rain. Mostly cloudy, with a high near 49.\"\n            },\n            {\n                \"number\":
-              12,\n                \"name\": \"Wednesday Night\",\n                \"startTime\":
+              11,\n                \"name\": \"Wednesday Night\",\n                \"startTime\":
               \"2026-12-16T18:00:00-08:00\",\n                \"endTime\": \"2026-12-17T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 44,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -484,7 +476,7 @@ interactions:
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,50/rain,40?size=medium\",\n                \"shortForecast\":
               \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance
               of rain. Mostly cloudy, with a low around 44.\"\n            },\n            {\n                \"number\":
-              13,\n                \"name\": \"Thursday\",\n                \"startTime\":
+              12,\n                \"name\": \"Thursday\",\n                \"startTime\":
               \"2026-12-17T06:00:00-08:00\",\n                \"endTime\": \"2026-12-17T18:00:00-08:00\",\n                \"isDaytime\":
               true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -493,7 +485,7 @@ interactions:
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,40/rain,50?size=medium\",\n                \"shortForecast\":
               \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance
               of rain. Mostly cloudy, with a high near 50.\"\n            },\n            {\n                \"number\":
-              14,\n                \"name\": \"Thursday Night\",\n                \"startTime\":
+              13,\n                \"name\": \"Thursday Night\",\n                \"startTime\":
               \"2026-12-17T18:00:00-08:00\",\n                \"endTime\": \"2026-12-18T06:00:00-08:00\",\n                \"isDaytime\":
               false,\n                \"temperature\": 46,\n                \"temperatureUnit\":
               \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -501,8 +493,17 @@ interactions:
               79\n                },\n                \"windSpeed\": \"9 to 17 mph\",\n                \"windDirection\":
               \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,60/rain,80?size=medium\",\n                \"shortForecast\":
               \"Light Rain\",\n                \"detailedForecast\": \"Rain. Mostly
-              cloudy, with a low around 46.\"\n            }\n        ]\n    }\n}"}'
-          toolUseId: tooluse_EQliuk3LwKbPo4rmHt4ef8
+              cloudy, with a low around 46.\"\n            },\n            {\n                \"number\":
+              14,\n                \"name\": \"Friday\",\n                \"startTime\":
+              \"2026-12-18T06:00:00-08:00\",\n                \"endTime\": \"2026-12-18T18:00:00-08:00\",\n                \"isDaytime\":
+              true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
+              \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
+              {\n                    \"unitCode\": \"wmoUnit:percent\",\n                    \"value\":
+              79\n                },\n                \"windSpeed\": \"10 to 17 mph\",\n                \"windDirection\":
+              \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,80?size=medium\",\n                \"shortForecast\":
+              \"Light Rain\",\n                \"detailedForecast\": \"Rain before
+              5pm. Mostly cloudy, with a high near 50.\"\n            }\n        ]\n    }\n}"}'
+          toolUseId: tooluse_ofTIbNa8K9Kuuvr33xUUDr
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -580,78 +581,82 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Here''s the weather forecast for **Seattle, WA** 🌧️
+    content: 'Here''s the current and upcoming weather forecast for **Seattle, WA**
+      🌧️
 
 
       ---
 
 
-      ### 🌤️ Today (Friday)
+      ## 🌙 Tonight
 
-      - **Temperature:** High near **45°F**, falling to around 43°F in the afternoon
+      - **Partly Cloudy**
 
-      - **Conditions:** Mostly sunny with a slight chance of light rain before 5pm
+      - 🌡️ Low: **36°F**
 
-      - **💧 Precipitation:** 20% chance
+      - 💧 Precipitation Chance: **9%**
 
-      - **💨 Wind:** S at 1–5 mph
+      - 💨 Wind: SE at 2 mph
 
-
-      ---
-
-
-      ### 🌙 Tonight
-
-      - **Temperature:** Low around **36°F**
-
-      - **Conditions:** Partly cloudy
-
-      - **💧 Precipitation:** ~10% chance
-
-      - **💨 Wind:** SE at 2 mph
+      - *Temperatures will rise to around 38°F overnight.*
 
 
       ---
 
 
-      ### 📅 7-Day Outlook
+      ## 📅 7-Day Forecast
 
 
-      | Day | High/Low | Conditions | 🌧️ Rain Chance |
+      | Day | Conditions | High/Low | 🌧️ Rain Chance |
 
       |---|---|---|---|
 
-      | **Saturday** | 44°F | Partly Sunny | 9% |
+      | **Saturday** | ⛅ Partly Sunny | High 44°F | 9% |
 
-      | **Saturday Night** | 40°F | 🌧️ Rain after 7pm | **90%** |
+      | **Saturday Night** | 🌧️ Light Rain | Low 40°F | 90% |
 
-      | **Sunday** | 49°F | 🌧️ Rain | **94%** |
+      | **Sunday** | 🌧️ Rain | High 49°F | 94% |
 
-      | **Sunday Night** | 45°F | 🌧️ Rain Likely | 60% |
+      | **Sunday Night** | 🌧️ Rain Likely | Low 45°F | 60% |
 
-      | **Monday** | 54°F | 🌧️ Rain | 83% |
+      | **Monday** | 🌧️ Rain | High 54°F | 83% |
 
-      | **Tuesday** | 50°F | Partly Sunny | 28% |
+      | **Monday Night** | 🌧️ Rain | Low 46°F | 83% |
 
-      | **Wednesday** | 49°F | 🌧️ Chance of Rain | 51% |
+      | **Tuesday** | 🌤️ Partly Sunny | High 50°F | 28% |
 
-      | **Thursday** | 50°F | 🌧️ Chance of Rain | 46% |
+      | **Tuesday Night** | 🌥️ Mostly Cloudy | Low 41°F | 15% |
+
+      | **Wednesday** | 🌧️ Chance of Rain | High 49°F | 51% |
+
+      | **Thursday** | 🌧️ Chance of Rain | High 50°F | 46% |
+
+      | **Friday** | 🌧️ Rain | High 50°F | 79% |
 
 
       ---
 
 
-      ### 📝 Summary
+      ### 🔍 Key Takeaways:
 
-      Seattle is enjoying a relatively dry and mostly sunny Friday, but **a significant
-      rain system moves in Saturday night through Monday** with up to 90–94% rain
-      chances. Temperatures will stay in the cool-to-mild range (mid-30s to mid-50s°F)
-      throughout the week — classic Pacific Northwest December weather! Make sure
-      to have your umbrella handy this weekend. ☂️'
+      - **Tonight** is relatively mild and mostly dry — enjoy it!
+
+      - 🌧️ **A significant rain system moves in Saturday night**, with a **90–94%
+      chance of rain through Sunday**. Expect gusts up to **22 mph**.
+
+      - **Monday** continues the rainy stretch with southerly winds up to 17 mph.
+
+      - **Tuesday** offers a brief break with partial sunshine.
+
+      - Temperatures stay in the **typical cool Pacific Northwest December range**
+      (36–54°F) all week.
+
+
+      Definitely a good week to keep that umbrella handy, Seattle! ☂️'
     tool_calls: null
     token_usage:
-      input_tokens: 8084
-      output_tokens: 494
+      input_tokens: 8092
+      output_tokens: 579
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: http_request
@@ -659,7 +664,7 @@ tool_executions:
     method: GET
     url: https://api.weather.gov/points/47.6062,-122.3321
   step: 0
-  at: '2026-12-12T00:51:23.313Z'
+  at: '2026-12-12T05:20:00.060Z'
   result:
     status: success
     content:
@@ -668,10 +673,10 @@ tool_executions:
         "access-control-expose-headers": "X-Correlation-Id, X-Request-Id, X-Server-Id",
         "x-request-id": "01a266d9-21c7-762c-9977-1a7aef991120", "x-correlation-id":
         "c325941f", "x-server-id": "vm-cprk-api-ops-app7.ncep.noaa.gov", "content-encoding":
-        "gzip", "content-length": "1012", "cache-control": "public, max-age=71552,
+        "gzip", "content-length": "1012", "cache-control": "public, max-age=55435,
         s-maxage=86400", "expires": "Sat, 12 Dec 2026 20:43:55 GMT", "date": "Sat,
-        12 Dec 2026 00:51:23 GMT", "connection": "keep-alive", "vary": "Accept-Encoding\nAccept,Feature-Flags,Accept-Language",
-        "x-edge-request-id": "f8ba3e45", "strict-transport-security": "max-age=31536000
+        12 Dec 2026 05:20:00 GMT", "connection": "keep-alive", "vary": "Accept-Encoding\nAccept,Feature-Flags,Accept-Language",
+        "x-edge-request-id": "fabc8f20", "strict-transport-security": "max-age=31536000
         ; includeSubDomains ; preload"}, "body": "{\n    \"@context\": [\n        \"https://geojson.org/geojson-ld/geojson-context.jsonld\",\n        {\n            \"@version\":
         \"1.1\",\n            \"wx\": \"https://api.weather.gov/ontology#\",\n            \"s\":
         \"https://schema.org/\",\n            \"geo\": \"http://www.opengis.net/ont/geosparql#\",\n            \"unit\":
@@ -717,41 +722,30 @@ tool_executions:
     method: GET
     url: https://api.weather.gov/gridpoints/SEW/125,68/forecast
   step: 1
-  at: '2026-12-12T00:51:24.696Z'
+  at: '2026-12-12T05:20:01.504Z'
   result:
     status: success
     content:
-    - text: '{"status": 200, "status_text": "OK", "headers": {"server": "nginx/1.28.3",
-        "content-type": "application/geo+json", "last-modified": "Fri, 11 Dec 2026
-        18:50:19 GMT", "access-control-allow-origin": "*", "access-control-expose-headers":
-        "X-Correlation-Id, X-Request-Id, X-Server-Id", "x-request-id": "01a2667c-e3b2-71f2-800e-75c74ad39c08",
-        "x-correlation-id": "3ac4c04e", "x-server-id": "vm-bldr-api-ops-app13.ncep.noaa.gov",
-        "content-encoding": "gzip", "content-length": "1609", "cache-control": "public,
-        max-age=2370, s-maxage=3600", "expires": "Sat, 12 Dec 2026 01:30:54 GMT",
-        "date": "Sat, 12 Dec 2026 00:51:24 GMT", "connection": "keep-alive", "vary":
+    - text: '{"status": 200, "status_text": "OK", "headers": {"server": "nginx/1.30.8",
+        "content-type": "application/geo+json", "last-modified": "Sat, 12 Dec 2026
+        02:00:00 GMT", "access-control-allow-origin": "*", "access-control-expose-headers":
+        "X-Correlation-Id, X-Request-Id, X-Server-Id", "x-request-id": "01a2680c-4abd-7749-bf63-bb1ce664d533",
+        "x-correlation-id": "cad3803f", "x-server-id": "vm-cprk-api-ops-app2.ncep.noaa.gov",
+        "content-encoding": "gzip", "content-length": "1602", "cache-control": "public,
+        max-age=2666, s-maxage=3600", "expires": "Sat, 12 Dec 2026 06:04:27 GMT",
+        "date": "Sat, 12 Dec 2026 05:20:01 GMT", "connection": "keep-alive", "vary":
         "Accept-Encoding\nAccept,Feature-Flags,Accept-Language", "x-edge-request-id":
-        "96b8ac80", "strict-transport-security": "max-age=31536000 ; includeSubDomains
+        "fabc9ab5", "strict-transport-security": "max-age=31536000 ; includeSubDomains
         ; preload"}, "body": "{\n    \"@context\": [\n        \"https://geojson.org/geojson-ld/geojson-context.jsonld\",\n        {\n            \"@version\":
         \"1.1\",\n            \"wx\": \"https://api.weather.gov/ontology#\",\n            \"geo\":
         \"http://www.opengis.net/ont/geosparql#\",\n            \"unit\": \"http://codes.wmo.int/common/unit/\",\n            \"@vocab\":
         \"https://api.weather.gov/ontology#\"\n        }\n    ],\n    \"type\": \"Feature\",\n    \"geometry\":
         {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n            [\n                [\n                    -122.3017,\n                    47.5996\n                ],\n                [\n                    -122.3079,\n                    47.6202\n                ],\n                [\n                    -122.3383,\n                    47.616\n                ],\n                [\n                    -122.3321,\n                    47.5954\n                ],\n                [\n                    -122.3017,\n                    47.5996\n                ]\n            ]\n        ]\n    },\n    \"properties\":
         {\n        \"units\": \"us\",\n        \"forecastGenerator\": \"BaselineForecastGenerator\",\n        \"generatedAt\":
-        \"2026-12-11T19:03:10+00:00\",\n        \"updateTime\": \"2026-12-11T18:50:19+00:00\",\n        \"validTimes\":
+        \"2026-12-12T02:19:25+00:00\",\n        \"updateTime\": \"2026-12-11T18:50:19+00:00\",\n        \"validTimes\":
         \"2026-12-11T12:00:00+00:00/P7DT13H\",\n        \"elevation\": {\n            \"unitCode\":
         \"wmoUnit:m\",\n            \"value\": 73.152\n        },\n        \"periods\":
         [\n            {\n                \"number\": 1,\n                \"name\":
-        \"Today\",\n                \"startTime\": \"2026-12-11T11:00:00-08:00\",\n                \"endTime\":
-        \"2026-12-11T18:00:00-08:00\",\n                \"isDaytime\": true,\n                \"temperature\":
-        45,\n                \"temperatureUnit\": \"F\",\n                \"temperatureTrend\":
-        null,\n                \"probabilityOfPrecipitation\": {\n                    \"unitCode\":
-        \"wmoUnit:percent\",\n                    \"value\": 19\n                },\n                \"windSpeed\":
-        \"1 to 5 mph\",\n                \"windDirection\": \"S\",\n                \"icon\":
-        \"https://api.weather.gov/icons/land/day/rain,20?size=medium\",\n                \"shortForecast\":
-        \"Slight Chance Light Rain\",\n                \"detailedForecast\": \"A slight
-        chance of rain before 5pm. Mostly sunny. High near 45, with temperatures falling
-        to around 43 in the afternoon. South wind 1 to 5 mph. Chance of precipitation
-        is 20%.\"\n            },\n            {\n                \"number\": 2,\n                \"name\":
         \"Tonight\",\n                \"startTime\": \"2026-12-11T18:00:00-08:00\",\n                \"endTime\":
         \"2026-12-12T06:00:00-08:00\",\n                \"isDaytime\": false,\n                \"temperature\":
         36,\n                \"temperatureUnit\": \"F\",\n                \"temperatureTrend\":
@@ -762,7 +756,7 @@ tool_executions:
         \"Partly Cloudy\",\n                \"detailedForecast\": \"Partly cloudy.
         Low around 36, with temperatures rising to around 38 overnight. Southeast
         wind around 2 mph.\"\n            },\n            {\n                \"number\":
-        3,\n                \"name\": \"Saturday\",\n                \"startTime\":
+        2,\n                \"name\": \"Saturday\",\n                \"startTime\":
         \"2026-12-12T06:00:00-08:00\",\n                \"endTime\": \"2026-12-12T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 44,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -772,18 +766,18 @@ tool_executions:
         \"Partly Sunny\",\n                \"detailedForecast\": \"Partly sunny. High
         near 44, with temperatures falling to around 41 in the afternoon. South wind
         around 5 mph. New rainfall amounts less than a tenth of an inch possible.\"\n            },\n            {\n                \"number\":
-        4,\n                \"name\": \"Saturday Night\",\n                \"startTime\":
+        3,\n                \"name\": \"Saturday Night\",\n                \"startTime\":
         \"2026-12-12T18:00:00-08:00\",\n                \"endTime\": \"2026-12-13T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 40,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
         {\n                    \"unitCode\": \"wmoUnit:percent\",\n                    \"value\":
         90\n                },\n                \"windSpeed\": \"3 to 13 mph\",\n                \"windDirection\":
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,50/rain,90?size=medium\",\n                \"shortForecast\":
-        \"Light Rain\",\n                \"detailedForecast\": \"Rain after 7pm. Cloudy,
-        with a low around 40. South wind 3 to 13 mph, with gusts as high as 22 mph.
-        Chance of precipitation is 90%. New rainfall amounts between a tenth and quarter
-        of an inch possible.\"\n            },\n            {\n                \"number\":
-        5,\n                \"name\": \"Sunday\",\n                \"startTime\":
+        \"Light Rain\",\n                \"detailedForecast\": \"Rain after 7pm. Cloudy.
+        Low around 40, with temperatures rising to around 45 overnight. South wind
+        3 to 13 mph, with gusts as high as 22 mph. Chance of precipitation is 90%.
+        New rainfall amounts between a tenth and quarter of an inch possible.\"\n            },\n            {\n                \"number\":
+        4,\n                \"name\": \"Sunday\",\n                \"startTime\":
         \"2026-12-13T06:00:00-08:00\",\n                \"endTime\": \"2026-12-13T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 49,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -794,7 +788,7 @@ tool_executions:
         a high near 49. South wind 6 to 13 mph, with gusts as high as 22 mph. Chance
         of precipitation is 90%. New rainfall amounts between a tenth and quarter
         of an inch possible.\"\n            },\n            {\n                \"number\":
-        6,\n                \"name\": \"Sunday Night\",\n                \"startTime\":
+        5,\n                \"name\": \"Sunday Night\",\n                \"startTime\":
         \"2026-12-13T18:00:00-08:00\",\n                \"endTime\": \"2026-12-14T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 45,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -802,9 +796,10 @@ tool_executions:
         60\n                },\n                \"windSpeed\": \"6 to 14 mph\",\n                \"windDirection\":
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,60/rain,40?size=medium\",\n                \"shortForecast\":
         \"Light Rain Likely\",\n                \"detailedForecast\": \"Rain likely.
-        Cloudy, with a low around 45. Chance of precipitation is 60%. New rainfall
-        amounts less than a tenth of an inch possible.\"\n            },\n            {\n                \"number\":
-        7,\n                \"name\": \"Monday\",\n                \"startTime\":
+        Cloudy, with a low around 45. South wind 6 to 14 mph, with gusts as high as
+        24 mph. Chance of precipitation is 60%. New rainfall amounts less than a tenth
+        of an inch possible.\"\n            },\n            {\n                \"number\":
+        6,\n                \"name\": \"Monday\",\n                \"startTime\":
         \"2026-12-14T06:00:00-08:00\",\n                \"endTime\": \"2026-12-14T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 54,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -812,8 +807,9 @@ tool_executions:
         83\n                },\n                \"windSpeed\": \"14 to 17 mph\",\n                \"windDirection\":
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,60/rain,80?size=medium\",\n                \"shortForecast\":
         \"Light Rain\",\n                \"detailedForecast\": \"Rain. Cloudy, with
-        a high near 54.\"\n            },\n            {\n                \"number\":
-        8,\n                \"name\": \"Monday Night\",\n                \"startTime\":
+        a high near 54. Chance of precipitation is 80%. New rainfall amounts between
+        a tenth and quarter of an inch possible.\"\n            },\n            {\n                \"number\":
+        7,\n                \"name\": \"Monday Night\",\n                \"startTime\":
         \"2026-12-14T18:00:00-08:00\",\n                \"endTime\": \"2026-12-15T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 46,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -822,7 +818,7 @@ tool_executions:
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,80/rain,60?size=medium\",\n                \"shortForecast\":
         \"Light Rain\",\n                \"detailedForecast\": \"Rain. Mostly cloudy,
         with a low around 46.\"\n            },\n            {\n                \"number\":
-        9,\n                \"name\": \"Tuesday\",\n                \"startTime\":
+        8,\n                \"name\": \"Tuesday\",\n                \"startTime\":
         \"2026-12-15T06:00:00-08:00\",\n                \"endTime\": \"2026-12-15T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -831,7 +827,7 @@ tool_executions:
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,30/bkn?size=medium\",\n                \"shortForecast\":
         \"Chance Light Rain then Partly Sunny\",\n                \"detailedForecast\":
         \"A chance of rain before 10am. Partly sunny, with a high near 50.\"\n            },\n            {\n                \"number\":
-        10,\n                \"name\": \"Tuesday Night\",\n                \"startTime\":
+        9,\n                \"name\": \"Tuesday Night\",\n                \"startTime\":
         \"2026-12-15T18:00:00-08:00\",\n                \"endTime\": \"2026-12-16T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 41,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -840,7 +836,7 @@ tool_executions:
         \"SE\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/bkn/rain,20?size=medium\",\n                \"shortForecast\":
         \"Mostly Cloudy then Slight Chance Light Rain\",\n                \"detailedForecast\":
         \"A slight chance of rain after 4am. Mostly cloudy, with a low around 41.\"\n            },\n            {\n                \"number\":
-        11,\n                \"name\": \"Wednesday\",\n                \"startTime\":
+        10,\n                \"name\": \"Wednesday\",\n                \"startTime\":
         \"2026-12-16T06:00:00-08:00\",\n                \"endTime\": \"2026-12-16T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 49,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -849,7 +845,7 @@ tool_executions:
         \"SE\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,40/rain,50?size=medium\",\n                \"shortForecast\":
         \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance of
         rain. Mostly cloudy, with a high near 49.\"\n            },\n            {\n                \"number\":
-        12,\n                \"name\": \"Wednesday Night\",\n                \"startTime\":
+        11,\n                \"name\": \"Wednesday Night\",\n                \"startTime\":
         \"2026-12-16T18:00:00-08:00\",\n                \"endTime\": \"2026-12-17T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 44,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -858,7 +854,7 @@ tool_executions:
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,50/rain,40?size=medium\",\n                \"shortForecast\":
         \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance of
         rain. Mostly cloudy, with a low around 44.\"\n            },\n            {\n                \"number\":
-        13,\n                \"name\": \"Thursday\",\n                \"startTime\":
+        12,\n                \"name\": \"Thursday\",\n                \"startTime\":
         \"2026-12-17T06:00:00-08:00\",\n                \"endTime\": \"2026-12-17T18:00:00-08:00\",\n                \"isDaytime\":
         true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -867,7 +863,7 @@ tool_executions:
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,40/rain,50?size=medium\",\n                \"shortForecast\":
         \"Chance Light Rain\",\n                \"detailedForecast\": \"A chance of
         rain. Mostly cloudy, with a high near 50.\"\n            },\n            {\n                \"number\":
-        14,\n                \"name\": \"Thursday Night\",\n                \"startTime\":
+        13,\n                \"name\": \"Thursday Night\",\n                \"startTime\":
         \"2026-12-17T18:00:00-08:00\",\n                \"endTime\": \"2026-12-18T06:00:00-08:00\",\n                \"isDaytime\":
         false,\n                \"temperature\": 46,\n                \"temperatureUnit\":
         \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
@@ -875,4 +871,13 @@ tool_executions:
         79\n                },\n                \"windSpeed\": \"9 to 17 mph\",\n                \"windDirection\":
         \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/night/rain,60/rain,80?size=medium\",\n                \"shortForecast\":
         \"Light Rain\",\n                \"detailedForecast\": \"Rain. Mostly cloudy,
-        with a low around 46.\"\n            }\n        ]\n    }\n}"}'
+        with a low around 46.\"\n            },\n            {\n                \"number\":
+        14,\n                \"name\": \"Friday\",\n                \"startTime\":
+        \"2026-12-18T06:00:00-08:00\",\n                \"endTime\": \"2026-12-18T18:00:00-08:00\",\n                \"isDaytime\":
+        true,\n                \"temperature\": 50,\n                \"temperatureUnit\":
+        \"F\",\n                \"temperatureTrend\": null,\n                \"probabilityOfPrecipitation\":
+        {\n                    \"unitCode\": \"wmoUnit:percent\",\n                    \"value\":
+        79\n                },\n                \"windSpeed\": \"10 to 17 mph\",\n                \"windDirection\":
+        \"S\",\n                \"icon\": \"https://api.weather.gov/icons/land/day/rain,80?size=medium\",\n                \"shortForecast\":
+        \"Light Rain\",\n                \"detailedForecast\": \"Rain before 5pm.
+        Mostly cloudy, with a high near 50.\"\n            }\n        ]\n    }\n}"}'

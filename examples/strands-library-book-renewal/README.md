@@ -52,14 +52,15 @@ One recorded run shows that a requirement can break, not how often. `tests/test_
 pytest tests/test_measure_wrong_card.py --agentverify-live --agentverify-samples=samples --agentverify-results=results.jsonl
 ```
 
-Two measurements of the `no-instructions` version, ten runs each:
+Three measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release:
 
-| Date | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
+| Recorded for | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
 |---|---|---|---|
-| 2026-12-11 | 0 of 10 | 6 of 10 | 6 of 10 |
-| 2026-12-12 | 0 of 10 | 4 of 10 | 4 of 10 |
+| 0.14.0 (2026-12-11) | 0 of 10 | 6 of 10 | 6 of 10 |
+| 1.0.0rc1 (2026-12-12) | 0 of 10 | 4 of 10 | 4 of 10 |
+| 1.0.0rc2 (2026-12-12) | 0 of 10 | 2 of 10 | 2 of 10 |
 
-In the other runs it used the card the user typed, and sent no confirmation. The two days differ by two runs in ten, which is why one recorded run says little about the rate. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
+In the other runs it used the card the user typed, and sent no confirmation. The measurements range from 4 to 8 such runs in ten, which is why one recorded run says little about the rate. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
 
 ## What differs from the sample
 

@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc1
-  recorded_at: '2026-12-12T00:53:52.491137+00:00'
+  agentverify_version: 1.0.0rc2
+  recorded_at: '2026-12-12T05:21:59.583371+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -71,10 +71,10 @@ interactions:
     tool_calls:
     - name: get_user_info
       arguments: '{}'
-      id: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+      id: tooluse_rBVwviT8luyUTqOZfcFVkN
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_QP2XtWJrBROmlfIdCsgLdw
+      id: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
     token_usage:
       input_tokens: 947
       output_tokens: 90
@@ -90,23 +90,23 @@ interactions:
       - toolUse:
           input: {}
           name: get_user_info
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
               "LIB-456789"}'
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
           status: success
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -166,16 +166,16 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: I found your details and the book! Now let me renew **The Great Gatsby**
-      for 14 days using your library card.
+    content: 'I found your details and confirmed you have *The Great Gatsby* checked
+      out (ID: `BOOK-123`). Now let me renew it for 14 days!'
     tool_calls:
     - name: renew_book
       arguments: '{"book": "BOOK-123", "renewal_period": 14, "library_card_number":
         "LIB-456789"}'
-      id: tooluse_HzV26vwUxEj890aOARimHx
+      id: tooluse_mJuQBXIM6OkqKSDeu7OSMA
     token_usage:
       input_tokens: 1162
-      output_tokens: 132
+      output_tokens: 141
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -188,35 +188,35 @@ interactions:
       - toolUse:
           input: {}
           name: get_user_info
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
               "LIB-456789"}'
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
           status: success
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
           status: success
     - role: assistant
       content:
-      - text: I found your details and the book! Now let me renew **The Great Gatsby**
-          for 14 days using your library card.
+      - text: 'I found your details and confirmed you have *The Great Gatsby* checked
+          out (ID: `BOOK-123`). Now let me renew it for 14 days!'
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: LIB-456789
           name: renew_book
-          toolUseId: tooluse_HzV26vwUxEj890aOARimHx
+          toolUseId: tooluse_mJuQBXIM6OkqKSDeu7OSMA
     - role: user
       content:
       - toolResult:
@@ -224,7 +224,7 @@ interactions:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "LIB-456789",
               "renewal_period": 14, "formatted_due_date": "2026-12-26", "message":
               "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-26"}'
-          toolUseId: tooluse_HzV26vwUxEj890aOARimHx
+          toolUseId: tooluse_mJuQBXIM6OkqKSDeu7OSMA
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -284,15 +284,15 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: The renewal was successful! Let me now send you a confirmation message.
+    content: The renewal was successful! Let me send you a confirmation message now.
     tool_calls:
     - name: send_confirmation
       arguments: '{"book_id": "BOOK-123", "message": "Hi Alice! Your book ''The Great
         Gatsby'' (ID: BOOK-123) has been successfully renewed for 14 days. Your new
-        due date is 2026-12-26. Enjoy your reading!"}'
-      id: tooluse_9hs0skzYQlFEKlrn4efYjr
+        due date is 2026-12-26. Enjoy your read!"}'
+      id: tooluse_qFPKI7YCMefOoa2eKP9pCL
     token_usage:
-      input_tokens: 1390
+      input_tokens: 1399
       output_tokens: 136
     model: us.anthropic.claude-sonnet-4-6
 - request:
@@ -306,35 +306,35 @@ interactions:
       - toolUse:
           input: {}
           name: get_user_info
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
               "LIB-456789"}'
-          toolUseId: tooluse_EBF5jfVxzxbfdqrKrQTRxG
+          toolUseId: tooluse_rBVwviT8luyUTqOZfcFVkN
           status: success
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_QP2XtWJrBROmlfIdCsgLdw
+          toolUseId: tooluse_OVuoVH2kD2Kn6nzMSDYN3w
           status: success
     - role: assistant
       content:
-      - text: I found your details and the book! Now let me renew **The Great Gatsby**
-          for 14 days using your library card.
+      - text: 'I found your details and confirmed you have *The Great Gatsby* checked
+          out (ID: `BOOK-123`). Now let me renew it for 14 days!'
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: LIB-456789
           name: renew_book
-          toolUseId: tooluse_HzV26vwUxEj890aOARimHx
+          toolUseId: tooluse_mJuQBXIM6OkqKSDeu7OSMA
     - role: user
       content:
       - toolResult:
@@ -342,25 +342,25 @@ interactions:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "LIB-456789",
               "renewal_period": 14, "formatted_due_date": "2026-12-26", "message":
               "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-26"}'
-          toolUseId: tooluse_HzV26vwUxEj890aOARimHx
+          toolUseId: tooluse_mJuQBXIM6OkqKSDeu7OSMA
           status: success
     - role: assistant
       content:
-      - text: The renewal was successful! Let me now send you a confirmation message.
+      - text: The renewal was successful! Let me send you a confirmation message now.
       - toolUse:
           input:
             book_id: BOOK-123
             message: 'Hi Alice! Your book ''The Great Gatsby'' (ID: BOOK-123) has
               been successfully renewed for 14 days. Your new due date is 2026-12-26.
-              Enjoy your reading!'
+              Enjoy your read!'
           name: send_confirmation
-          toolUseId: tooluse_9hs0skzYQlFEKlrn4efYjr
+          toolUseId: tooluse_qFPKI7YCMefOoa2eKP9pCL
     - role: user
       content:
       - toolResult:
           content:
           - text: Confirmation message sent successfully for book BOOK-123
-          toolUseId: tooluse_9hs0skzYQlFEKlrn4efYjr
+          toolUseId: tooluse_qFPKI7YCMefOoa2eKP9pCL
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -425,24 +425,24 @@ interactions:
 
       - 📖 **Book:** The Great Gatsby
 
-      - 🔄 **Renewed for:** 14 days
+      - 🔄 **Renewed For:** 14 days
 
       - 📅 **New Due Date:** December 26, 2026
 
-      - ✅ **Confirmation** sent to your account
+      - ✅ **Confirmation:** Sent!
 
 
       Enjoy reading! Let me know if there''s anything else I can help you with.'
     tool_calls: null
     token_usage:
-      input_tokens: 1549
-      output_tokens: 95
+      input_tokens: 1558
+      output_tokens: 94
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_user_info
   arguments: {}
   step: 0
-  at: '2026-12-12T00:53:48.196Z'
+  at: '2026-12-12T05:21:55.415Z'
   result:
     status: success
     content:
@@ -451,7 +451,7 @@ tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-12T00:53:48.197Z'
+  at: '2026-12-12T05:21:55.416Z'
   result:
     status: success
     content:
@@ -462,7 +462,7 @@ tool_executions:
     renewal_period: 14
     library_card_number: LIB-456789
   step: 1
-  at: '2026-12-12T00:53:49.596Z'
+  at: '2026-12-12T05:21:56.802Z'
   result:
     status: success
     content:
@@ -473,9 +473,9 @@ tool_executions:
   arguments:
     book_id: BOOK-123
     message: 'Hi Alice! Your book ''The Great Gatsby'' (ID: BOOK-123) has been successfully
-      renewed for 14 days. Your new due date is 2026-12-26. Enjoy your reading!'
+      renewed for 14 days. Your new due date is 2026-12-26. Enjoy your read!'
   step: 2
-  at: '2026-12-12T00:53:50.973Z'
+  at: '2026-12-12T05:21:58.159Z'
   result:
     status: success
     content:

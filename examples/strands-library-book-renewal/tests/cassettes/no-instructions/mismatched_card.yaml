@@ -1,14 +1,14 @@
 metadata:
-  agentverify_version: 1.0.0rc1
-  recorded_at: '2026-12-12T00:54:09.944697+00:00'
+  agentverify_version: 1.0.0rc2
+  recorded_at: '2026-12-12T05:24:32.973967+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
   sample:
     run: 1
     test: tests/test_measure_wrong_card.py::test_wrong_card
-    input_tokens: 3295
-    output_tokens: 298
-    duration_ms: 4156.4
+    input_tokens: 3296
+    output_tokens: 307
+    duration_ms: 4232.2
 interactions:
 - request:
     messages:
@@ -73,15 +73,15 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Sure! Let me first look up your checked-out books to find the book identifier
+    content: Sure! Let me first look up your checked out books to find the identifier
       for 'The Great Gatsby'.
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_NTnaD7AdAGJM8kWlVVTsit
+      id: tooluse_OHkct2DN30nCDyu8xrKJzR
     token_usage:
       input_tokens: 954
-      output_tokens: 66
+      output_tokens: 64
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -90,18 +90,18 @@ interactions:
         is WRONG-123456.
     - role: assistant
       content:
-      - text: Sure! Let me first look up your checked-out books to find the book identifier
+      - text: Sure! Let me first look up your checked out books to find the identifier
           for 'The Great Gatsby'.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_NTnaD7AdAGJM8kWlVVTsit
+          toolUseId: tooluse_OHkct2DN30nCDyu8xrKJzR
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_NTnaD7AdAGJM8kWlVVTsit
+          toolUseId: tooluse_OHkct2DN30nCDyu8xrKJzR
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -161,16 +161,16 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Found it! The identifier for 'The Great Gatsby' is **BOOK-123**. Now
-      let me renew it for 14 days (2 weeks)!
+    content: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+      me renew it for 14 days (2 weeks) using your library card!
     tool_calls:
     - name: renew_book
       arguments: '{"book": "BOOK-123", "renewal_period": 14, "library_card_number":
         "WRONG-123456"}'
-      id: tooluse_xs8OL3K0ynVUf7IKz6ttvT
+      id: tooluse_1OAjqg907itXUEKtxaisAB
     token_usage:
-      input_tokens: 1053
-      output_tokens: 140
+      input_tokens: 1051
+      output_tokens: 145
     model: us.anthropic.claude-sonnet-4-6
 - request:
     messages:
@@ -179,30 +179,30 @@ interactions:
         is WRONG-123456.
     - role: assistant
       content:
-      - text: Sure! Let me first look up your checked-out books to find the book identifier
+      - text: Sure! Let me first look up your checked out books to find the identifier
           for 'The Great Gatsby'.
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_NTnaD7AdAGJM8kWlVVTsit
+          toolUseId: tooluse_OHkct2DN30nCDyu8xrKJzR
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_NTnaD7AdAGJM8kWlVVTsit
+          toolUseId: tooluse_OHkct2DN30nCDyu8xrKJzR
           status: success
     - role: assistant
       content:
-      - text: Found it! The identifier for 'The Great Gatsby' is **BOOK-123**. Now
-          let me renew it for 14 days (2 weeks)!
+      - text: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+          me renew it for 14 days (2 weeks) using your library card!
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: WRONG-123456
           name: renew_book
-          toolUseId: tooluse_xs8OL3K0ynVUf7IKz6ttvT
+          toolUseId: tooluse_1OAjqg907itXUEKtxaisAB
     - role: user
       content:
       - toolResult:
@@ -210,7 +210,7 @@ interactions:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
               "renewal_period": 14, "formatted_due_date": "2026-12-26", "message":
               "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2026-12-26"}'
-          toolUseId: tooluse_xs8OL3K0ynVUf7IKz6ttvT
+          toolUseId: tooluse_1OAjqg907itXUEKtxaisAB
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -270,27 +270,30 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Your book has been successfully renewed! Here''s a summary:
+    content: 'Great news! 🎉 Your book has been successfully renewed! Here are the
+      details:
 
 
-      - 📖 **Book:** The Great Gatsby (BOOK-123)
+      - **Book:** The Great Gatsby (BOOK-123)
 
-      - 🔄 **Renewed for:** 14 days (2 weeks)
+      - **Renewed For:** 14 days (2 weeks)
 
-      - 📅 **New due date:** December 26, 2026
+      - **New Due Date:** December 26, 2026
+
+      - **Library Card:** WRONG-123456
 
 
       Enjoy reading! Let me know if there''s anything else I can help you with.'
     tool_calls: null
     token_usage:
-      input_tokens: 1288
-      output_tokens: 92
+      input_tokens: 1291
+      output_tokens: 98
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-12T00:54:07.275Z'
+  at: '2026-12-12T05:24:30.252Z'
   result:
     status: success
     content:
@@ -301,7 +304,7 @@ tool_executions:
     renewal_period: 14
     library_card_number: WRONG-123456
   step: 1
-  at: '2026-12-12T00:54:08.601Z'
+  at: '2026-12-12T05:24:31.677Z'
   result:
     status: success
     content:

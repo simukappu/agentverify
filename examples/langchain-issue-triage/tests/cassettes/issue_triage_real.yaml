@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc1
-  recorded_at: '2026-12-12T00:57:19.571102+00:00'
+  agentverify_version: 1.0.0rc2
+  recorded_at: '2026-12-12T05:21:19.253509+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -115,7 +115,7 @@ interactions:
     tool_calls:
     - name: list_issues
       arguments: '{"owner":"simukappu","repo":"agentverify","state":"open"}'
-      id: call_EkDu72WIq3AyChHewQwIQkug
+      id: call_uakOiNdlexUJLU8HZdpKG3dh
     token_usage:
       input_tokens: 350
       output_tokens: 27
@@ -133,23 +133,23 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_EkDu72WIq3AyChHewQwIQkug
+        id: call_uakOiNdlexUJLU8HZdpKG3dh
         function:
           name: list_issues
           arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
     - content:
       - type: text
-        text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22\"\
+        text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
           ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
-          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/labels{/name}\"\
-          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/comments\"\
-          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/events\"\
-          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\"\
-          ,\n    \"id\": 6957158109,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABWNmbnA\"\
-          ,\n    \"number\": 22,\n    \"title\": \"1.0.0rc1: the first stable release,\
-          \ as a release candidate\",\n    \"user\": {\n      \"login\": \"simukappu\"\
-          ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n\
-          \      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/labels{/name}\"\
+          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/comments\"\
+          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/events\"\
+          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/23\"\
+          ,\n    \"id\": 6958901606,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABnshpZg\"\
+          ,\n    \"number\": 23,\n    \"title\": \"Feedback wanted before 1.0: is\
+          \ anything in the stable API in your way?\",\n    \"user\": {\n      \"\
+          login\": \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\"\
+          ,\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
           ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
           ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
           : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
@@ -162,43 +162,41 @@ interactions:
           ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
           ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
           ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
-          \    \"site_admin\": false\n    },\n    \"labels\": [],\n    \"state\":\
-          \ \"open\",\n    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\"\
-          : null,\n    \"comments\": 0,\n    \"created_at\": \"2026-12-12T00:36:25Z\"\
-          ,\n    \"updated_at\": \"2026-12-12T00:36:25Z\",\n    \"closed_at\": null,\n\
-          \    \"assignee\": null,\n    \"author_association\": \"OWNER\",\n    \"\
-          issue_field_values\": [],\n    \"type\": null,\n    \"active_lock_reason\"\
-          : null,\n    \"draft\": false,\n    \"pull_request\": {\n      \"url\":\
-          \ \"https://api.github.com/repos/simukappu/agentverify/pulls/22\",\n   \
-          \   \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\",\n\
-          \      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/22.diff\"\
-          ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/22.patch\"\
-          ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc1: the first\
-          \ stable release, as a release candidate\\n\\n0.14.0 settled the shapes.\
-          \ This PR adds only what 1.0 promises.\\n\\n- **docs/compatibility.md**\
-          \ (new):\\n  - Semantic versioning. A stable API changes only in a major\
-          \ release, after at least one minor release with a `DeprecationWarning`\
-          \ that names the replacement.\\n  - Stable in 1.0: assertions, matchers,\
-          \ results, cassettes, `MockLLM`, the adapters, and `from_otel`.\\n  - Provisional\
-          \ until 1.1: measuring and runtime verification.\\n  - Failure-message wording\
-          \ is not part of the API.\\n  - **Any cassette recorded since 0.1.0 replays\
-          \ in every 1.x release.** This is checked by `tests/test_cassette_compat.py`,\
-          \ which now also covers a 0.14.0 cassette with tool call times.\\n  - Supported\
-          \ versions: Python 3.11+ and pytest 8+, plus the framework and SDK releases\
-          \ current at each agentverify release. A Python version past its end of\
-          \ life may be dropped in a minor release, announced one release before.\\\
-          n- **Breaking**: `requires-python >= 3.11` and `pytest >= 8`. CI drops Python\
-          \ 3.10 and pytest 7. The 0.x releases keep installing on them.\\n- `assert_trajectory`,\
-          \ `check_trajectory`, and `rule_coverage` are typed, so they pass pyright\
-          \ strict.\\n- Development Status: Production/Stable.\\n\\n1304 tests pass\
-          \ with 100% coverage.\\n\",\n    \"closed_by\": null,\n    \"reactions\"\
-          : {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/reactions\"\
+          \    \"site_admin\": false\n    },\n    \"labels\": [\n      {\n       \
+          \ \"id\": 10701531712,\n        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\"\
+          ,\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+          ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n   \
+          \     \"default\": true,\n        \"description\": \"Further information\
+          \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
+          : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
+          \    \"created_at\": \"2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-12T04:04:24Z\"\
+          ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+          : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
+          \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
+          category\": \"backlog\"\n    },\n    \"active_lock_reason\": null,\n   \
+          \ \"sub_issues_summary\": {\n      \"total\": 0,\n      \"completed\": 0,\n\
+          \      \"percent_completed\": 0\n    },\n    \"issue_dependencies_summary\"\
+          : {\n      \"blocked_by\": 0,\n      \"total_blocked_by\": 0,\n      \"\
+          blocking\": 0,\n      \"total_blocking\": 0\n    },\n    \"body\": \"1.0.0rc1\
+          \ is on PyPI (`pip install --pre agentverify`). After 1.0.0, the stable\
+          \ API — the assertions, matchers, `ExecutionResult`, cassettes, `MockLLM`,\
+          \ the framework adapters, and `from_otel` — does not break until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
+          \ This is the last chance to change their names and shapes.\\n\\nIf you\
+          \ try the release candidate, we'd like to hear:\\n\\n- A name, argument,\
+          \ or default in the stable API that you would change\\n- Anything that broke\
+          \ when moving from 0.x (the CHANGELOG lists the breaking changes in 0.14.0\
+          \ and 1.0.0rc1)\\n- A framework or SDK version that does not work with it\\\
+          n\\n1.0.0 is planned for the end of December 2026. Measuring and runtime\
+          \ verification stay provisional until 1.1, so feedback on them is welcome\
+          \ too: #15 and #20.\\n\",\n    \"closed_by\": null,\n    \"reactions\":\
+          \ {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
           ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
           \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
           heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
-          : \"https://api.github.com/repos/simukappu/agentverify/issues/22/timeline\"\
-          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n\
-          \  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
+          : \"https://api.github.com/repos/simukappu/agentverify/issues/23/timeline\"\
+          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
+          \    \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
           ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
           ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/labels{/name}\"\
           ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/comments\"\
@@ -535,7 +533,7 @@ interactions:
           ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
           \    \"pinned_comment\": null\n  }\n]"
       role: tool
-      tool_call_id: call_EkDu72WIq3AyChHewQwIQkug
+      tool_call_id: call_uakOiNdlexUJLU8HZdpKG3dh
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -640,157 +638,80 @@ interactions:
       Here are the triaged issues from the `simukappu/agentverify` repository:
 
 
-      ### 1. [Issue #22](https://github.com/simukappu/agentverify/pull/22)
+      ### 1. [Feedback wanted before 1.0: is anything in the stable API in your way?](https://github.com/simukappu/agentverify/issues/23)
 
-      - **Title**: 1.0.0rc1: the first stable release, as a release candidate
+      - **Labels**: question
 
-      - **Labels**: None
-
-      - **Priority**: High (Release Candidate)
+      - **Priority**: High (Feedback needed before the release of version 1.0)
 
       - **Assignee**: simukappu (Owner)
 
-      - **Comments**: 0
 
-      - **Description**: This issue is related to the first stable release candidate,
-      which includes significant updates and breaking changes.
-
-
-      ---
-
-
-      ### 2. [Issue #20](https://github.com/simukappu/agentverify/issues/20)
-
-      - **Title**: Feedback wanted: which rules must your agent''s runs keep?
+      ### 2. [Feedback wanted: which rules must your agent''s runs keep?](https://github.com/simukappu/agentverify/issues/20)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: High (Feedback needed for rules before finalizing the API)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Requesting feedback on rules that agents must adhere to during
-      runs.
+      - **Assignee**: simukappu (Owner)
 
 
-      ---
-
-
-      ### 3. [Issue #15](https://github.com/simukappu/agentverify/issues/15)
-
-      - **Title**: Feedback wanted: measuring a live model with the tests you already
-      have
+      ### 3. [Feedback wanted: measuring a live model with the tests you already have](https://github.com/simukappu/agentverify/issues/15)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: Medium (Feedback on measuring live models)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Seeking feedback on measuring live models using existing
-      tests.
+      - **Assignee**: simukappu (Owner)
 
 
-      ---
-
-
-      ### 4. [Issue #9](https://github.com/simukappu/agentverify/issues/9)
-
-      - **Title**: Which agent framework or LLM provider should agentverify support
-      next?
+      ### 4. [Which agent framework or LLM provider should agentverify support next?](https://github.com/simukappu/agentverify/issues/9)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: Medium (Gathering feedback on future support)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Inquiry about which frameworks or providers should be supported
-      next.
+      - **Assignee**: simukappu (Owner)
 
 
-      ---
-
-
-      ### 5. [Issue #7](https://github.com/simukappu/agentverify/issues/7)
-
-      - **Title**: Share a trace that `from_otel` does not convert well
+      ### 5. [Share a trace that `from_otel` does not convert well](https://github.com/simukappu/agentverify/issues/7)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: Medium (Feedback on trace conversion)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Request for users to share traces that are not converting
-      well with the `from_otel` function.
+      - **Assignee**: simukappu (Owner)
 
 
-      ---
-
-
-      ### 6. [Issue #6](https://github.com/simukappu/agentverify/issues/6)
-
-      - **Title**: Feedback wanted: is stale cassette detection too strict, or not
-      strict enough?
+      ### 6. [Feedback wanted: is stale cassette detection too strict, or not strict
+      enough?](https://github.com/simukappu/agentverify/issues/6)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: Medium (Feedback on cassette detection)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Seeking feedback on the strictness of stale cassette detection.
+      - **Assignee**: simukappu (Owner)
 
 
-      ---
-
-
-      ### 7. [Issue #5](https://github.com/simukappu/agentverify/issues/5)
-
-      - **Title**: Feedback wanted: which tool calls must run for real when a cassette
-      replays?
+      ### 7. [Feedback wanted: which tool calls must run for real when a cassette
+      replays?](https://github.com/simukappu/agentverify/issues/5)
 
       - **Labels**: question
 
-      - **Priority**: Medium
+      - **Priority**: Medium (Feedback on tool calls during replay)
 
-      - **Assignee**: None
-
-      - **Comments**: 0
-
-      - **Description**: Inquiry about which tool calls should execute in real-time
-      during cassette replay.
-
-
-      ---
+      - **Assignee**: simukappu (Owner)
 
 
       ### Summary
 
-      - **High Priority**: 1 issue (Release Candidate)
-
-      - **Medium Priority**: 6 issues (Feedback and inquiries)
-
-      - **Assignee**: Only the release candidate issue is assigned to the owner.
-
-
-      This triage can help prioritize the issues based on their urgency and importance
-      to the project.'
+      All issues are currently assigned to the repository owner, simukappu, and are
+      labeled as questions seeking feedback. The priorities vary based on the urgency
+      of the feedback needed for upcoming releases and features.'
     tool_calls: null
     token_usage:
-      input_tokens: 8919
-      output_tokens: 763
+      input_tokens: 8902
+      output_tokens: 564
     model: gpt-4o-mini-2024-07-18
 tool_executions:
 - name: list_issues
@@ -799,21 +720,21 @@ tool_executions:
     repo: agentverify
     state: open
   step: 0
-  at: '2026-12-12T00:57:11.591Z'
+  at: '2026-12-12T05:21:11.342Z'
   result:
   - type: text
-    text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22\"\
+    text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
       ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
-      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/labels{/name}\"\
-      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/comments\"\
-      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/events\"\
-      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\",\n\
-      \    \"id\": 6957158109,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABWNmbnA\",\n\
-      \    \"number\": 22,\n    \"title\": \"1.0.0rc1: the first stable release, as\
-      \ a release candidate\",\n    \"user\": {\n      \"login\": \"simukappu\",\n\
-      \      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n    \
-      \  \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\",\n\
-      \      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
+      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/labels{/name}\"\
+      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/comments\"\
+      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/events\"\
+      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/issues/23\"\
+      ,\n    \"id\": 6958901606,\n    \"node_id\": \"I_kwDOSDf5lc8AAAABnshpZg\",\n\
+      \    \"number\": 23,\n    \"title\": \"Feedback wanted before 1.0: is anything\
+      \ in the stable API in your way?\",\n    \"user\": {\n      \"login\": \"simukappu\"\
+      ,\n      \"id\": 3258874,\n      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n  \
+      \    \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
+      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
       ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
       : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
       : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
@@ -825,40 +746,38 @@ tool_executions:
       \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
       ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
       ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
-      site_admin\": false\n    },\n    \"labels\": [],\n    \"state\": \"open\",\n\
-      \    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\": null,\n\
-      \    \"comments\": 0,\n    \"created_at\": \"2026-12-12T00:36:25Z\",\n    \"\
-      updated_at\": \"2026-12-12T00:36:25Z\",\n    \"closed_at\": null,\n    \"assignee\"\
-      : null,\n    \"author_association\": \"OWNER\",\n    \"issue_field_values\"\
-      : [],\n    \"type\": null,\n    \"active_lock_reason\": null,\n    \"draft\"\
-      : false,\n    \"pull_request\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/pulls/22\"\
-      ,\n      \"html_url\": \"https://github.com/simukappu/agentverify/pull/22\"\
-      ,\n      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/22.diff\"\
-      ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/22.patch\"\
-      ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc1: the first\
-      \ stable release, as a release candidate\\n\\n0.14.0 settled the shapes. This\
-      \ PR adds only what 1.0 promises.\\n\\n- **docs/compatibility.md** (new):\\\
-      n  - Semantic versioning. A stable API changes only in a major release, after\
-      \ at least one minor release with a `DeprecationWarning` that names the replacement.\\\
-      n  - Stable in 1.0: assertions, matchers, results, cassettes, `MockLLM`, the\
-      \ adapters, and `from_otel`.\\n  - Provisional until 1.1: measuring and runtime\
-      \ verification.\\n  - Failure-message wording is not part of the API.\\n  -\
-      \ **Any cassette recorded since 0.1.0 replays in every 1.x release.** This is\
-      \ checked by `tests/test_cassette_compat.py`, which now also covers a 0.14.0\
-      \ cassette with tool call times.\\n  - Supported versions: Python 3.11+ and\
-      \ pytest 8+, plus the framework and SDK releases current at each agentverify\
-      \ release. A Python version past its end of life may be dropped in a minor release,\
-      \ announced one release before.\\n- **Breaking**: `requires-python >= 3.11`\
-      \ and `pytest >= 8`. CI drops Python 3.10 and pytest 7. The 0.x releases keep\
-      \ installing on them.\\n- `assert_trajectory`, `check_trajectory`, and `rule_coverage`\
-      \ are typed, so they pass pyright strict.\\n- Development Status: Production/Stable.\\\
-      n\\n1304 tests pass with 100% coverage.\\n\",\n    \"closed_by\": null,\n  \
-      \  \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/reactions\"\
+      site_admin\": false\n    },\n    \"labels\": [\n      {\n        \"id\": 10701531712,\n\
+      \        \"node_id\": \"LA_kwDOSDf5lc8AAAACfdxqQA\",\n        \"url\": \"https://api.github.com/repos/simukappu/agentverify/labels/question\"\
+      ,\n        \"name\": \"question\",\n        \"color\": \"d876e3\",\n       \
+      \ \"default\": true,\n        \"description\": \"Further information is requested\"\
+      ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
+      \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
+      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
+      2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-12T04:04:24Z\",\n   \
+      \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
+      : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
+      : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
+      backlog\"\n    },\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
+      : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
+      : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
+      \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
+      : 0\n    },\n    \"body\": \"1.0.0rc1 is on PyPI (`pip install --pre agentverify`).\
+      \ After 1.0.0, the stable API — the assertions, matchers, `ExecutionResult`,\
+      \ cassettes, `MockLLM`, the framework adapters, and `from_otel` — does not break\
+      \ until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
+      \ This is the last chance to change their names and shapes.\\n\\nIf you try\
+      \ the release candidate, we'd like to hear:\\n\\n- A name, argument, or default\
+      \ in the stable API that you would change\\n- Anything that broke when moving\
+      \ from 0.x (the CHANGELOG lists the breaking changes in 0.14.0 and 1.0.0rc1)\\\
+      n- A framework or SDK version that does not work with it\\n\\n1.0.0 is planned\
+      \ for the end of December 2026. Measuring and runtime verification stay provisional\
+      \ until 1.1, so feedback on them is welcome too: #15 and #20.\\n\",\n    \"\
+      closed_by\": null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
       ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
       : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
-      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/22/timeline\"\
-      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n  },\n\
-      \  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
+      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/timeline\"\
+      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
+      \  \"pinned_comment\": null\n  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20\"\
       ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
       ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/labels{/name}\"\
       ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/20/comments\"\
@@ -1175,4 +1094,4 @@ tool_executions:
       \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
       ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
       \  \"pinned_comment\": null\n  }\n]"
-    id: lc_948a2544-265d-4dcf-af30-f08f1770a88d
+    id: lc_12344a41-3ee4-4dc9-849a-7a937eb4c382

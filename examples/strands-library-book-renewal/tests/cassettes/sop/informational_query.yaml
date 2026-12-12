@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc1
-  recorded_at: '2026-12-12T00:53:40.491465+00:00'
+  agentverify_version: 1.0.0rc2
+  recorded_at: '2026-12-12T05:21:47.682221+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -485,7 +485,7 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_phyQHX2dClbVyQ0S0ciYmn
+      id: tooluse_GKQJiogE8fRcJE6Y37atG7
     token_usage:
       input_tokens: 3252
       output_tokens: 53
@@ -500,13 +500,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_phyQHX2dClbVyQ0S0ciYmn
+          toolUseId: tooluse_GKQJiogE8fRcJE6Y37atG7
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_phyQHX2dClbVyQ0S0ciYmn
+          toolUseId: tooluse_GKQJiogE8fRcJE6Y37atG7
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -984,22 +984,21 @@ interactions:
     content: 'You currently have **1 book** checked out:
 
 
-      - 📚 **The Great Gatsby** (ID: BOOK-123)
+      - 📖 **The Great Gatsby** (ID: BOOK-123)
 
 
-      What a classic choice — F. Scott Fitzgerald''s masterpiece is such a rewarding
-      read! Enjoy your reading and learning journey! Is there anything else I can
-      help you with?'
+      What a wonderful classic to be reading! Keep up the fantastic reading and learning
+      journey! Is there anything else I can help you with? 😊'
     tool_calls: null
     token_usage:
       input_tokens: 3338
-      output_tokens: 73
+      output_tokens: 65
     model: us.anthropic.claude-sonnet-4-6
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-12T00:53:39.156Z'
+  at: '2026-12-12T05:21:46.294Z'
   result:
     status: success
     content:
