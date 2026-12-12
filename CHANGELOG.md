@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 (2026-12-12)
 
 The last 0.x release before 1.0: what 1.0 keeps stable is set by it.
 
