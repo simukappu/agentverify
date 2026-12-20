@@ -36,8 +36,9 @@ def test_pytest_addoption_registers_cassette_mode():
         "--agentverify-max-tokens",
         "--agentverify-samples",
         "--agentverify-results",
+        "--agentverify-prices",
     }
-    assert {c.args[0] for c in parser.addini.call_args_list} == {"agentverify_cassette_max_age", "agentverify_cassette_drift", "agentverify_before_write"}
+    assert {c.args[0] for c in parser.addini.call_args_list} == {"agentverify_cassette_max_age", "agentverify_cassette_drift", "agentverify_before_write", "agentverify_prices"}
 
     # First call: --cassette-mode
     first_call = parser.addoption.call_args_list[0]

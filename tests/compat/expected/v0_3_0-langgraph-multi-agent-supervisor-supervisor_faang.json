@@ -19,6 +19,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -78,6 +79,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -159,6 +161,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": "Here are the 2024 headcounts I found for the FAANG companies:\n\n- Meta: 67,317\n- Apple: 164,000\n- Amazon: 1,551,000\n- Netflix: 14,000\n- Google (Alphabet): 181,269\n\n",
     "source": "llm",
@@ -252,6 +255,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -376,6 +380,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -523,6 +528,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -690,6 +696,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -877,6 +884,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -1084,6 +1092,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": "The combined 2024 headcount of the FAANG companies is **1,977,586** employees.\n\nBreakdown used:\n- Meta: 67,317\n- Apple: 164,000\n- Amazon: 1,551,000\n- Netflix: 14,000\n- Google (Alphabet): 181,269",
     "source": "llm",
@@ -1302,6 +1311,7 @@
      ],
      "model": "gpt-5.4-mini"
     },
+    "model": "gpt-5.4-mini",
     "name": null,
     "output": "The combined 2024 headcount of the FAANG companies is **1,977,586** employees.",
     "source": "llm",

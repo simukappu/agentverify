@@ -15,6 +15,7 @@
      ],
      "model": "gpt-4"
     },
+    "model": "gpt-4",
     "name": null,
     "output": null,
     "source": "llm",
@@ -70,6 +71,7 @@
      ],
      "model": "gpt-4"
     },
+    "model": "gpt-4",
     "name": null,
     "output": null,
     "source": "llm",
@@ -125,6 +127,7 @@
      ],
      "model": "gpt-4"
     },
+    "model": "gpt-4",
     "name": null,
     "output": null,
     "source": "llm",
@@ -178,6 +181,7 @@
      ],
      "model": "gpt-4"
     },
+    "model": "gpt-4",
     "name": null,
     "output": "Issue Triage Results:\nIssue #1: Add async support for cassette recorder - Label: enhancement - Priority: priority:low - Suggestion: Add to backlog as a feature request\nIssue #2: assert_tool_calls fails with partial_args and nested dicts - Label: bug, priority:high - Priority: high (bug in existing functionality) - Suggestion: Fix in the next sprint\nIssue #3: Question: How to test agents with streaming responses? - Label: question - Priority: priority:low - Suggestion: Address by adding documentation\n",
     "source": "llm",

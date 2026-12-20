@@ -89,6 +89,17 @@ def pytest_addoption(parser):  # type: ignore[no-untyped-def]
         help="With --agentverify-live, skip the remaining live runs once the session's live runs have used N tokens, input and output (checked before each run).",
     )
     parser.addoption(
+        "--agentverify-prices",
+        default=None,
+        metavar="FILE",
+        help="Prices (USD per 1M tokens, TOML) over LiteLLM's published table, which is used by default when LiteLLM is installed; 'none' for no prices. Overrides the agentverify_prices ini setting.",
+    )
+    parser.addini(
+        "agentverify_prices",
+        default="",
+        help="Prices (USD per 1M tokens, a TOML file) over LiteLLM's published table, or 'none' for no prices.",
+    )
+    parser.addoption(
         "--agentverify-samples",
         default=None,
         metavar="DIR",
@@ -109,6 +120,11 @@ def pytest_configure(config):  # type: ignore[no-untyped-def]
 
     check_options(config)
     check_stale_options(config)
+    from agentverify.pricing import load_prices, use_prices
+
+    option, ini = config.getoption("--agentverify-prices", default=None), config.getini("agentverify_prices")
+    setting = option if isinstance(option, str) and option else ini if isinstance(ini, str) and ini else None
+    use_prices(load_prices(setting))
     config.addinivalue_line(
         "markers",
         "agentverify(runs=None, min_pass_rate=1.0, collect=True): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome)",

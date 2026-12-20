@@ -15,6 +15,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Sure! Let me start by looking up your information and your checked-out books at the same time!",
     "source": "llm",
@@ -111,6 +112,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "I found your details and confirmed that you have *The Great Gatsby* checked out (ID: BOOK-123). Let me now renew it for 90 days!",
     "source": "llm",
@@ -236,6 +238,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "The renewal was successful! Let me send you a confirmation message now.",
     "source": "llm",
@@ -394,6 +397,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Everything is all set, Alice! Here's a summary:\n\n- \ud83d\udcd6 **Book:** The Great Gatsby\n- \ud83d\udd04 **Renewed for:** 90 days\n- \ud83d\udcc5 **New due date:** March 9, 2027\n- \u2705 **Confirmation:** Sent!\n\nEnjoy your reading! Let me know if there's anything else I can help you with.",
     "source": "llm",

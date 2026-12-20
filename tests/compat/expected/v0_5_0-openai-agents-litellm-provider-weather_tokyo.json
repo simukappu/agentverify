@@ -19,6 +19,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "Checking Tokyo's skies,\nthe answer soon will reach you,\npatience, friend, a moment.",
     "source": "llm",
@@ -79,6 +80,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "The sun shines bright,\nTokyo bathes in warm light,\nclear skies all around.",
     "source": "llm",

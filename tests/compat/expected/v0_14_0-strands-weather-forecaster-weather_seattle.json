@@ -15,6 +15,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Let me look up the weather for Seattle! I'll start by getting the grid information for Seattle's coordinates.",
     "source": "llm",
@@ -90,6 +91,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Got the grid info! Now let me fetch the actual forecast.",
     "source": "llm",
@@ -199,6 +201,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Here's the weather forecast for **Seattle, WA** \ud83c\udf27\ufe0f\n\n---\n\n## \ud83d\udccd Seattle, WA \u2014 Current & Upcoming Forecast\n\n### Today\n\ud83c\udf24\ufe0f **Slight Chance of Light Rain**\n- \ud83c\udf21\ufe0f High: **45\u00b0F**\n- \ud83d\udca7 Precipitation Chance: **20%**\n- \ud83d\udca8 Wind: S at 1\u20135 mph\n- *A slight chance of rain before 5pm, then mostly sunny.*\n\n### Tonight\n\ud83c\udf19 **Partly Cloudy**\n- \ud83c\udf21\ufe0f Low: **36\u00b0F**\n- \ud83d\udca7 Precipitation Chance: **9%**\n- \ud83d\udca8 Wind: SE at 2 mph\n- *A cool, mostly clear night.*\n\n---\n\n## \ud83d\udcc5 Extended Forecast\n\n| Day | Conditions | High/Low | \ud83c\udf27\ufe0f Rain Chance |\n|---|---|---|---|\n| **Saturday** | \u26c5 Partly Sunny | 44\u00b0F / \u2014 | 9% |\n| **Saturday Night** | \ud83c\udf27\ufe0f Light Rain | \u2014 / 40\u00b0F | \u26a0\ufe0f **90%** |\n| **Sunday** | \ud83c\udf27\ufe0f Light Rain | 49\u00b0F / \u2014 | \u26a0\ufe0f **94%** |\n| **Sunday Night** | \ud83c\udf27\ufe0f Rain Likely | \u2014 / 45\u00b0F | 60% |\n| **Monday** | \ud83c\udf27\ufe0f Light Rain | 54\u00b0F / \u2014 | 83% |\n| **Monday Night** | \ud83c\udf27\ufe0f Light Rain | \u2014 / 46\u00b0F | 83% |\n| **Tuesday** | \u26c5 Partly Sunny | 50\u00b0F / \u2014 | 28% |\n| **Tuesday Night** | \ud83c\udf25\ufe0f Mostly Cloudy | \u2014 / 41\u00b0F | 15% |\n| **Wednesday** | \ud83c\udf27\ufe0f Chance of Rain | 49\u00b0F / \u2014 | 51% |\n| **Thursday** | \ud83c\udf27\ufe0f Chance of Rain | 50\u00b0F / \u2014 | 46% |\n\n---\n\n### \ud83d\udd11 Key Takeaways:\n- **Today** is relatively mild and mostly dry \u2014 enjoy it!\n- **Saturday night through Monday** brings a significant rain event, with precipitation chances as high as **90\u201394%** and winds gusting up to **22 mph**. \ud83c\udf2c\ufe0f\ud83c\udf27\ufe0f\n- **Tuesday** offers a brief break with partly sunny skies.\n- Temperatures remain cool throughout, ranging from the **mid-30s to mid-50s\u00b0F** \u2014 typical Seattle December weather!\n\n*Forecast provided by the National Weather Service.*",
     "source": "llm",

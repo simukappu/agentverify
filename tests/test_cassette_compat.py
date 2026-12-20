@@ -21,6 +21,16 @@ HERE = Path(__file__).parent / "compat"
 CASSETTES = sorted((HERE / "cassettes").glob("*.yaml"))
 
 
+@pytest.fixture(autouse=True)
+def _no_prices():
+    """Readings must not depend on which price table is installed."""
+    from agentverify.pricing import Prices, use_prices
+
+    use_prices(Prices())
+    yield
+    use_prices(None)
+
+
 def _reading(path: Path) -> dict:
     """Replay the cassette as an agent would, asking for each recorded request in turn, without patching an SDK (so no provider package is needed)."""
     provider = yaml.safe_load(path.read_text(encoding="utf-8"))["metadata"]["provider"]

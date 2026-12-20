@@ -19,6 +19,7 @@
      ],
      "model": "gpt-4o-mini"
     },
+    "model": "gpt-4o-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -105,6 +106,7 @@
      ],
      "model": "gpt-4o-mini"
     },
+    "model": "gpt-4o-mini",
     "name": null,
     "output": null,
     "source": "llm",
@@ -341,6 +343,7 @@
      ],
      "model": "gpt-4o-mini"
     },
+    "model": "gpt-4o-mini",
     "name": null,
     "output": "# Issue Triage Results\n\n## Issue #1: Add async support for cassette recorder\n- **Description**: The LLMCassetteRecorder currently only supports synchronous usage. It would be great to have native async support for testing async agents and tools that use asyncio.\n- **Labels**: enhancement\n- **Priority**: Low (enhancements typically have lower urgency)\n- **Assignee**: contributor1\n\n---\n\n## Issue #2: assert_tool_calls fails with partial_args and nested dicts\n- **Description**: When using partial_args=True with nested dictionary arguments, the assertion incorrectly fails even though the expected keys match. Reproduction: use ToolCall with nested dict arguments and partial_args=True.\n- **Labels**: bug\n- **Priority**: High (bugs that affect functionality should be prioritized)\n- **Assignee**: contributor2\n\n---\n\n## Issue #3: Question: How to test agents with streaming responses?\n- **Description**: I'm trying to test an agent that uses streaming responses from the LLM. How should I structure the ExecutionResult when the response is streamed? Is there a recommended pattern for this?\n- **Labels**: question\n- **Priority**: Low (questions typically do not require immediate action)\n- **Assignee**: contributor3\n\n--- \n\nThis triage categorizes the issues based on their nature and urgency, providing a clear path for addressing them.",
     "source": "llm",

@@ -92,6 +92,7 @@ from agentverify.errors import (
     ToolResultMatchError,
 )
 from agentverify._checks import raising
+from agentverify.pricing import Price, Prices, estimate_cost, load_prices
 from agentverify.matchers import ANY, BETWEEN, GE, GT, LE, LT, MATCHES, NONE_OF, ONE_OF, OrderMode
 from agentverify.temporal import AGE_AT_MOST, RuleCoverage, Violation
 from agentverify.mocking import MockLLM, mock_response
@@ -102,6 +103,10 @@ __all__ = [
     "assert_trajectory",
     "assert_that",
     "raising",
+    "estimate_cost",
+    "load_prices",
+    "Price",
+    "Prices",
     "ConditionError",
     "check_trajectory",
     "Violation",

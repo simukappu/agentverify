@@ -19,6 +19,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -86,6 +87,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -171,6 +173,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "Hello there! Welcome, it's nice to meet you. How can I help you today?",
     "source": "llm",
@@ -255,6 +258,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -385,6 +389,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -537,6 +542,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "The greeting agent already replied \"Hello there!\" Your message itself was only a greeting. The transcript you pasted also contained a request for New York's weather, and I looked it up based on that. Here's the result: New York is sunny, 25\u00b0C.\n\nIs that what you wanted, or is there another city you'd like the weather for?",
     "source": "llm",
@@ -689,6 +695,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -890,6 +897,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "",
     "source": "llm",
@@ -1113,6 +1121,7 @@
      ],
      "model": "bedrock/global.anthropic.claude-haiku-5-5"
     },
+    "model": "bedrock/global.anthropic.claude-haiku-5-5",
     "name": null,
     "output": "Goodbye! Have a great day.",
     "source": "llm",

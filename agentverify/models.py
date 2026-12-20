@@ -195,6 +195,7 @@ class Step:
         duration_ms: Wall-clock duration of this step, if known.
         token_usage: Tokens consumed during this step, if known.
         input_context: Snapshot of input messages / context that arrived at this step.  Used by :func:`assert_step_uses_result_from`.
+        model: The model of the step's LLM call (the version it answered with, else the one asked for), if known; it prices the step for ``estimate_cost``.
         agent: Name of the agent acting at this step in a multi-agent run, if known.  Framework adapters read it from the framework; cassette replay infers it from handoff tool calls, so steps before the first handoff have ``None``.
     """
 
@@ -209,6 +210,8 @@ class Step:
     input_context: Optional[dict[str, Any]] = None
     tool_results_meta: Optional[list[dict[str, Any]]] = None
     agent: Optional[str] = None
+    #: The model the step's LLM call used (the version it answered with, else the one asked for), when known.
+    model: Optional[str] = None
 
     def tool_result_is_error(self, i: int) -> Optional[bool]:
         """Return the error status of tool result ``i``.
@@ -251,6 +254,7 @@ class Step:
                 else None
             ),
             "agent": self.agent,
+            **({"model": self.model} if self.model is not None else {}),
         }
 
     @classmethod
@@ -304,6 +308,7 @@ class Step:
                 else None
             ),
             agent=data.get("agent"),
+            model=data.get("model") if isinstance(data.get("model"), str) else None,
         )
 
 

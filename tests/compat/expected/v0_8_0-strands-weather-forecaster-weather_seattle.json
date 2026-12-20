@@ -15,6 +15,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Let me look up the weather for Seattle! I'll start by fetching the grid information for Seattle's coordinates.",
     "source": "llm",
@@ -89,6 +90,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Got the grid info! Now let me fetch the actual forecast.",
     "source": "llm",
@@ -197,6 +199,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Here's the weather forecast for **Seattle, WA** \ud83c\udf27\ufe0f\n\n---\n\n### \ud83c\udf24\ufe0f Today (Thursday)\n- **Conditions:** Partly Sunny\n- **High:** 56\u00b0F | **Overnight Low:** 50\u00b0F\n- **Wind:** South 3\u20139 mph\n- **Precipitation:** Very low chance (4%)\n\n---\n\n### \ud83d\udcc5 7-Day Forecast\n\n| Day | Conditions | High | Low | \ud83c\udf27\ufe0f Rain Chance |\n|---|---|---|---|---|\n| **Thursday Night** | Mostly Cloudy \u2192 Light Rain Late | \u2014 | 47\u00b0F | 40% |\n| **Friday** | \ud83c\udf27\ufe0f Rain | 55\u00b0F | 51\u00b0F | **80%** |\n| **Saturday** | \ud83c\udf27\ufe0f Rain Likely | 63\u00b0F | 51\u00b0F | 60% |\n| **Saturday Night** | \ud83c\udf27\ufe0f Rain | \u2014 | 51\u00b0F | **96%** |\n| **Sunday** | Chance of Rain | 55\u00b0F | 44\u00b0F | 50% |\n| **Monday** | Chance of Rain | 55\u00b0F | 50\u00b0F | 54% |\n| **Tuesday** | \ud83c\udf27\ufe0f Rain | 58\u00b0F | 52\u00b0F | **75%** |\n\n---\n\n### \ud83d\udd11 Key Takeaways\n- **Today is your best day** this week \u2014 enjoy the partly sunny skies while they last!\n- **Rain moves in Thursday night** and sticks around through most of next week \u2014 very typical Seattle fall weather. \ud83c\udf42\n- **Saturday night** has the highest rain chance at **96%**, so plan accordingly.\n- Temperatures will remain mild, mostly in the **mid-50s to low 60s\u00b0F**.\n\nDon't forget your umbrella if you're heading out Friday through Tuesday! \u2602\ufe0f",
     "source": "llm",

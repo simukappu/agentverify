@@ -15,6 +15,7 @@
      ],
      "model": "claude-haiku-4-5"
     },
+    "model": "claude-haiku-4-5",
     "name": null,
     "output": null,
     "source": "llm",
@@ -77,6 +78,7 @@
      ],
      "model": "claude-haiku-4-5"
     },
+    "model": "claude-haiku-4-5",
     "name": null,
     "output": "Now let me apply the 10% tax to that total:",
     "source": "llm",
@@ -167,6 +169,7 @@
      ],
      "model": "claude-haiku-4-5"
     },
+    "model": "claude-haiku-4-5",
     "name": null,
     "output": "The sum of 100 + 200 equals 300, and with 10% tax added, the final amount is **330.00**.",
     "source": "llm",

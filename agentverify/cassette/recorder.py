@@ -678,6 +678,7 @@ class LLMCassetteRecorder:
             probe_tool_results_meta=self._probe_tool_results_meta,
             duration_ms=self._duration_ms,
         )
+        result.total_cost_usd = _interactions_cost(self._interactions)  # priced call by call (agentverify.pricing)
         # When each tool call started, from the recording (replay) or this run (record): matched in order, by name and arguments.
         executions = self._recorded_tools if self.mode == CassetteMode.REPLAY else (self._tool_session.recorded if self._tool_session is not None else None)
         if self.mode == CassetteMode.REPLAY and not executions and self._tool_times:
@@ -715,6 +716,27 @@ def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], no
             moment = times[index]
             if moment is not None:
                 step.tool_calls[number] = replace(call, at=moment)
+
+
+def _model_of(request: NormalizedRequest, response: NormalizedResponse) -> str | None:
+    """The model a call used: the version it answered with, else the one asked for."""
+    answered = response.raw_metadata.get("model")
+    return answered if isinstance(answered, str) and answered else (request.model or None)
+
+
+def _interactions_cost(interactions: list[tuple[NormalizedRequest, NormalizedResponse]]) -> float | None:
+    """What the calls cost, priced one by one; ``None`` when one that used tokens has no price."""
+    from agentverify.pricing import call_cost
+
+    total, priced = 0.0, False
+    for request, response in interactions:
+        if response.token_usage is None:
+            continue
+        cost = call_cost(_model_of(request, response), response.token_usage)
+        if cost is None:
+            return None
+        total, priced = total + cost, True
+    return total if priced else None
 
 
 def _build_execution_result(
@@ -796,6 +818,7 @@ def _build_execution_result(
                 token_usage=current_bucket["token_usage"],
                 input_context=current_bucket["input_context"],
                 tool_results_meta=tool_results_meta,
+                model=current_bucket["model"],
             )
         )
         current_bucket = None
@@ -814,6 +837,7 @@ def _build_execution_result(
                 "token_usage": response.token_usage,
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
+                "model": _model_of(request, response),
             }
         elif innermost == current_probe_id and innermost is not None:
             # Same probe, merge interactions.
@@ -828,10 +852,7 @@ def _build_execution_result(
                 if existing is None:
                     current_bucket["token_usage"] = response.token_usage
                 else:
-                    current_bucket["token_usage"] = TokenUsage(
-                        input_tokens=existing.input_tokens + response.token_usage.input_tokens,
-                        output_tokens=existing.output_tokens + response.token_usage.output_tokens,
-                    )
+                    current_bucket["token_usage"] = existing + response.token_usage  # the cache counts too
         else:
             # Probe changed (or current has no probe): flush and start new.
             flush_bucket()
@@ -843,6 +864,7 @@ def _build_execution_result(
                 "token_usage": response.token_usage,
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
+                "model": _model_of(request, response),
             }
 
     flush_bucket()
@@ -916,22 +938,7 @@ def _build_execution_result(
             )
 
     # Re-index steps to be contiguous 0..N-1 in case of out-of-order probe inserts.
-    steps = [
-        Step(
-            index=i,
-            name=s.name,
-            source=s.source,
-            tool_calls=s.tool_calls,
-            tool_results=s.tool_results,
-            output=s.output,
-            duration_ms=s.duration_ms,
-            token_usage=s.token_usage,
-            input_context=s.input_context,
-            tool_results_meta=s.tool_results_meta,
-            agent=s.agent,
-        )
-        for i, s in enumerate(steps)
-    ]
+    steps = [replace(s, index=i) for i, s in enumerate(steps)]
     # Cassettes carry no agent names; infer them from handoff tool calls.
     steps = attribute_agents([_agent_from_history(s) for s in steps])
 

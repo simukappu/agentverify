@@ -15,6 +15,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Let me look up the weather for Seattle! I'll start by getting the grid information for Seattle's coordinates.",
     "source": "llm",
@@ -89,6 +90,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Got the grid info! Now let me fetch the actual forecast.",
     "source": "llm",
@@ -197,6 +199,7 @@
      ],
      "model": "us.anthropic.claude-sonnet-4-6"
     },
+    "model": "us.anthropic.claude-sonnet-4-6",
     "name": null,
     "output": "Here's the weather forecast for **Seattle, WA** \ud83c\udf27\ufe0f\n\n---\n\n## \ud83d\udccd Seattle, WA \u2014 Current Forecast\n\n### Today\n\ud83c\udf26\ufe0f **Slight Chance of Light Rain**\n- \ud83c\udf21\ufe0f **High:** 45\u00b0F\n- \ud83d\udca7 **Precipitation Chance:** 24%\n- \ud83d\udca8 **Wind:** SW at 2\u20136 mph\n- _A slight chance of rain before 5pm, then partly sunny skies._\n\n### Tonight\n\ud83c\udf24\ufe0f **Partly Cloudy**\n- \ud83c\udf21\ufe0f **Low:** 37\u00b0F\n- \ud83d\udca7 **Precipitation Chance:** 7%\n- \ud83d\udca8 **Wind:** SE at 2 mph\n- _A calm, mostly dry night._\n\n---\n\n## \ud83d\udcc5 Extended Forecast\n\n| Day | Conditions | High/Low | \ud83c\udf27\ufe0f Rain Chance |\n|---|---|---|---|\n| **Saturday** | \u26c5 Mostly Cloudy \u2192 Slight Chance Rain | 44\u00b0F / 40\u00b0F | 20\u201391% \u26a0\ufe0f |\n| **Sunday** | \ud83c\udf27\ufe0f Rain | 49\u00b0F / 45\u00b0F | ~90% |\n| **Monday** | \ud83c\udf27\ufe0f Rain | 53\u00b0F / 46\u00b0F | ~83% |\n| **Tuesday** | \ud83c\udf26\ufe0f Chance Rain \u2192 Partly Sunny | 50\u00b0F / 41\u00b0F | ~28% |\n| **Wednesday** | \ud83c\udf27\ufe0f Chance Rain | 49\u00b0F / 44\u00b0F | ~51% |\n| **Thursday** | \ud83c\udf27\ufe0f Chance Rain | 50\u00b0F / 46\u00b0F | ~46\u201379% |\n\n---\n\n## \u26a0\ufe0f Notable Weather Highlights\n- **Saturday Night through Monday** brings the heaviest stretch of rain, with precipitation chances hitting **90%+**. Expect wind gusts up to **21 mph** this weekend.\n- **Tuesday** offers a brief break with partial sunshine.\n- It's a classic **Pacific Northwest December** \u2014 cool, damp, and mostly cloudy throughout the week. Keep that umbrella handy! \u2602\ufe0f",
     "source": "llm",
