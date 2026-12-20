@@ -1,0 +1,27 @@
+# Prices for this example (USD per 1M tokens, on an us. inference profile), over LiteLLM's published table when LiteLLM is installed.
+# Kept here so the example prices its runs without installing LiteLLM. All as in LiteLLM's table, 2026-12-21.
+
+# Claude Sonnet 4.6: the model the cassettes were recorded with.
+[models."us.anthropic.claude-sonnet-4-6"]
+input = 3.30
+output = 16.50
+cache_read = 0.33
+cache_write = 4.125
+
+# The three low-priced models of the cost-per-renewal measurement.
+[models."us.anthropic.claude-haiku-5-5"]
+input = 0.11
+output = 0.55
+cache_read = 0.011
+cache_write = 0.1375
+
+[models."us.openai.gpt-6-luna"]
+input = 0.11
+output = 0.55
+cache_read = 0.011
+cache_write = 0.1375
+
+[models."us.amazon.nova-micro-v1:0"]
+input = 0.035
+output = 0.14
+cache_read = 0.00875

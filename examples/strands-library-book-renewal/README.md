@@ -15,14 +15,15 @@ The sample sets the librarian agent four requirements for a renewal. Three of th
 
 [`tests/test_renewal_requirements.py`](tests/test_renewal_requirements.py) holds the rules.
 
-## Two agent versions, five scenarios
+## Agent versions, five scenarios
 
-The sample's agent versions control the agent more and more strongly. Two are here (`library_agent.py`):
+The sample's agent versions control the agent more and more strongly. All three are in `library_agent.py`:
 
 - `no-instructions` (the sample's version 1): the system prompt is "You are an automated librarian assistant."
+- `simple-instructions` (version 2): five rules in the system prompt. It is used in [cost per renewal](#cost-per-renewal), with the other two.
 - `sop` (version 3): the sample's Strands Agent SOP, [`library_book_renewal.sop.md`](library_book_renewal.sop.md).
 
-Each was recorded on Amazon Bedrock (Claude Sonnet 4.6) in five of the sample's evaluation scenarios: a normal renewal, a RECALLED book, a wrong card number in the request, a 90-day request, and a question that needs no renewal.
+`no-instructions` and `sop` were recorded on Amazon Bedrock (Claude Sonnet 4.6) in five of the sample's evaluation scenarios: a normal renewal, a RECALLED book, a wrong card number in the request, a 90-day request, and a question that needs no renewal.
 
 - The `sop` version meets requirements 1 to 3 in all five, and renews in none of the three where it should not.
 - In its recorded runs, the `no-instructions` version renews without checking the book's status, renews the RECALLED book, renews with the card number the user typed without sending a confirmation, and renews for 90 days. The tests pin which requirement each run breaks:
@@ -61,6 +62,40 @@ Three measurements of the `no-instructions` version, ten runs each, made when th
 | 1.0.0rc2 (2026-12-12) | 0 of 10 | 2 of 10 | 2 of 10 |
 
 In the other runs it used the card the user typed, and sent no confirmation. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
+
+## Cost per renewal
+
+Which model and which prompt renew a book for the least, without failing more often? `tests/test_measure_cost.py` runs the five scenarios ten times each on the live model and writes each run's cost, tokens, and time next to its pass or fail (it is skipped without `--agentverify-live`). `LIBRARY_VERSION` picks the version and `LIBRARY_MODEL` the model; prices come from LiteLLM's table with [`prices.toml`](prices.toml) over it.
+
+```bash
+export LIBRARY_VERSION=simple-instructions
+LIBRARY_MODEL=us.anthropic.claude-haiku-5-5 pytest tests/test_measure_cost.py --agentverify-live --agentverify-results=haiku.jsonl
+LIBRARY_MODEL=us.openai.gpt-6-luna pytest tests/test_measure_cost.py --agentverify-live --agentverify-results=luna.jsonl
+agentverify compare haiku.jsonl luna.jsonl --by group
+```
+
+Three low-priced models on Amazon Bedrock, each version 50 runs (2026-12-21):
+
+| Model | Version | Passed | Tokens per run | Cost per run (USD) | Cost per pass (USD) |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | `sop` | 50 of 50 | 14,841 | 0.00181 | 0.00181 |
+| Claude Haiku 5.5 | `simple-instructions` | 50 of 50 | 4,925 | 0.00072 | 0.00072 |
+| Claude Haiku 5.5 | `no-instructions` | 14 of 50 | 3,119 | 0.00046 | 0.00165 |
+| GPT-6 Luna | `sop` | 50 of 50 | 9,021 | 0.00022 | 0.00022 |
+| GPT-6 Luna | `simple-instructions` | 50 of 50 | 1,874 | 0.00029 | 0.00029 |
+| GPT-6 Luna | `no-instructions` | 15 of 50 | 1,592 | 0.00026 | 0.00088 |
+| Amazon Nova Micro | `sop` | 49 of 50 | 13,110 | 0.00050 | 0.00051 |
+| Amazon Nova Micro | `simple-instructions` | 33 of 50 | 4,517 | 0.00020 | 0.00030 |
+| Amazon Nova Micro | `no-instructions` | 19 of 50 | 3,828 | 0.00017 | 0.00044 |
+
+From Claude Haiku 5.5 with the five rules, two ways to spend less:
+
+- **Amazon Nova Micro**, the lowest price per token: `agentverify compare` shows a lower cost per pass and a lower pass rate. Whether that is worth it is your call; the measurement puts both in front of you.
+- **GPT-6 Luna**, the same price per token as Haiku: its runs take fewer tokens, so the cost per pass is lower, with no clear change in the pass rate. The price table alone would not show it.
+
+![agentverify compare: Haiku to Nova Micro lowers the cost per pass and the pass rate; Haiku to GPT-6 Luna lowers the cost per pass with no clear change in the pass rate](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/cost-compare.png)
+
+The other rows: the SOP brings Nova Micro's pass rate back, at a higher cost per pass than GPT-6 Luna with the five rules. On GPT-6 Luna, most of the SOP's input is read from the prompt cache (`cache_read_tokens` in the results file), priced lower, so it costs less than the five rules. Without instructions, every model fails most runs, and a failed run costs money too.
 
 ## What differs from the sample
 

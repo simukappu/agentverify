@@ -22,3 +22,4 @@ py-modules = ["library_agent"]
 # for its own tests) do not apply and --cassette-mode works here.
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+agentverify_prices = "prices.toml"  # the models this example runs, over LiteLLM's table
