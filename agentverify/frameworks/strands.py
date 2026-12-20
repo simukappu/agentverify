@@ -13,7 +13,7 @@ The conversation lives on the agent, not on the ``AgentResult`` a call returns:
 
 - ``agent.messages``: Conversation history (list of message dicts), including earlier calls on the same agent; clear it between tests (``agent.messages.clear()``) for one run per result.
   Each ``assistant`` message's ``content`` is a list of blocks, which may contain ``{"toolUse": {...}}`` and/or ``{"text": "..."}`` entries. ``user`` messages between two assistant messages often contain ``{"toolResult": {...}}`` blocks that carry tool execution results.
-- ``agent.event_loop_metrics.latest_agent_invocation.usage``: Token consumption of the last call, with ``"inputTokens"`` and ``"outputTokens"`` keys.
+- ``agent.event_loop_metrics.latest_agent_invocation.usage``: Token consumption of the last call, with ``"inputTokens"`` and ``"outputTokens"`` keys (and ``"cacheReadInputTokens"`` / ``"cacheWriteInputTokens"``, added into ``input_tokens``).
 
 Step boundary: **each ``assistant`` message becomes one step** (``source="llm"``).  Tool results observed in the next ``user`` message are attached to the previous step's ``tool_results``.
 """
@@ -162,11 +162,12 @@ def from_strands(source: Any) -> ExecutionResult:
     token_usage: TokenUsage | None = aggregate_token_usage(steps)
     metrics = getattr(source, "event_loop_metrics", None) or getattr(source, "metrics", None)
     if token_usage is None and metrics:
-        usage = _usage(metrics)
-        it = usage.get("inputTokens", 0)
-        ot = usage.get("outputTokens", 0)
-        if it or ot:
-            token_usage = TokenUsage(input_tokens=it, output_tokens=ot)
+        from agentverify.cassette.adapters.bedrock import _bedrock_usage
+
+        # Strands counts as Bedrock's Converse does: cache reads and writes apart from inputTokens.
+        usage = _bedrock_usage(_usage(metrics))
+        if usage.input_tokens or usage.output_tokens:
+            token_usage = usage
 
     # Final output — the last text block of result.message, or of the agent's last assistant message.
     final_output: str | None = None

@@ -32,7 +32,7 @@ from agentverify.cassette.adapters.base import (
     _guards_off,
     unsupported_call_error,
 )
-from agentverify.models import TokenUsage
+from agentverify.models import TokenUsage, token_count
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -74,9 +74,11 @@ def _ensure_anthropic_installed() -> None:
 class _Usage:
     """Minimal stand-in for ``anthropic.types.Usage``."""
 
-    def __init__(self, input_tokens: int, output_tokens: int) -> None:
+    def __init__(self, input_tokens: int, output_tokens: int, cache_read_input_tokens: int = 0, cache_creation_input_tokens: int = 0) -> None:
         self.input_tokens = input_tokens
         self.output_tokens = output_tokens
+        self.cache_read_input_tokens = cache_read_input_tokens
+        self.cache_creation_input_tokens = cache_creation_input_tokens
 
 
 class _TextBlock:
@@ -176,6 +178,8 @@ class MessageEventAccumulator(StreamAccumulator):
         self._blocks: dict[int, dict[str, Any]] = {}
         self._input_tokens: int | None = None
         self._output_tokens = 0
+        self._cache_read = 0
+        self._cache_write = 0
         self._model = ""
 
     def add(self, event: Any) -> None:
@@ -185,8 +189,9 @@ class MessageEventAccumulator(StreamAccumulator):
             self._model = getattr(message, "model", "") or ""
             usage = getattr(message, "usage", None)
             if usage is not None:
-                self._input_tokens = usage.input_tokens
-                self._output_tokens = getattr(usage, "output_tokens", 0) or 0
+                tokens = _anthropic_usage(usage)
+                self._cache_read, self._cache_write = tokens.cache_read_tokens, tokens.cache_write_tokens
+                self._input_tokens, self._output_tokens = tokens.input_tokens, tokens.output_tokens
         elif kind == "content_block_start":
             block = event.content_block
             entry: dict[str, Any] = {"type": block.type, "text": getattr(block, "text", "") or "", "json": ""}
@@ -216,13 +221,32 @@ class MessageEventAccumulator(StreamAccumulator):
                 tool_calls.append({"name": block["name"], "arguments": block["json"] or "{}", "id": block["id"]})
         usage = None
         if self._input_tokens is not None:
-            usage = TokenUsage(input_tokens=self._input_tokens, output_tokens=self._output_tokens)
+            usage = TokenUsage(self._input_tokens, self._output_tokens, self._cache_read, self._cache_write)
         return NormalizedResponse(
             content="".join(texts) if texts else None,
             tool_calls=tool_calls or None,
             token_usage=usage,
             raw_metadata={"model": self._model} if self._model else {},
         )
+
+
+def _anthropic_usage(usage: Any) -> TokenUsage:
+    """Anthropic counts cache reads and writes apart from ``input_tokens``; agentverify's ``input_tokens`` holds them all."""
+    read = token_count(getattr(usage, "cache_read_input_tokens", 0))
+    write = token_count(getattr(usage, "cache_creation_input_tokens", 0))
+    return TokenUsage(token_count(getattr(usage, "input_tokens", 0)) + read + write, token_count(getattr(usage, "output_tokens", 0)), read, write)
+
+
+def _anthropic_usage_fields(tokens: TokenUsage | None) -> dict[str, int]:
+    """The usage a replayed response reports, in Anthropic's own split: input without the cache, and the cache apart."""
+    if tokens is None:
+        return {"input_tokens": 0}
+    fields = {"input_tokens": tokens.input_tokens - tokens.cache_read_tokens - tokens.cache_write_tokens}
+    if tokens.cache_read_tokens:
+        fields["cache_read_input_tokens"] = tokens.cache_read_tokens
+    if tokens.cache_write_tokens:
+        fields["cache_creation_input_tokens"] = tokens.cache_write_tokens
+    return fields
 
 
 def message_events(normalized: NormalizedResponse) -> list[dict[str, Any]]:
@@ -239,7 +263,7 @@ def message_events(normalized: NormalizedResponse) -> list[dict[str, Any]]:
                 "model": normalized.raw_metadata.get("model", "") or "claude-replayed",
                 "stop_reason": None,
                 "stop_sequence": None,
-                "usage": {"input_tokens": tokens.input_tokens if tokens else 0, "output_tokens": 0},
+                "usage": {**_anthropic_usage_fields(tokens), "output_tokens": 0},
             },
         }
     ]
@@ -341,10 +365,7 @@ class AnthropicAdapter(LLMProviderAdapter, StreamingWire):
 
         token_usage: TokenUsage | None = None
         if raw_response.usage is not None:
-            token_usage = TokenUsage(
-                input_tokens=raw_response.usage.input_tokens,
-                output_tokens=raw_response.usage.output_tokens,
-            )
+            token_usage = _anthropic_usage(raw_response.usage)
 
         return NormalizedResponse(
             content=content,
@@ -380,10 +401,8 @@ class AnthropicAdapter(LLMProviderAdapter, StreamingWire):
 
         usage: _Usage | None = None
         if normalized.token_usage is not None:
-            usage = _Usage(
-                input_tokens=normalized.token_usage.input_tokens,
-                output_tokens=normalized.token_usage.output_tokens,
-            )
+            fields = _anthropic_usage_fields(normalized.token_usage)  # Anthropic's split: the cache apart from input_tokens
+            usage = _Usage(output_tokens=normalized.token_usage.output_tokens, **fields)
 
         model = normalized.raw_metadata.get("model", "")
         message_id = normalized.raw_metadata.get("id", "")

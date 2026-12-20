@@ -26,7 +26,7 @@ from agentverify.cassette.adapters.base import (
     StreamAccumulator,
     StreamingWire,
 )
-from agentverify.models import TokenUsage
+from agentverify.models import TokenUsage, token_count
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -74,6 +74,14 @@ def _ensure_boto3_installed() -> None:
 # ---------------------------------------------------------------------------
 
 
+
+
+def _bedrock_usage(usage: dict[str, Any]) -> TokenUsage:
+    """Bedrock's Converse counts cache reads and writes apart from ``inputTokens``; agentverify's ``input_tokens`` holds them all."""
+    read = token_count(usage.get("cacheReadInputTokens", 0))
+    write = token_count(usage.get("cacheWriteInputTokens", 0))
+    return TokenUsage(token_count(usage.get("inputTokens", 0)) + read + write, token_count(usage.get("outputTokens", 0)), read, write)
+
 class ConverseStreamAccumulator(StreamAccumulator):
     """Collects ``ConverseStream`` events into one response."""
 
@@ -103,7 +111,7 @@ class ConverseStreamAccumulator(StreamAccumulator):
         elif "metadata" in event:
             usage = event["metadata"].get("usage")
             if usage is not None:
-                self._usage = TokenUsage(input_tokens=usage.get("inputTokens", 0), output_tokens=usage.get("outputTokens", 0))
+                self._usage = _bedrock_usage(usage)
 
     def result(self) -> NormalizedResponse:
         content: list[dict[str, Any]] = []
@@ -220,10 +228,7 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
         token_usage: TokenUsage | None = None
         usage = raw_response.get("usage")
         if usage is not None:
-            token_usage = TokenUsage(
-                input_tokens=usage.get("inputTokens", 0),
-                output_tokens=usage.get("outputTokens", 0),
-            )
+            token_usage = _bedrock_usage(usage)
 
         return NormalizedResponse(
             content=content,
@@ -269,10 +274,14 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
         }
 
         if normalized.token_usage is not None:
+            tokens = normalized.token_usage
+            cached = tokens.cache_read_tokens + tokens.cache_write_tokens
             result["usage"] = {
-                "inputTokens": normalized.token_usage.input_tokens,
-                "outputTokens": normalized.token_usage.output_tokens,
-                "totalTokens": normalized.token_usage.total_tokens,
+                "inputTokens": tokens.input_tokens - cached,
+                "outputTokens": tokens.output_tokens,
+                "totalTokens": tokens.total_tokens,
+                **({"cacheReadInputTokens": tokens.cache_read_tokens} if tokens.cache_read_tokens else {}),
+                **({"cacheWriteInputTokens": tokens.cache_write_tokens} if tokens.cache_write_tokens else {}),
             }
         # Without recorded usage the key is left out, as in a real response without usage.
 

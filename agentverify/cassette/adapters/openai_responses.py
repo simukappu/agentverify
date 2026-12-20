@@ -22,7 +22,7 @@ from agentverify.cassette.adapters.base import (
     fallback_call_id,
     replayed_sdk_stream,
 )
-from agentverify.models import TokenUsage
+from agentverify.models import TokenUsage, token_count
 
 def _plain(value: Any) -> Any:
     """Return a dict for SDK objects (input items can be pydantic models)."""
@@ -199,7 +199,9 @@ def normalize_response(raw_response: Any) -> NormalizedResponse:
     token_usage = None
     usage = getattr(raw_response, "usage", None)
     if usage is not None:
-        token_usage = TokenUsage(input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
+        details = getattr(usage, "input_tokens_details", None)
+        cached = token_count(getattr(details, "cached_tokens", 0)) if details is not None else 0
+        token_usage = TokenUsage(usage.input_tokens, usage.output_tokens, cached)
 
     return NormalizedResponse(
         content="".join(texts) if texts else None,

@@ -75,6 +75,16 @@ class TestFromStrands:
         assert er.token_usage.output_tokens == 50
         assert er.token_usage.total_tokens == 150
 
+    def test_token_usage_counts_the_cache_into_input_tokens(self):
+        """Strands counts cache reads and writes apart from inputTokens, as Bedrock does; input_tokens holds them all."""
+        result = _make_strands_result(
+            metrics={"inputTokens": 10, "outputTokens": 5, "cacheReadInputTokens": 100, "cacheWriteInputTokens": 20},
+        )
+
+        er = from_strands(result)
+
+        assert er.token_usage == TokenUsage(130, 5, 100, 20)
+
     def test_token_usage_none_when_no_metrics(self):
         """token_usage is None when metrics attribute is absent."""
         result = _make_strands_result()

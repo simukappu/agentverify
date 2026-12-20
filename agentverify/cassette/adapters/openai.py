@@ -32,7 +32,7 @@ from agentverify.cassette.adapters.base import (
 )
 from agentverify.cassette.adapters._openai_raw import _RawResponseWrapper, tap_raw_or_stream, wrap_raw  # noqa: F401 — re-exported
 from agentverify.cassette.adapters.openai_responses import ResponsesWire
-from agentverify.models import TokenUsage
+from agentverify.models import TokenUsage, token_count
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -88,6 +88,15 @@ def _ensure_openai_installed() -> None:
 # ---------------------------------------------------------------------------
 
 
+
+
+def _openai_usage(usage: Any) -> TokenUsage:
+    """Chat Completions usage (OpenAI, and LiteLLM's for every provider): ``prompt_tokens`` already holds the cached tokens; a cache write is reported only by some providers through LiteLLM."""
+    details = getattr(usage, "prompt_tokens_details", None)
+    read = token_count(getattr(details, "cached_tokens", 0)) if details is not None else 0
+    write = token_count(getattr(usage, "cache_creation_input_tokens", 0))
+    return TokenUsage(token_count(getattr(usage, "prompt_tokens", 0)), token_count(getattr(usage, "completion_tokens", 0)), read, write)
+
 class ChatChunkAccumulator(StreamAccumulator):
     """Collects ``ChatCompletionChunk`` objects (or LiteLLM's ``ModelResponseStream``) into one response."""
 
@@ -101,7 +110,7 @@ class ChatChunkAccumulator(StreamAccumulator):
         self._model = getattr(chunk, "model", None) or self._model
         usage = getattr(chunk, "usage", None)
         if usage is not None and getattr(usage, "prompt_tokens", None) is not None:
-            self._usage = TokenUsage(input_tokens=usage.prompt_tokens, output_tokens=usage.completion_tokens)
+            self._usage = _openai_usage(usage)
         for choice in getattr(chunk, "choices", None) or []:
             delta = getattr(choice, "delta", None)
             if delta is None or getattr(choice, "index", 0):
@@ -255,10 +264,7 @@ class OpenAIAdapter(LLMProviderAdapter, StreamingWire):
         token_usage: TokenUsage | None = None
         usage = getattr(raw_response, "usage", None)  # litellm.ModelResponse drops a None usage
         if usage is not None:
-            token_usage = TokenUsage(
-                input_tokens=usage.prompt_tokens,
-                output_tokens=usage.completion_tokens,
-            )
+            token_usage = _openai_usage(usage)
 
         return NormalizedResponse(
             content=content,

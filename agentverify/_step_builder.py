@@ -127,17 +127,13 @@ def tool_calls_from_response(
 
 def aggregate_token_usage(steps: list[Step]) -> TokenUsage | None:
     """Sum token usage across all steps, or return None if none have it."""
-    total_input = 0
-    total_output = 0
-    has = False
-    for s in steps:
-        if s.token_usage is not None:
-            has = True
-            total_input += s.token_usage.input_tokens
-            total_output += s.token_usage.output_tokens
-    if not has:
+    usages = [s.token_usage for s in steps if s.token_usage is not None]
+    if not usages:
         return None
-    return TokenUsage(input_tokens=total_input, output_tokens=total_output)
+    total = TokenUsage()
+    for usage in usages:
+        total = total + usage
+    return total
 
 
 def final_output_from_steps(steps: list[Step]) -> str | None:

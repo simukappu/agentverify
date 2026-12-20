@@ -11,7 +11,7 @@ import json
 import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Mapping, Optional
 
 
 @dataclass(frozen=True)
@@ -40,14 +40,45 @@ class ToolCall:
 
 @dataclass
 class TokenUsage:
-    """Token consumption breakdown."""
+    """Token consumption breakdown.
+
+    ``input_tokens`` counts every input token the model read, cached or not, for every provider; ``cache_read_tokens`` and ``cache_write_tokens`` are the parts of it read from and written to a prompt cache, which are priced apart.
+    """
 
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
     @property
     def total_tokens(self) -> int:
         return self.input_tokens + self.output_tokens
+
+    def to_dict(self) -> dict[str, int]:
+        """The counts as a dict; the cache counts only when there are any, so a run without caching keeps its old shape."""
+        data = {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
+        if self.cache_read_tokens:
+            data["cache_read_tokens"] = self.cache_read_tokens
+        if self.cache_write_tokens:
+            data["cache_write_tokens"] = self.cache_write_tokens
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "TokenUsage":
+        return cls(
+            input_tokens=int(data.get("input_tokens", 0) or 0),
+            output_tokens=int(data.get("output_tokens", 0) or 0),
+            cache_read_tokens=int(data.get("cache_read_tokens", 0) or 0),
+            cache_write_tokens=int(data.get("cache_write_tokens", 0) or 0),
+        )
+
+    def __add__(self, other: "TokenUsage") -> "TokenUsage":
+        return TokenUsage(
+            self.input_tokens + other.input_tokens,
+            self.output_tokens + other.output_tokens,
+            self.cache_read_tokens + other.cache_read_tokens,
+            self.cache_write_tokens + other.cache_write_tokens,
+        )
 
 
 StepSource = Literal["llm", "probe", "tool"]
@@ -84,6 +115,11 @@ def _agent_named(target: str, later_steps: list[Any]) -> str:
         if s.agent is not None and _same_agent(s.agent, target):
             return s.agent
     return target
+
+
+def token_count(value: Any) -> int:
+    """A token count a provider reported: an int (not a bool), else 0 (the field is missing, ``None``, or not a number)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _at(value: Any) -> Optional[datetime]:
@@ -207,14 +243,7 @@ class Step:
             "tool_results": list(self.tool_results),
             "output": self.output,
             "duration_ms": self.duration_ms,
-            "token_usage": (
-                {
-                    "input_tokens": self.token_usage.input_tokens,
-                    "output_tokens": self.token_usage.output_tokens,
-                }
-                if self.token_usage is not None
-                else None
-            ),
+            "token_usage": self.token_usage.to_dict() if self.token_usage is not None else None,
             "input_context": self.input_context,
             "tool_results_meta": (
                 [dict(m) for m in self.tool_results_meta]
@@ -245,11 +274,7 @@ class Step:
 
         token_usage = None
         if data.get("token_usage") is not None:
-            tu = data["token_usage"]
-            token_usage = TokenUsage(
-                input_tokens=tu.get("input_tokens", 0),
-                output_tokens=tu.get("output_tokens", 0),
-            )
+            token_usage = TokenUsage.from_dict(data["token_usage"])
 
         source = data.get("source", "llm")
         if source not in ("llm", "probe", "tool"):
@@ -386,11 +411,7 @@ class ExecutionResult:
         """
         token_usage = None
         if data.get("token_usage") is not None:
-            tu = data["token_usage"]
-            token_usage = TokenUsage(
-                input_tokens=tu.get("input_tokens", 0),
-                output_tokens=tu.get("output_tokens", 0),
-            )
+            token_usage = TokenUsage.from_dict(data["token_usage"])
 
         if "steps" in data and data["steps"] is not None:
             steps = [Step.from_dict(s) for s in data["steps"]]
@@ -443,10 +464,7 @@ class ExecutionResult:
         }
 
         if self.token_usage is not None:
-            result["token_usage"] = {
-                "input_tokens": self.token_usage.input_tokens,
-                "output_tokens": self.token_usage.output_tokens,
-            }
+            result["token_usage"] = self.token_usage.to_dict()
         else:
             result["token_usage"] = None
 

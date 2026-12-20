@@ -51,10 +51,7 @@ def _serialize_response(response: NormalizedResponse) -> dict[str, Any]:
         "tool_calls": response.tool_calls,
     }
     if response.token_usage is not None:
-        data["token_usage"] = {
-            "input_tokens": response.token_usage.input_tokens,
-            "output_tokens": response.token_usage.output_tokens,
-        }
+        data["token_usage"] = response.token_usage.to_dict()
     else:
         data["token_usage"] = None
     if response.raw_metadata.get("model"):  # the model version the provider answered with
@@ -77,10 +74,7 @@ def _deserialize_response(data: dict[str, Any]) -> NormalizedResponse:
     token_usage: TokenUsage | None = None
     tu = data.get("token_usage")
     if tu is not None:
-        token_usage = TokenUsage(
-            input_tokens=tu.get("input_tokens", 0),
-            output_tokens=tu.get("output_tokens", 0),
-        )
+        token_usage = TokenUsage.from_dict(tu)
     return NormalizedResponse(
         content=data.get("content"),
         tool_calls=data.get("tool_calls"),
