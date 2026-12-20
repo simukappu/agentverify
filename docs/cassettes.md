@@ -61,7 +61,7 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 - Replay returns the recorded result only. What a tool does to the agent's own state is not replayed: Google ADK `tool_context.state`, Pydantic AI `deps`, an OpenAI Agents SDK context object, or anything else the tool changes in the process. LangChain tool callbacks (`on_tool_start` / `on_tool_end`) do not fire for a replayed call either. Pass `replay_tools=False` when a test depends on these.
 - MCP servers still start on replay, since the agent lists their tools.
 - Cassettes recorded before 0.7.0 have no `tool_executions`, and their tools run for real.
-- Each recorded tool call keeps when it started (`at`, UTC ISO 8601; from 0.14.0). With `replay_tools=False`, the cassette keeps only each call's name, step, and start time (`tool_times`, from 1.0), so time rules still work while the tools run for real on replay. Replay gives it to `ToolCall.at` and to the call's trace event, so time rules (`within=`, `AGE_AT_MOST`) work on a cassette's run and on live-run samples. Calls recorded earlier, and framework adapters, have no time.
+- Each recorded tool call keeps when it started (`at`, UTC ISO 8601; from 0.14.0) and how long it took (`elapsed_ms`, from 1.0), as each LLM call keeps its `elapsed_ms`. With `replay_tools=False`, the cassette keeps only each call's name, step, start time, and duration (`tool_times`, from 1.0), while the tools run for real on replay. Replay gives the start time to `ToolCall.at` and to the call's trace event, so time rules (`within=`, `AGE_AT_MOST`) work on a cassette's run and on live-run samples. Calls recorded earlier, and framework adapters, have no time.
 
 ## Sanitization
 
@@ -137,7 +137,7 @@ Request matching leaves tool results alone. Drift compares the rest: tool result
 
 Which tests run again: only a test that uses the `cassette` fixture, failed, and had a replay find a stale cassette, and only once. A test without a cassette, or one that failed for another reason, is reported as it ran. Because agentverify runs the cassette tests itself in this mode, pytest-rerunfailures' `--reruns` does not apply to them (pytest warns when both are given), and the code of a re-run test, outside its cassettes too, runs twice.
 
-Recording runs the real tools, as `record` does. Running a test again takes the command-line option; `cassette(mode="record-stale")` records missing and expired cassettes, but a cassette that no longer fits fails as in replay. A `mode=` passed to `cassette(...)` wins over the option. The listed places leave out what the cassette's `match_ignore` leaves out.
+Recording runs the real tools, as `record` does. Only `--cassette-mode=record-stale` runs a test again; `cassette(mode="record-stale")` records missing and expired cassettes, but a cassette that no longer fits fails as in replay. A `mode=` passed to `cassette(...)` wins over the option. The listed places leave out what the cassette's `match_ignore` leaves out.
 
 ## Comparing Cassettes
 

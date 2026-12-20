@@ -14,6 +14,50 @@ Under `--agentverify-live`:
 
 `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, and `--agentverify-results` need `--agentverify-live`.
 
+## Cost per Task
+
+On a fixed set of tasks: what does a solved task cost, where do the money and the time go, and did a change bring the cost down without bringing the pass rate down with it? The tasks are your tests; tests of the same difficulty can share a group:
+
+```python
+@pytest.mark.agentverify(runs=10, group="renewal")
+def test_renews_a_book(cassette):
+    ...
+```
+
+```bash
+pytest --agentverify-live --agentverify-results=before.jsonl
+# change the prompt, the model, or a tool, then
+pytest --agentverify-live --agentverify-results=after.jsonl
+agentverify compare before.jsonl after.jsonl --by group
+```
+
+```
+renewal  (50 runs -> 50 runs)
+  pass rate                     100% -> 66%             -34% [-48%, -20%]           lower
+  cost per run (USD)         0.00072 -> 0.00020     -0.00052 [-0.00064, -0.00040]   lower
+  cost per pass (USD)        0.00072 -> 0.00030     -0.00042 [-0.00055, -0.00027]   lower
+  time per run (ms)            3,779 -> 3,521           -257 [-811, +275]           no clear change
+  LLM time per run (ms)        3,707 -> 3,454           -254 [-822, +277]           no clear change
+  tool time per run (ms)           4 -> 3                 -1 [-2, +0]               no clear change
+  tokens per run               4,925 -> 4,517           -408 [-1,332, +542]         no clear change
+  cost per run by model (USD): us.anthropic.claude-haiku-5-5 0.00072 -> -; us.amazon.nova-micro-v1:0 - -> 0.00020
+```
+
+That is the [library example](../examples/strands-library-book-renewal/README.md#cost-per-renewal) moving from Claude Haiku 5.5 to Amazon Nova Micro: the cost per pass went down, and so did the pass rate. Both show, so the trade-off is a decision you make, not one you miss.
+
+- **Cost.** Each run's cost is priced call by call, with the cache read and written at its own rates (`TokenUsage.cache_read_tokens`, `cache_write_tokens`).
+  - Prices come from the table LiteLLM publishes with its package when LiteLLM is installed (`agentverify[litellm]`), read from disk, never from the network.
+  - A prices file of your own overrides it model by model, for discounts, regions, and contracts: `agentverify_prices = "prices.toml"` in the pytest settings, or `--agentverify-prices=prices.toml`. It holds USD per 1M tokens, `[models."<model id>"]` with `input`, `output`, and optionally `cache_read`, `cache_write`; `"none"` turns pricing off.
+  - A model with no price leaves the run's cost empty, and the summary names it.
+  - A cassette's `ExecutionResult.total_cost_usd` is filled too: always when it records or runs live, and on replays only when a prices setting is given, so that a replay's cost does not change with what is installed. `assert_cost(max_cost_usd=...)` then checks it.
+  - `estimate_cost(result)` prices any `ExecutionResult` (an adapter's, `from_otel`'s) from its steps' `model` and `token_usage`.
+- **Per task.** The [results file](#the-results-file) has a `cost` row for each test and each group: the mean, p50, p90, and max of the cost, tokens, and time per run, and **the cost per passed run** (the total cost over the passed runs: a failed run costs money too). The end of the session prints a line for each: `cost per run p50 $0.0104 p90 $0.0131 · per pass $0.0131 · time p50 6.1s (LLM 5.2s, tools 0.7s)`.
+- **Where it goes.** Each run row splits the cost and tokens by model, and the time between LLM calls and tool calls (cassettes keep how long each took, `elapsed_ms`).
+- **Did it go down.** `agentverify compare` takes two results files and, per test (or `--by group`), shows how each measure changed, with a 95% interval from resampling the runs (a fixed seed: the same files give the same output), and whether it is lower, higher, or no clear change. A cost drop that came with a pass-rate drop shows as both. It notes when the two files used different prices.
+- **Limits.** `@pytest.mark.agentverify(runs=10, max_cost_per_pass=0.02, max_cost_p90=0.03, max_duration_p90_ms=15000)` fails the test after its live runs when a measure is over its limit, or cannot be checked (no price, no passed run). Outside a live session the limits do nothing.
+
+agentverify runs the same tasks under the same conditions and compares. Storing runs over time, dashboards, and watching production traffic are what observability tools do; their traces can still come in through `from_otel` and go through `estimate_cost` and the same assertions.
+
 ## A Budget for Live Runs
 
 `--agentverify-max-calls=N` and `--agentverify-max-tokens=N` cap what a session's live runs may use: LLM calls, or input and output tokens, counted from what the live runs' cassettes record. Once the budget is spent, the remaining runs do not start: they are skipped, the summary says why, and the results file has them as `skipped` runs with the reason in `error`, outside the pass rates. A test none of whose runs started is reported as skipped.
@@ -43,9 +87,10 @@ A sample's `metadata.sample` holds the run, the test, and the run's input and ou
 
 | `type` | Fields |
 |---|---|
-| `run` | `test`, `run`, `outcome` (`passed` / `failed` / `skipped`), `error` (the first line of each failure), `models` (requested), `response_models` (answered), `input_tokens`, `output_tokens`, `duration_ms`, `samples` |
+| `run` | `test`, `group`, `run`, `outcome` (`passed` / `failed` / `skipped`), `error` (the first line of each failure), `models` (requested), `response_models` (answered), `input_tokens` (cached included), `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd` (`null` without a price for every call), `unpriced`, `llm_calls`, `tool_calls`, `duration_ms`, `llm_ms`, `tool_ms`, `by_model` (calls, tokens, and cost per model), `samples` |
 | `assert` | `test`, `run`, `assertion`, `tag`, `passed`, `error` |
 | `summary` | `test`, `assertion` (`null` for the test as a whole), `tag`, `passed`, `runs`, `rate`, `wilson_low` / `wilson_high` (the 95% Wilson interval), `pass_at_k` and `pass_hat_k` |
+| `cost` | `test` or `group`, `runs`, `passed`, `prices` (where they came from), `cost_usd`, `tokens`, `duration_ms`, `llm_ms`, `tool_ms` (each `mean` / `p50` / `p90` / `max` / `total`), `cost_per_pass`, `by_model`, `unpriced` |
 
 `pass_at_k[k]` estimates the chance that at least one of k runs passes and `pass_hat_k[k]` that all k pass, for every k up to the number of runs (the unbiased estimates from c passes in n runs: 1 − C(n−c, k)/C(n, k) and C(c, k)/C(n, k)). A test's summary counts its runs that did not skip; an assertion's counts the runs that reached it.
 

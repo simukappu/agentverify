@@ -11,7 +11,7 @@
 agentverify is a pytest plugin, with a small `agentverify` command. The same tests do three things:
 
 - **Test** what the agent did, deterministically: tool call sequences and arguments, step-to-step data flow, handoffs, tool results, cost and latency, and what the model was sent. Cassettes record the LLM and tool calls once and replay them in CI with no key and no cost, and fail when the prompt or a tool schema changed.
-- **Measure** the agent on the live model: run the same tests again and again for every assertion's pass rate, put faults with a known answer into tool results, and calibrate the judge you use against them.
+- **Measure** the agent on the live model: how often each assertion passes, what a solved task costs, and whether a change made either better or worse. Faults with a known answer, put into tool results, measure the judge you use.
 - **Verify** its runs against rules about order and timing: an approval before acting, within ten minutes, once per approval, and the [Dogwood](https://github.com/dogwood-policy/dogwood) policies a tool gateway enforces.
 
 ![agentverify failure output: a supervisor that skipped the research agent, and a math step that ignored the previous step's result](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/multi-agent.png)
@@ -24,7 +24,7 @@ When I started building agents that call tools in a loop, I ran into a failure m
 
 What I wanted was boring. Run the agent once, record what it did, and assert on it in CI like any other function: the tool sequence, the arguments, the cost, the steps where one tool's output feeds the next. Review the recording in the PR next to the prompt change that produced it. No judge model, no scoring, no cloud account.
 
-Then the next questions. A passing replay shows that one recorded run passed: how often does the live model pass? Running the same assertions against it again and again measures that, and faults with a known answer measure the judge you add on top. And some rules are about a whole run, such as an approval before acting: checking each run against them verifies it. agentverify still has no judge of its own.
+Then the next questions. A passing replay shows that one recorded run passed: how often does the live model pass, and what does a passed task cost? Running the same assertions against it again and again measures both, and faults with a known answer measure the judge you add on top. And some rules are about a whole run, such as an approval before acting: checking each run against them verifies it. agentverify still has no judge of its own.
 
 This is probably for you if:
 
@@ -32,13 +32,14 @@ This is probably for you if:
 - You want prompt and tool changes reviewed in PRs via a concrete diff, not an informal "looks fine locally" signoff
 - You're building on MCP servers and need to pin down which tools get called with which arguments
 - You want token, cost, and latency budgets enforced in CI, not caught only on the billing dashboard
+- You're choosing a model or a prompt and want to know what a solved task costs, not just the price per token
 - You use an LLM judge and want to know how often it misses a broken run
 - Your agent must keep rules about order, such as an approval before acting or the policies its tool gateway enforces, and you want each run checked against them
 
 agentverify tests, measures, and verifies what the agent did. It runs next to a quality-evaluation tool, not instead of one:
 
 - **On every PR: agentverify replay.** Assert what the agent did in pytest, and check the recorded runs against your rules. Replay calls no LLM and no tool, needs no secret or cloud account, and runs in seconds. The same assertions also run on [production traces](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md#production-traces).
-- **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate and the samples to compare ([Live Runs and Measuring](#live-runs-and-measuring)).
+- **On a schedule: agentverify live runs.** The same tests against the live model, several runs each, for every assertion's pass rate, the cost per task, and the samples to compare ([Live Runs and Measuring](#live-runs-and-measuring)).
 - **On staging, on a schedule: a judge-based evaluator** such as Amazon Bedrock AgentCore Evaluations, DeepEval, or LangSmith. Score answer quality and run datasets, where the judge model's cost is worth paying, and check the judge with [`calibrate_judge`](https://github.com/simukappu/agentverify/blob/main/docs/faults.md#calibrating-a-judge).
 
 ## Install
@@ -326,6 +327,18 @@ Under `--agentverify-live`, each cassette calls the real model and tools and nev
 
 ![Ten live runs of a home agent: the tool-call assertions pass every time, the wording of the alert fails three times in ten, and agentverify power shows how long each re-check schedule takes to notice](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/live-runs.png)
 
+The same runs measure what a task costs. Each run records its cost (priced call by call from LiteLLM's table, or a prices file of your own), tokens, and LLM and tool time. Tests of the same difficulty share a `group=`, and the results file gets the cost per passed run, since a failed run costs money too.
+
+Change the prompt, the model, or a tool, run again, and `agentverify compare` shows whether the cost per pass went down, and whether the pass rate went down with it. `max_cost_per_pass=` and `max_cost_p90=` fail a live test that goes over ([docs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md#cost-per-task)).
+
+```bash
+agentverify compare before.jsonl after.jsonl --by group
+```
+
+![agentverify compare on the library example: Claude Haiku 5.5 to Amazon Nova Micro lowers the cost per pass and the pass rate; Claude Haiku 5.5 to GPT-6 Luna lowers the cost per pass with no clear change in the pass rate](https://raw.githubusercontent.com/simukappu/agentverify/main/docs/screenshots/cost-compare.png)
+
+In the [library example](https://github.com/simukappu/agentverify/tree/main/examples/strands-library-book-renewal#cost-per-renewal), two models cost less per renewal than Claude Haiku 5.5. Amazon Nova Micro, cheaper per token, also passes less often. GPT-6 Luna, the same price per token, takes fewer tokens, and its pass rate shows no clear change.
+
 Then, from what was measured:
 
 - **Diffs**: `agentverify diff recording.yaml sample.yaml` lists where two cassettes differ, never the values ([docs](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md#comparing-cassettes)).
@@ -374,7 +387,7 @@ The [`examples/`](https://github.com/simukappu/agentverify/tree/main/examples) d
 | Example | Framework | Description |
 |---|---|---|
 | [`strands-weather-forecaster`](https://github.com/simukappu/agentverify/tree/main/examples/strands-weather-forecaster) | Strands Agents + Bedrock | Two-step ReAct that discovers a forecast URL, then calls it (the [Real-World Example](#testing-strands-weather-forecaster)) |
-| [`strands-library-book-renewal`](https://github.com/simukappu/agentverify/tree/main/examples/strands-library-book-renewal) | Strands Agents + Bedrock | The official Library Book Renewal sample: its workflow and data-passing requirements as temporal rules, and its 30-day limit as its own Cedar policy, on two agent versions in five scenarios (the [Real-World Example](#verifying-strands-library-book-renewal)) |
+| [`strands-library-book-renewal`](https://github.com/simukappu/agentverify/tree/main/examples/strands-library-book-renewal) | Strands Agents + Bedrock | The official Library Book Renewal sample: its requirements as temporal rules and its own Cedar policy (the [Real-World Example](#verifying-strands-library-book-renewal)), and the cost per renewal of its three versions on three low-priced models |
 | [`openai-agents-llm-as-a-judge`](https://github.com/simukappu/agentverify/tree/main/examples/openai-agents-llm-as-a-judge) | OpenAI Agents SDK | Probabilistic generator ↔ evaluator refinement loop, frozen into a deterministic test: round 2 must consume round 1's feedback |
 | [`openai-agents-litellm-provider`](https://github.com/simukappu/agentverify/tree/main/examples/openai-agents-litellm-provider) | OpenAI Agents SDK + LiteLLM + Bedrock | Async agent (`Runner.run` → `litellm.acompletion`) with a weather tool, cassette opened inside a coroutine |
 | [`google-adk-agent-team`](https://github.com/simukappu/agentverify/tree/main/examples/google-adk-agent-team) | Google ADK + LiteLLM + Bedrock | The ADK tutorial's agent team: a weather agent delegating greetings and farewells to sub-agents, with the delegation route and each agent's tools asserted |
@@ -411,7 +424,7 @@ We want agentverify to become the way people test, measure, and verify agents: t
 | [Assertions](https://github.com/simukappu/agentverify/blob/main/docs/assertions.md) | every assertion, step-level checks, handoffs, tool results, what the model was sent, production traces, error messages |
 | [Cassettes](https://github.com/simukappu/agentverify/blob/main/docs/cassettes.md) | what is recorded, streaming, tool replay, request matching, drift, re-recording, diffs, expiry, sanitization |
 | [Frameworks, providers, and mocking](https://github.com/simukappu/agentverify/blob/main/docs/frameworks.md) | building an `ExecutionResult`, the adapters, custom converters, provider extras, `MockLLM` |
-| [Live runs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md) | samples, every assertion's pass rate, the results file, budgets, re-check schedules |
+| [Live runs](https://github.com/simukappu/agentverify/blob/main/docs/live-runs.md) | samples, every assertion's pass rate, cost per task and `agentverify compare`, the results file, budgets, re-check schedules |
 | [Faults and judges](https://github.com/simukappu/agentverify/blob/main/docs/faults.md) | faults in tool results, judge calibration |
 | [Runtime verification](https://github.com/simukappu/agentverify/blob/main/docs/runtime-verification.md) | traces, temporal rules, Dogwood policies, related work |
 | [Tool results](https://github.com/simukappu/agentverify/blob/main/docs/tool-results.md) and [handoffs](https://github.com/simukappu/agentverify/blob/main/docs/handoffs.md) | how each framework's errors and handoffs are read |

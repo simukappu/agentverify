@@ -70,7 +70,7 @@ The conditions are the part of JSON Schema that tool parameter schemas use (`typ
 
 ### Budgets and Final Output
 
-`token_usage` and `duration_ms` are filled in by the `cassette` fixture, `MockLLM`, and every adapter; `total_cost_usd` is yours to set, since a pricing table would go stale. Replay measures replay time, so check latency on a recording or a live run.
+`token_usage` is filled in by the `cassette` fixture, `MockLLM`, every adapter, and `from_otel`; `duration_ms` by the `cassette` fixture, `MockLLM`, and `from_otel`. A cassette fills `total_cost_usd` too, from LiteLLM's price table or a prices file of your own, when it records or runs live, and on replays when a prices setting is given ([prices](live-runs.md#cost-per-task)); for other results, set it yourself or use `estimate_cost(result)`. On replay, `result.duration_ms` is the replay's own time (each step keeps its recorded `duration_ms`), so check latency on a recording or a live run.
 
 ```python
 from agentverify import assert_cost, assert_final_output, assert_latency

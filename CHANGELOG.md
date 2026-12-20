@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Breaking Changes
+
+- **`input_tokens` counts every input token, cached or not, for every provider.** Anthropic and Bedrock report prompt-cache reads and writes apart from their input count, and so does Strands Agents; agentverify now adds them in (cassettes and `from_strands`), as OpenAI, Gemini, and LiteLLM already count them. Runs that use prompt caching on Anthropic, Bedrock, or Strands show more input tokens than before, and the cache parts are in the new `cache_read_tokens` and `cache_write_tokens`.
+- **A cassette's `total_cost_usd` is filled when it records or runs live and the model has a price** (LiteLLM installed, or a prices file), and on replays when a prices setting is given. `assert_cost(max_cost_usd=...)`, which passed when the cost was unknown, then checks it.
+
+### Features
+
+- **Cost per task.** On a fixed set of tasks, what a solved task costs, where the money and time go, and whether a change brought it down. See [docs/live-runs.md](docs/live-runs.md#cost-per-task).
+  - Prices come from LiteLLM's published table when LiteLLM is installed, and a prices file of your own (`agentverify_prices`, `--agentverify-prices`) overrides it model by model. `estimate_cost(result)` prices any result from its steps' new `model`.
+  - Live runs record each run's cost, cache tokens, LLM and tool time, and cost and tokens by model; cassettes keep how long each LLM and tool call took. `agentverify(group=...)` puts tests of the same difficulty together; the results file gets a `cost` row per test and group, with the cost per passed run.
+  - `agentverify compare BEFORE AFTER` shows the change in pass rate, cost per run and per pass, time, and tokens, with 95% intervals.
+  - `agentverify(max_cost_p90=..., max_cost_per_pass=..., max_duration_p90_ms=...)` fail a live test that goes over.
+
 ## 1.0.0rc2 (2026-12-12)
 
 ### Features

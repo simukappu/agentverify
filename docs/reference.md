@@ -19,6 +19,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Comparing cassettes | `cassette_diff`, the `agentverify diff` command | [cassettes.md](cassettes.md#comparing-cassettes) |
 | Faults | `mutate_cassette`, `ToolResultMutation`, `AppliedMutation`, `cassette(tool_mutations=...)`, the changes in `agentverify.faults` | [faults.md](faults.md) |
 | Judge calibration | `calibrate_judge`, `JudgePair`, `CalibrationReport` | [faults.md](faults.md#calibrating-a-judge) |
+| Cost per task | `estimate_cost`, `load_prices`, `Price`, `Prices`, the `agentverify(group=..., max_cost_p90=..., max_cost_per_pass=..., max_duration_p90_ms=...)` marker, `--agentverify-prices` and the `agentverify_prices` setting, the `agentverify compare` command, `TokenUsage.cache_read_tokens` / `cache_write_tokens`, `Step.model` | [live-runs.md](live-runs.md#cost-per-task) |
 | Checking schedules | `detection_power`, `DetectionPower`, the `agentverify power` command | [live-runs.md](live-runs.md#how-often-to-check) |
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](frameworks.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](frameworks.md#built-in-adapters) |
@@ -99,10 +100,10 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 
 | Key | Type | Description |
 |---|---|---|
-| `steps` | `list[dict]` | Each step has `index` (int), `source` (`"llm"` / `"probe"` / `"tool"`), `tool_calls` (list), `tool_results` (list), `tool_results_meta` (list or None, see [tool-results.md](tool-results.md)), `output` (str or None), `input_context` (dict or None), `name` (str or None), `agent` (str or None), `token_usage` (dict or None), `duration_ms` (float or None) |
+| `steps` | `list[dict]` | Each step has `index` (int), `source` (`"llm"` / `"probe"` / `"tool"`), `tool_calls` (list), `tool_results` (list), `tool_results_meta` (list or None, see [tool-results.md](tool-results.md)), `output` (str or None), `input_context` (dict or None), `name` (str or None), `agent` (str or None), `model` (str or None), `token_usage` (dict or None), `duration_ms` (float or None) |
 | `tool_calls` | `list[dict]` | A shortcut for one step: when `steps` is absent, the calls become a single step. Each has `name` (str, required), `arguments` (dict), `result` (any), `call_id` (str) |
-| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}` |
-| `total_cost_usd` | `float` or `None` | Set it yourself: it is not computed from tokens or read from cassettes |
+| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}`, and `cache_read_tokens` / `cache_write_tokens` when not zero (`input_tokens` counts them too) |
+| `total_cost_usd` | `float` or `None` | Filled by a cassette when the models have prices ([prices](live-runs.md#cost-per-task)); otherwise set it yourself, or use `estimate_cost(result)` |
 | `duration_ms` | `float` or `None` | Wall-clock time, filled in by the `cassette` fixture and `MockLLM` |
 | `final_output` | `str` or `None` | The agent's final text |
 | `handoffs` | `list[dict]` or `None` | `{"from_agent", "to_agent", "step"}` entries; without it, handoffs come from the steps' `agent` ([handoffs.md](handoffs.md)) |
@@ -112,7 +113,7 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 - `ExecutionResult.tool_calls`: every step's tool calls in order; `steps`, `handoffs`, `final_output`, `token_usage`, `total_cost_usd`, `duration_ms`
 - `Step.has_tool_error()`: whether any tool result at the step is a known error; `Step.tool_result_is_error(i)`: `True`, `False`, or `None` (unknown) for result `i`
 - `ToolCall(name, arguments, result=None, call_id=None, at=None)`: `call_id` and `at` (when the call started, from a cassette recorded by 0.14.0 or later) are not compared
-- `TokenUsage(input_tokens, output_tokens)` and its `total_tokens`
+- `TokenUsage(input_tokens, output_tokens, cache_read_tokens=0, cache_write_tokens=0)` and its `total_tokens`: `input_tokens` counts every input token, cached or not
 - `Handoff(from_agent, to_agent, step=None)`
 
 ## `assert_tool_calls_allowed` Conditions
