@@ -194,6 +194,7 @@ def _sanitize_response(
         tool_calls=_redact_value(resp.tool_calls, compiled) if resp.tool_calls is not None else None,
         token_usage=resp.token_usage,
         raw_metadata=_redact_value(resp.raw_metadata, compiled),
+        elapsed_ms=resp.elapsed_ms,
     )
 
 

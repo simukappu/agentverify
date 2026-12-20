@@ -124,7 +124,13 @@ def pytest_configure(config):  # type: ignore[no-untyped-def]
 
     option, ini = config.getoption("--agentverify-prices", default=None), config.getini("agentverify_prices")
     setting = option if isinstance(option, str) and option else ini if isinstance(ini, str) and ini else None
-    use_prices(load_prices(setting))
+    if setting is not None and setting.strip().lower() != "none" and setting is ini:
+        from pathlib import Path
+
+        root = getattr(config, "inipath", None)
+        if root is not None and not Path(setting).is_absolute():  # a path in the settings is relative to the settings file
+            setting = str(Path(root).parent / setting)
+    use_prices(load_prices(setting), chosen=setting is not None)
     config.addinivalue_line(
         "markers",
         "agentverify(runs=None, min_pass_rate=1.0, collect=True): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome)",
@@ -133,11 +139,12 @@ def pytest_configure(config):  # type: ignore[no-untyped-def]
 
 def pytest_collection_modifyitems(config, items):  # type: ignore[no-untyped-def]
     """Check the live-run settings of every marked test before any runs."""
-    from agentverify.live import _collects, live_settings
+    from agentverify.live import _collects, cost_settings, live_settings
 
     for item in items:
         if live_settings(item) is not None:
             _collects(item)
+            cost_settings(item)
 
 
 @pytest.hookimpl(tryfirst=True)

@@ -11,6 +11,8 @@ from agentverify import ExecutionResult, Step, TokenUsage
 from agentverify import pricing
 from agentverify.pricing import Price, Prices, call_cost, estimate_cost, load_prices, session_prices, unpriced, use_prices
 
+pytest_plugins = ["pytester"]
+
 
 @pytest.fixture
 def fake_litellm(tmp_path, monkeypatch):
@@ -88,3 +90,27 @@ def test_session_prices_default_and_override(fake_litellm):
     assert session_prices().source == "litellm 1.83.0"
     use_prices(Prices({"x": Price(1, 1)}, "test"))
     assert session_prices().source == "test" and unpriced(["x", "y"]) == ["y"]
+
+
+def test_a_prices_file_in_the_settings_is_relative_to_them(pytester):
+    import agentverify.plugin  # noqa: F401
+
+    pytester.makefile(".toml", prices='[models.m]\ninput = 1\noutput = 2\n')
+    pytester.makeini("[pytest]\nagentverify_prices = prices.toml\n")
+    pytester.mkdir("sub")
+    pytester.makepyfile(**{"sub/test_p": "from agentverify.pricing import session_prices\ndef test_p():\n    assert session_prices().price('m').output == 2\n"})
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(pytester.path / "sub")  # the file is found from the settings, not from where pytest runs
+        pytester.runpytest_inprocess("-p", "agentverify", "-c", str(pytester.path / "tox.ini"), str(pytester.path / "sub")).assert_outcomes(passed=1)
+    use_prices(None)
+
+
+def test_an_absolute_prices_file_in_the_settings_is_used_as_it_is(pytester, tmp_path):
+    import agentverify.plugin  # noqa: F401
+
+    prices = tmp_path / "elsewhere.toml"
+    prices.write_text('[models.m]\ninput = 1\noutput = 3\n')
+    pytester.makeini(f"[pytest]\nagentverify_prices = {prices}\n")
+    pytester.makepyfile("from agentverify.pricing import session_prices\ndef test_p():\n    assert session_prices().price('m').output == 3\n")
+    pytester.runpytest_inprocess("-p", "agentverify").assert_outcomes(passed=1)
+    use_prices(None)

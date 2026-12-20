@@ -119,6 +119,7 @@ def load_prices(setting: Union[str, Path, None] = None) -> Prices:
 
 
 _session: Optional[Prices] = None
+_set = False  # whether the prices in use were set on purpose (a prices setting, or use_prices)
 
 
 def session_prices() -> Prices:
@@ -129,10 +130,19 @@ def session_prices() -> Prices:
     return _session
 
 
-def use_prices(prices: Optional[Prices]) -> None:
-    """Set the prices in use (the pytest plugin does, from ``agentverify_prices``); ``None`` goes back to the default."""
-    global _session
+def use_prices(prices: Optional[Prices], chosen: bool = True) -> None:
+    """Set the prices in use (the pytest plugin does, from ``agentverify_prices``); ``None`` goes back to the default.
+
+    *chosen* says the prices were set on purpose (a prices setting): replays are priced only then, so their ``total_cost_usd`` does not change with what is installed. Live runs are always priced.
+    """
+    global _session, _set
     _session = prices
+    _set = prices is not None and chosen
+
+
+def prices_were_set() -> bool:
+    """Whether the prices in use were set on purpose, not just found (LiteLLM's table)."""
+    return _set
 
 
 def call_cost(model: Optional[str], usage: Optional[TokenUsage], prices: Optional[Prices] = None) -> Optional[float]:

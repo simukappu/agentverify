@@ -361,8 +361,8 @@ class LLMCassetteRecorder:
                 tools = None if tools is None else sanitize_tool_executions(tools, self._sanitize_patterns)
             document = _build_document(interactions, self._adapter.name, "", tools, self._saved_metadata())
             if not self.replay_tools and recorded:
-                # Only the name, step, and start time: no arguments or results, which replay_tools=False leaves out.
-                document["tool_times"] = [{k: v for k, v in (("name", e.name), ("step", e.step), ("at", e.at)) if v is not None} for e in recorded]
+                # Only the name, step, start time, and duration: no arguments or results, which replay_tools=False leaves out.
+                document["tool_times"] = [{k: v for k, v in (("name", e.name), ("step", e.step), ("at", e.at), ("elapsed_ms", e.elapsed_ms)) if v is not None} for e in recorded]
             try:
                 if self.before_write is not None:
                     self.before_write(copy.deepcopy(document))  # raises to stop the write; the old recording, if any, stays
@@ -678,7 +678,11 @@ class LLMCassetteRecorder:
             probe_tool_results_meta=self._probe_tool_results_meta,
             duration_ms=self._duration_ms,
         )
-        result.total_cost_usd = _interactions_cost(self._interactions)  # priced call by call (agentverify.pricing)
+        from agentverify.pricing import prices_were_set
+
+        # Priced call by call. A replay is priced only with prices set on purpose, so its cost (and assert_cost) does not depend on whether LiteLLM is installed.
+        if self._interactions and (self.mode != CassetteMode.REPLAY or prices_were_set()):
+            result.total_cost_usd = _interactions_cost(self._interactions)
         # When each tool call started, from the recording (replay) or this run (record): matched in order, by name and arguments.
         executions = self._recorded_tools if self.mode == CassetteMode.REPLAY else (self._tool_session.recorded if self._tool_session is not None else None)
         if self.mode == CassetteMode.REPLAY and not executions and self._tool_times:
@@ -724,19 +728,25 @@ def _model_of(request: NormalizedRequest, response: NormalizedResponse) -> str |
     return answered if isinstance(answered, str) and answered else (request.model or None)
 
 
-def _interactions_cost(interactions: list[tuple[NormalizedRequest, NormalizedResponse]]) -> float | None:
-    """What the calls cost, priced one by one; ``None`` when one that used tokens has no price."""
+def priced_call(request: NormalizedRequest, response: NormalizedResponse) -> float | None:
+    """What one call cost: priced by the version it answered with, else by the model asked for; ``None`` without a price or without usage (a call that reported none is not free)."""
     from agentverify.pricing import call_cost
 
-    total, priced = 0.0, False
+    if response.token_usage is None:
+        return None
+    cost = call_cost(_model_of(request, response), response.token_usage)
+    return cost if cost is not None or not request.model else call_cost(request.model, response.token_usage)
+
+
+def _interactions_cost(interactions: list[tuple[NormalizedRequest, NormalizedResponse]]) -> float | None:
+    """What the calls cost, priced one by one; ``None`` when one has no price or reported no usage. No calls cost nothing."""
+    total = 0.0
     for request, response in interactions:
-        if response.token_usage is None:
-            continue
-        cost = call_cost(_model_of(request, response), response.token_usage)
+        cost = priced_call(request, response)
         if cost is None:
             return None
-        total, priced = total + cost, True
-    return total if priced else None
+        total += cost
+    return total
 
 
 def _build_execution_result(
@@ -814,7 +824,7 @@ def _build_execution_result(
                 tool_calls=current_bucket["tool_calls"],
                 tool_results=combined_results,
                 output=current_bucket["output"],
-                duration_ms=None,
+                duration_ms=current_bucket["duration_ms"],
                 token_usage=current_bucket["token_usage"],
                 input_context=current_bucket["input_context"],
                 tool_results_meta=tool_results_meta,
@@ -838,6 +848,7 @@ def _build_execution_result(
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
                 "model": _model_of(request, response),
+                "duration_ms": response.elapsed_ms,
             }
         elif innermost == current_probe_id and innermost is not None:
             # Same probe, merge interactions.
@@ -845,6 +856,8 @@ def _build_execution_result(
                 tool_calls_from_response(response.tool_calls)
             )
             current_bucket["call_ids"] += _call_ids(response)
+            if response.elapsed_ms is not None:  # a merged step took as long as its calls
+                current_bucket["duration_ms"] = (current_bucket["duration_ms"] or 0.0) + response.elapsed_ms
             if response.content is not None:
                 current_bucket["output"] = response.content
             if response.token_usage is not None:
@@ -865,6 +878,7 @@ def _build_execution_result(
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
                 "model": _model_of(request, response),
+                "duration_ms": response.elapsed_ms,
             }
 
     flush_bucket()

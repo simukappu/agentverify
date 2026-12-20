@@ -301,8 +301,9 @@ class GeminiAdapter(LLMProviderAdapter, StreamingWire):
         usage = getattr(raw_response, "usage_metadata", None)
         if usage is not None:
             token_usage = TokenUsage(
-                input_tokens=getattr(usage, "prompt_token_count", 0) or 0,
-                output_tokens=getattr(usage, "candidates_token_count", 0) or 0,
+                # The tool-use prompt and the thinking are billed as input and output, apart from the prompt and the candidates.
+                input_tokens=token_count(getattr(usage, "prompt_token_count", 0)) + token_count(getattr(usage, "tool_use_prompt_token_count", 0)),
+                output_tokens=token_count(getattr(usage, "candidates_token_count", 0)) + token_count(getattr(usage, "thoughts_token_count", 0)),
                 cache_read_tokens=token_count(getattr(usage, "cached_content_token_count", 0)),  # part of prompt_token_count
             )
 

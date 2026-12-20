@@ -8,6 +8,7 @@ from __future__ import annotations
 import functools
 import inspect
 import itertools
+import time
 import secrets
 import warnings
 from abc import ABC, abstractmethod
@@ -41,6 +42,8 @@ class NormalizedResponse:
     tool_calls: list[dict[str, Any]] | None = None
     token_usage: TokenUsage | None = None
     raw_metadata: dict[str, Any] = field(default_factory=dict)
+    #: How long the call took when recorded, in milliseconds (a stream: until the caller finished reading it); ``None`` in older cassettes.
+    elapsed_ms: float | None = None
 
 
 # Fallback ids for tool calls recorded without one (cassettes from before ids were kept, MockLLM
@@ -591,26 +594,44 @@ def _stream_replayer(adapter: Any, kwargs: dict[str, Any], is_async: bool) -> Ca
 
 
 def _record(
-    recorder: LLMCassetteRecorder, adapter: Any, norm_req: NormalizedRequest, response: Any, streaming: bool
+    recorder: LLMCassetteRecorder, adapter: Any, norm_req: NormalizedRequest, response: Any, streaming: bool, started: float | None = None
 ) -> Any:
     """Record a live response and return it to the caller.
 
     A stream is recorded in request order, as an empty slot filled in when the caller finishes reading it (see :func:`record_stream`).
     """
     if streaming:
-        return record_stream(recorder, adapter, norm_req, response)
-    recorder.record(norm_req, adapter.normalize_response(response))
+        return record_stream(recorder, adapter, norm_req, response, started)
+    normalized = adapter.normalize_response(response)
+    if started is not None:
+        normalized.elapsed_ms = round((time.monotonic() - started) * 1000, 1)
+    recorder.record(norm_req, normalized)
     return response
 
 
-def record_stream(recorder: LLMCassetteRecorder, wire: StreamingWire, norm_req: NormalizedRequest, stream: Any) -> Any:
+class _TimedAccumulator:
+    """A stream accumulator that also notes when the last chunk came."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.last: float | None = None
+
+    def add(self, item: Any) -> None:
+        self.last = time.monotonic()
+        self.inner.add(item)
+
+    def result(self) -> NormalizedResponse:
+        return self.inner.result()  # type: ignore[no-any-return]
+
+
+def record_stream(recorder: LLMCassetteRecorder, wire: StreamingWire, norm_req: NormalizedRequest, stream: Any, started: float | None = None) -> Any:
     """Record a live stream: reserve its slot now, fill it in when the caller has read it.
 
     A stream the caller never finishes is filled in, with what was read, when the cassette closes. A stream that raises partway is dropped, as a call that raises records nothing: the framework's retry then takes the slot.
     """
     slot = NormalizedResponse()
     recorder.record(norm_req, slot)
-    accumulator = wire.stream_accumulator()
+    accumulator = _TimedAccumulator(wire.stream_accumulator())
     filled = False
 
     def finish(normalized: NormalizedResponse) -> None:
@@ -622,6 +643,9 @@ def record_stream(recorder: LLMCassetteRecorder, wire: StreamingWire, norm_req: 
                 if f.name == "raw_metadata":  # keep what record() put there (Bedrock's model id)
                     value = {**slot.raw_metadata, **value}
                 setattr(slot, f.name, value)
+            if started is not None:  # a stream takes until its last chunk, not until a caller that stopped reading closes the cassette
+                ended = accumulator.last if accumulator.last is not None else time.monotonic()
+                slot.elapsed_ms = round((ended - started) * 1000, 1)
 
     def fail() -> None:
         nonlocal filled
@@ -660,9 +684,10 @@ def call_sync(
     result = _replay_or_miss(recorder, adapter, norm_req, _stream_replayer(adapter, kwargs, False) if streaming else replayed)
     if result is not _REPLAY_MISS:
         return result
+    started = time.monotonic()
     with allow_live_call():  # the guards stay out of the way of what the real call does internally
         response = call_real()
-    return _record(recorder, adapter, norm_req, response, streaming)
+    return _record(recorder, adapter, norm_req, response, streaming, started)
 
 
 async def call_async(
@@ -685,6 +710,7 @@ async def call_async(
     result = _replay_or_miss(recorder, adapter, norm_req, _stream_replayer(adapter, kwargs, True) if streaming else replayed)
     if result is not _REPLAY_MISS:
         return result
+    started = time.monotonic()
     with allow_live_call():  # the guards stay out of the way of what the real call does internally
         response = await call_real()
-    return _record(recorder, adapter, norm_req, response, streaming)
+    return _record(recorder, adapter, norm_req, response, streaming, started)

@@ -16,6 +16,7 @@ import importlib
 import inspect
 import json
 import threading
+import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -39,6 +40,8 @@ class ToolExecution:
     run_on_replay: bool = False
     #: When the call started, as UTC ISO 8601 text; ``None`` in cassettes recorded before 1.0.
     at: str | None = None
+    #: How long the call took, in milliseconds; ``None`` in older cassettes.
+    elapsed_ms: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"name": self.name, "arguments": self.arguments}
@@ -46,6 +49,8 @@ class ToolExecution:
             data["step"] = self.step
         if self.at is not None:
             data["at"] = self.at
+        if self.elapsed_ms is not None:
+            data["elapsed_ms"] = self.elapsed_ms
         if self.run_on_replay:
             data["run_on_replay"] = True
         elif self.error is not None:
@@ -67,6 +72,7 @@ class ToolExecution:
             llm_calls=[int(i) for i in data.get("llm_calls") or []],
             run_on_replay=bool(data.get("run_on_replay")),
             at=data["at"] if isinstance(data.get("at"), str) and _readable_time(data["at"]) else None,
+            elapsed_ms=float(data["elapsed_ms"]) if isinstance(data.get("elapsed_ms"), (int, float)) and not isinstance(data.get("elapsed_ms"), bool) else None,
         )
 
 
@@ -208,16 +214,16 @@ class ToolSession:
         """Start a tool call running for real: collect the LLM calls it makes, in this context only."""
         frame: list[int] = []
         at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-        return _llm_frame.set(frame), frame, self.llm_count() - 1, at
+        return _llm_frame.set(frame), frame, self.llm_count() - 1, at, time.monotonic()
 
-    def end(self, started: Any) -> tuple[list[int], int, str]:
-        """The LLM calls the tool made, the step it ran after, and when it started."""
-        token, frame, step, at = started
+    def end(self, started: Any) -> tuple[list[int], int, str, float]:
+        """The LLM calls the tool made, the step it ran after, when it started, and how long it took (ms)."""
+        token, frame, step, at, began = started
         try:
             _llm_frame.reset(token)
         except ValueError:  # pragma: no cover — ended in another context than it began
             pass
-        return frame, step, at
+        return frame, step, at, round((time.monotonic() - began) * 1000, 1)
 
     def add(
         self,
@@ -229,11 +235,12 @@ class ToolSession:
         run_on_replay: bool = False,
         step: int | None = None,
         at: str | None = None,
+        elapsed_ms: float | None = None,
     ) -> None:
         if step is None:
             step = self.llm_count() - 1
         if self.times_only:
-            self.recorded.append(ToolExecution(name=name, arguments=None, step=step if step >= 0 else None, at=at))
+            self.recorded.append(ToolExecution(name=name, arguments=None, step=step if step >= 0 else None, at=at, elapsed_ms=elapsed_ms))
             return
         if error is None and not faithful(result):
             run_on_replay, result = True, None
@@ -247,6 +254,7 @@ class ToolSession:
                 llm_calls=list(llm_calls or []),
                 run_on_replay=run_on_replay,
                 at=at,
+                elapsed_ms=elapsed_ms,
             )
         )
 
@@ -358,27 +366,27 @@ def call_tool(
         with running_inside():
             result = run()
     except Exception as error:
-        frame, step, at = session.end(started)
+        frame, step, at, took = session.end(started)
         if session.times_only:
-            session.add(name, None, step=step, at=at)
+            session.add(name, None, step=step, at=at, elapsed_ms=took)
             raise
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
             shown = _shown_success(success, decode, session)
-            session.add(name, arguments, success[0], llm_calls=frame, step=step, at=at)
+            session.add(name, arguments, success[0], llm_calls=frame, step=step, at=at, elapsed_ms=took)
             return shown
         # A control-flow signal is raised again by running the tool on replay.
-        session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, run_on_replay=_control_flow(error))
+        session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, elapsed_ms=took, run_on_replay=_control_flow(error))
         raise
-    frame, step, at = session.end(started)
+    frame, step, at, took = session.end(started)
     if session.times_only:
-        session.add(name, None, step=step, at=at)
+        session.add(name, None, step=step, at=at, elapsed_ms=took)
         return result
     encoded = encode(result)
     changed = session.mutated(name, call, encoded)
     if changed is not encoded:
         encoded, result = changed, decode(changed)
-    session.add(name, arguments, encoded, llm_calls=frame, step=step, at=at)
+    session.add(name, arguments, encoded, llm_calls=frame, step=step, at=at, elapsed_ms=took)
     return result
 
 
@@ -407,27 +415,27 @@ async def acall_tool(
         with running_inside():
             result = await run()
     except Exception as error:
-        frame, step, at = session.end(started)
+        frame, step, at, took = session.end(started)
         if session.times_only:
-            session.add(name, None, step=step, at=at)
+            session.add(name, None, step=step, at=at, elapsed_ms=took)
             raise
         success = None if _control_flow(error) else session.success_for(name, call)
         if success is not None:  # a fault: the error is shown as a success
             shown = _shown_success(success, decode, session)
-            session.add(name, arguments, success[0], llm_calls=frame, step=step, at=at)
+            session.add(name, arguments, success[0], llm_calls=frame, step=step, at=at, elapsed_ms=took)
             return shown
         # A control-flow signal is raised again by running the tool on replay.
-        session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, run_on_replay=_control_flow(error))
+        session.add(name, arguments, error=error, llm_calls=frame, step=step, at=at, elapsed_ms=took, run_on_replay=_control_flow(error))
         raise
-    frame, step, at = session.end(started)
+    frame, step, at, took = session.end(started)
     if session.times_only:
-        session.add(name, None, step=step, at=at)
+        session.add(name, None, step=step, at=at, elapsed_ms=took)
         return result
     encoded = encode(result)
     changed = session.mutated(name, call, encoded)
     if changed is not encoded:
         encoded, result = changed, decode(changed)
-    session.add(name, arguments, encoded, llm_calls=frame, step=step, at=at)
+    session.add(name, arguments, encoded, llm_calls=frame, step=step, at=at, elapsed_ms=took)
     return result
 
 

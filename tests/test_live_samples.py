@@ -131,7 +131,7 @@ def test_agent(cassette):
     result = _run(pytester, source, "--agentverify-live", "--agentverify-runs=1", "--agentverify-results=r.jsonl")
     result.assert_outcomes(failed=1)
     rows = _rows(pytester.path / "r.jsonl")
-    assert [r["type"] for r in rows] == ["run", "summary"] and "stops here" in rows[0]["error"]
+    assert [r["type"] for r in rows] == ["run", "summary", "cost"] and "stops here" in rows[0]["error"]
 
 
 def test_skipped_runs_are_rows_and_are_not_summarized(pytester):

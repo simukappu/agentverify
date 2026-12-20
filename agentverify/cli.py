@@ -2,6 +2,7 @@
 
 - ``agentverify diff A B``: where two cassettes differ (exit status 1 when they do).
 - ``agentverify power RESULTS``: how soon a schedule of checks would find each measured failure.
+- ``agentverify compare BEFORE AFTER``: how the pass rate, cost per run and per passed run, time, and tokens of each test (or group) changed between two live sessions, with 95% intervals.
 """
 
 from __future__ import annotations
@@ -70,6 +71,52 @@ def _power(args: argparse.Namespace) -> int:
     return 0
 
 
+def _number(measure: str, value: Optional[float], signed: bool = False, places: int = 4) -> str:
+    if value is None:
+        return "-"
+    if "rate" in measure:
+        return f"{value:+.0%}" if signed else f"{value:.0%}"
+    if "USD" in measure:
+        return f"{value:+.{places}f}" if signed else f"{value:.{places}f}"
+    value = round(value) or 0.0  # no "-0" for a change that rounds to nothing
+    return f"{value:+,.0f}" if signed else f"{value:,.0f}"
+
+
+def _compare(args: argparse.Namespace) -> int:
+    import json
+
+    from agentverify.costs import compare, prices_of, read_results, usd_places
+
+    before, after = read_results(args.before), read_results(args.after)
+    comparisons = compare(before, after, by=args.by)
+    prices = (prices_of(before), prices_of(after))
+    if args.json:
+        for comparison in comparisons:
+            print(json.dumps({**comparison.to_dict(), "prices": list(prices)}, ensure_ascii=False))
+        return 0
+    if not comparisons:
+        print(f"no {args.by} is in both files")
+        return 0
+    for comparison in comparisons:
+        print(f"{comparison.key}  ({comparison.runs[0]} runs -> {comparison.runs[1]} runs)")
+        width = max(len(change.measure) for change in comparison.changes)
+        for change in comparison.changes:
+            places = usd_places(change.before, change.after)
+
+            def number(value: Optional[float], signed: bool = False) -> str:
+                return _number(change.measure, value, signed, places)
+
+            interval = f"[{number(change.low, True)}, {number(change.high, True)}]" if change.low is not None else ""
+            print(f"  {change.measure:<{width}}  {number(change.before):>10} -> {number(change.after):<10} {number(change.change, True):>9} {interval:<22} {change.verdict}")
+        if comparison.by_model:
+            places = usd_places(*(cost for pair in comparison.by_model.values() for cost in pair))
+            parts = [f"{model} {_number('USD', before, places=places)} -> {_number('USD', after, places=places)}" for model, (before, after) in comparison.by_model.items()]
+            print("  cost per run by model (USD): " + "; ".join(parts))
+    if prices[0] != prices[1]:
+        print(f"note: the files used different prices ({prices[0] or 'none'} / {prices[1] or 'none'}); a cost change may come from the prices")
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     from importlib.metadata import PackageNotFoundError, version
 
@@ -97,6 +144,13 @@ def parser() -> argparse.ArgumentParser:
     power.add_argument("--test", metavar="TEXT", help="only the tests whose id contains TEXT")
     power.add_argument("--json", action="store_true", help="one JSON line per test and assertion")
     power.set_defaults(run=_power)
+
+    compare = commands.add_parser("compare", help="how cost per task, time, and pass rate changed between two live sessions", description="For each test (or --by group) in both results files (--agentverify-results), show how the pass rate, cost per run, cost per passed run, time (LLM and tools), and tokens changed, each with a 95% interval from resampling the runs (the same files always give the same intervals), and whether it is lower, higher, or no clear change.")
+    compare.add_argument("before", help="the results file before the change")
+    compare.add_argument("after", help="the results file after the change")
+    compare.add_argument("--by", choices=["test", "group"], default="test", help="compare each test (default) or each agentverify(group=...)")
+    compare.add_argument("--json", action="store_true", help="one JSON line per test or group")
+    compare.set_defaults(run=_compare)
     return top
 
 

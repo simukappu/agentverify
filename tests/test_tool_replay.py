@@ -53,8 +53,9 @@ def explode(reason: str) -> str:
 
 
 def _without_at(execution: dict) -> dict:
-    """A recorded execution without its start time, which every recorded call has."""
+    """A recorded execution without its start time and duration, which every recorded call has."""
     assert isinstance(execution.pop("at"), str)
+    assert isinstance(execution.pop("elapsed_ms"), float)
     return execution
 
 

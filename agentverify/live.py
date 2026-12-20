@@ -13,7 +13,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 import pytest
 
@@ -119,6 +119,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     from _pytest.runner import runtestprotocol
 
     runs, min_pass_rate = settings
+    group, limits = cost_settings(item)
     item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
     passed, counted, failures = 0, 0, []
     reports: list[Any] = []
@@ -127,7 +128,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     for run in range(1, runs + 1):
         stop = _over_budget(item.config)
         if stop is not None:  # the remaining runs do not call the model
-            rows.extend({"type": "run", "test": item.nodeid, "run": n, "outcome": "skipped", "error": stop, "models": [], "response_models": [], "input_tokens": 0, "output_tokens": 0, "duration_ms": 0.0, "samples": []} for n in range(run, runs + 1))
+            rows.extend({"type": "run", "test": item.nodeid, "group": group, "run": n, "outcome": "skipped", "error": stop, "models": [], "response_models": [], "input_tokens": 0, "output_tokens": 0, "cost_usd": None, "duration_ms": 0.0, "samples": []} for n in range(run, runs + 1))
             failures.append(f"runs {run}-{runs} skipped: {stop}" if run < runs else f"run {run} skipped: {stop}")
             if executed == 0:  # nothing ran: report the test as skipped, without running it
                 item.add_marker(pytest.mark.skip(reason=f"agentverify: {stop}"))
@@ -143,7 +144,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
         finally:
             _checks.stop()
             _current = None
-        row = _run_row(item.nodeid, run, "passed", None, state)
+        row = _run_row(item.nodeid, run, "passed", None, state, group)
         _spent["calls"] += sum(len(recorder._interactions) for recorder in state.recorders)
         _spent["tokens"] += row["input_tokens"] + row["output_tokens"]
         failed = next((r for r in reports if r.failed), None)
@@ -160,8 +161,14 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
             passed += 1
         else:
             failures.append(f"run {run}: {error}")
+    over: list[str] = []
+    if counted and limits:
+        from agentverify.costs import cost_rows, over_limits
+
+        mine = next(r for r in cost_rows(rows) if r["test"] == item.nodeid)
+        over = over_limits(mine, limits)
     if counted:
-        reports = _verdict(reports, passed, counted, min_pass_rate, failures)
+        reports = _verdict(reports, passed, counted, min_pass_rate, failures, over)
     else:  # every run skipped: the last run's skip stands
         skipped_report = next(r for r in reports if r.skipped)
         skipped_report.user_properties.append((_PROPERTY, (0, 0, min_pass_rate, failures)))
@@ -173,34 +180,94 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     return True
 
 
-def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Run) -> dict[str, Any]:
-    """One run of a test: its outcome, and the models, tokens, time, and samples of the cassettes it opened."""
+def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Run, group: Optional[str] = None) -> dict[str, Any]:
+    """One run of a test: its outcome, and the models, tokens, cost, time, and samples of the cassettes it opened, with the cost and tokens by model and the time split between LLM calls and tools."""
+    from agentverify.cassette.recorder import _model_of, priced_call
+
     models: list[str] = []
     answered: list[str] = []
-    input_tokens = output_tokens = 0
-    duration = 0.0
+    input_tokens = output_tokens = cache_read = cache_write = 0
+    duration = llm_ms = tool_ms = 0.0
+    llm_calls = tool_calls = 0
+    cost: Optional[float] = 0.0
+    by_model: dict[str, dict[str, Any]] = {}
+    unpriced: list[str] = []
     samples: list[str] = []
     for recorder in state.recorders:
         for request, response in recorder._interactions:
+            llm_calls += 1
             if request.model and request.model not in models:
                 models.append(request.model)
             version = response.raw_metadata.get("model")
             if version and version not in answered:
                 answered.append(version)
-            if response.token_usage is not None:
-                input_tokens += response.token_usage.input_tokens
-                output_tokens += response.token_usage.output_tokens
+            llm_ms += response.elapsed_ms or 0.0
+            usage = response.token_usage
+            if usage is None:  # a call that reported no usage is not free: the run's cost is not known
+                cost = None
+                label = f"{_model_of(request, response) or 'unknown'} (no usage reported)"
+                if label not in unpriced:
+                    unpriced.append(label)
+                continue
+            input_tokens += usage.input_tokens
+            output_tokens += usage.output_tokens
+            cache_read += usage.cache_read_tokens
+            cache_write += usage.cache_write_tokens
+            model = _model_of(request, response) or "unknown"
+            part = by_model.setdefault(model, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0, "cost_usd": 0.0})
+            part["calls"] += 1
+            part["input_tokens"] += usage.input_tokens
+            part["output_tokens"] += usage.output_tokens
+            part["cache_read_tokens"] += usage.cache_read_tokens
+            part["cache_write_tokens"] += usage.cache_write_tokens
+            spent = priced_call(request, response)
+            if spent is None:
+                part["cost_usd"] = None
+                cost = None
+                if model not in unpriced:
+                    unpriced.append(model)
+            else:
+                part["cost_usd"] = None if part["cost_usd"] is None else part["cost_usd"] + spent
+                cost = None if cost is None else cost + spent
+        session = getattr(recorder, "_tool_session", None)
+        for execution in session.recorded if session is not None else []:
+            tool_calls += 1
+            tool_ms += execution.elapsed_ms or 0.0
         duration += recorder._duration_ms or 0.0
         if recorder.sample is not None and recorder.cassette_path.exists():
             samples.append(str(recorder.cassette_path))
     return {
-        "type": "run", "test": test, "run": run, "outcome": outcome, "error": error,
+        "type": "run", "test": test, "group": group, "run": run, "outcome": outcome, "error": error,
         "models": models, "response_models": answered, "input_tokens": input_tokens, "output_tokens": output_tokens,
-        "duration_ms": round(duration, 1), "samples": samples,
+        "cache_read_tokens": cache_read, "cache_write_tokens": cache_write,
+        "cost_usd": cost, "unpriced": unpriced,  # 0.0 for a run that made no LLM call
+        "llm_calls": llm_calls, "tool_calls": tool_calls,
+        "duration_ms": round(duration, 1), "llm_ms": round(llm_ms, 1), "tool_ms": round(tool_ms, 1),
+        "by_model": by_model, "samples": samples,
     }
 
 
-def _verdict(reports: list[Any], passed: int, counted: int, min_pass_rate: float, failures: list[str]) -> list[Any]:
+def cost_settings(item: Any) -> tuple[Optional[str], dict[str, float]]:
+    """The ``group=`` and the cost and time limits (``max_cost_p90=``, ``max_cost_per_pass=``, ``max_duration_p90_ms=``) the nearest agentverify marker gives *item*."""
+    from agentverify.costs import LIMITS
+
+    group: Optional[str] = None
+    limits: dict[str, float] = {}
+    for marker in item.iter_markers("agentverify"):
+        if group is None and "group" in marker.kwargs:
+            group = marker.kwargs["group"]
+            if not isinstance(group, str) or not group:
+                raise pytest.UsageError(f"{item.nodeid}: agentverify(group=...) must be non-empty text, got {group!r}")
+        for name in LIMITS:
+            if name in marker.kwargs and name not in limits:
+                value = marker.kwargs[name]
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+                    raise pytest.UsageError(f"{item.nodeid}: agentverify({name}=...) must be a positive number, got {value!r}")
+                limits[name] = float(value)
+    return group, limits
+
+
+def _verdict(reports: list[Any], passed: int, counted: int, min_pass_rate: float, failures: list[str], over: Sequence[str] = ()) -> list[Any]:
     """The last run's reports, with its setup and teardown passed (a failure or skip there is one of the runs) and its call carrying the combined outcome.
 
     Every run's failures are in the verdict already, so the last run's own setup or teardown failure is not reported again.
@@ -212,12 +279,13 @@ def _verdict(reports: list[Any], passed: int, counted: int, min_pass_rate: float
     if call is None:  # the last run failed in setup: its verdict goes on a call report of its own
         call = copy.copy(setup)
         call.when, call.sections, call.user_properties = "call", [], list(setup.user_properties)
-    call.user_properties.append((_PROPERTY, (passed, counted, min_pass_rate, failures)))
-    if passed / counted >= min_pass_rate:
+    call.user_properties.append((_PROPERTY, (passed, counted, min_pass_rate, [*failures, *over])))
+    if passed / counted >= min_pass_rate and not over:
         call.outcome, call.longrepr = "passed", None
     else:
         call.outcome = "failed"
-        call.longrepr = f"passed {passed} of {counted} live runs ({passed / counted:.0%}), below the required {min_pass_rate:.0%}\n" + "\n".join(f"  {f}" for f in failures)
+        head = f"passed {passed} of {counted} live runs ({passed / counted:.0%})" + (f", below the required {min_pass_rate:.0%}" if passed / counted < min_pass_rate else "")
+        call.longrepr = head + "".join(f"\n  {line}" for line in [*over, *failures])
     for report in reports:
         if report.when != "call" and not report.passed:
             report.outcome, report.longrepr = "passed", None
@@ -237,7 +305,10 @@ def summary(terminalreporter: Any) -> None:
     if not _live_results:
         return
     terminalreporter.section("agentverify: live runs")
+    from agentverify.costs import cost_rows, summary_line
+
     assertions = [row for row in summarize(_result_rows) if row["assertion"] is not None]
+    costs = cost_rows(_result_rows)
     for test_id, passed, counted, required, failures in _live_results:
         rate = f"{passed / counted:.0%}" if counted else "no runs counted"
         terminalreporter.write_line(f"{test_id}: {passed}/{counted} passed ({rate}), required {required:.0%}")
@@ -245,8 +316,15 @@ def summary(terminalreporter: Any) -> None:
         width = max((len(label) for label, _ in mine), default=0)
         for label, row in mine:  # each assertion's own pass rate, over the runs that reached it
             terminalreporter.write_line(f"  {label:<{width}}  {row['passed']}/{row['runs']}", red=row["passed"] < row["runs"], green=row["passed"] == row["runs"])
+        line = next((summary_line(row) for row in costs if row["test"] == test_id), "")
+        if line:
+            terminalreporter.write_line(f"  {line}")
         for failure in failures:
             terminalreporter.write_line(f"  {failure}")
+    for row in costs:
+        if row["group"] is not None:
+            line = summary_line(row)
+            terminalreporter.write_line(f"group {row['group']}: {row['passed']}/{row['runs']} passed" + (f" · {line}" if line else ""))
     _live_results.clear()
     _result_rows.clear()
 
@@ -287,8 +365,11 @@ def write_results(config: Any) -> None:
         return
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    from agentverify.costs import cost_rows
+    from agentverify.pricing import session_prices
+
     with target.open("w", encoding="utf-8") as out:
-        for row in rows + summarize(rows):
+        for row in rows + summarize(rows) + cost_rows(rows, session_prices().source):
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 

@@ -118,7 +118,7 @@ def test_replay_tools_false_keeps_only_the_times(tmp_path):
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert "tool_executions" not in document
     [entry] = document["tool_times"]
-    assert set(entry) == {"name", "at"} and entry["name"] == "lookup"  # no arguments or results
+    assert set(entry) == {"name", "at", "elapsed_ms"} and entry["name"] == "lookup"  # no arguments or results
     # Replay still runs the tool for real: tool_times are only times.
     with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, replay_tools=False):
         assert lookup("Alice")["status"] == "known"
