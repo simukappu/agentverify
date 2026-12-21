@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **A wrong `group=` or cost or time limit in the `agentverify` marker is an error in any session**, as the docs say. It was checked only on tests that run live, so `max_cost_p90="cheap"` on a test without `runs=` passed collection.
+- **`agentverify compare` says `not in both` when one side has no value** (no price, for one), instead of `no clear change`; long amounts widen the interval column instead of pushing the verdict over. The marker's help (`pytest --markers`) names `group=` and the limits.
+
 ## 1.0.0rc3 (2026-12-21)
 
 ### Breaking Changes

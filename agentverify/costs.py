@@ -149,7 +149,9 @@ class Change:
 
     @property
     def verdict(self) -> str:
-        """``lower``, ``higher``, or ``no clear change`` (the interval holds zero, or it could not be measured)."""
+        """``lower``, ``higher``, ``no clear change`` (the interval holds zero, or it could not be measured), or ``not in both`` (one side has no value, such as no price)."""
+        if self.before is None or self.after is None:
+            return "not in both"
         if self.low is None or self.high is None:
             return "no clear change"
         return "lower" if self.high < 0 else "higher" if self.low > 0 else "no clear change"

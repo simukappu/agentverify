@@ -100,6 +100,7 @@ def _compare(args: argparse.Namespace) -> int:
     for comparison in comparisons:
         print(f"{comparison.key}  ({comparison.runs[0]} runs -> {comparison.runs[1]} runs)")
         width = max(len(change.measure) for change in comparison.changes)
+        rows: list[tuple[str, str, str, str, str, str]] = []
         for change in comparison.changes:
             places = usd_places(change.before, change.after)
 
@@ -107,7 +108,10 @@ def _compare(args: argparse.Namespace) -> int:
                 return _number(change.measure, value, signed, places)
 
             interval = f"[{number(change.low, True)}, {number(change.high, True)}]" if change.low is not None else ""
-            print(f"  {change.measure:<{width}}  {number(change.before):>10} -> {number(change.after):<10} {number(change.change, True):>9} {interval:<22} {change.verdict}")
+            rows.append((change.measure, number(change.before), number(change.after), number(change.change, True), interval, change.verdict))
+        spread = max([22] + [len(row[4]) + 1 for row in rows])  # long amounts widen the interval column instead of pushing the verdict over
+        for measure, first, second, delta, interval, verdict in rows:
+            print(f"  {measure:<{width}}  {first:>10} -> {second:<10} {delta:>9} {interval:<{spread}} {verdict}")
         if comparison.by_model:
             places = usd_places(*(cost for pair in comparison.by_model.values() for cost in pair))
             parts = [f"{model} {_number('USD', before, places=places)} -> {_number('USD', after, places=places)}" for model, (before, after) in comparison.by_model.items()]
@@ -145,7 +149,7 @@ def parser() -> argparse.ArgumentParser:
     power.add_argument("--json", action="store_true", help="one JSON line per test and assertion")
     power.set_defaults(run=_power)
 
-    compare = commands.add_parser("compare", help="how cost per task, time, and pass rate changed between two live sessions", description="For each test (or --by group) in both results files (--agentverify-results), show how the pass rate, cost per run, cost per passed run, time (LLM and tools), and tokens changed, each with a 95% interval from resampling the runs (the same files always give the same intervals), and whether it is lower, higher, or no clear change.")
+    compare = commands.add_parser("compare", help="how cost per task, time, and pass rate changed between two live sessions", description="For each test (or --by group) in both results files (--agentverify-results), show how the pass rate, cost per run, cost per passed run, time (LLM and tools), and tokens changed, each with a 95% interval from resampling the runs (the same files always give the same intervals), and whether it is lower, higher, no clear change, or not in both (one side has no value, such as no price).")
     compare.add_argument("before", help="the results file before the change")
     compare.add_argument("after", help="the results file after the change")
     compare.add_argument("--by", choices=["test", "group"], default="test", help="compare each test (default) or each agentverify(group=...)")

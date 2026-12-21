@@ -133,7 +133,7 @@ def pytest_configure(config):  # type: ignore[no-untyped-def]
     use_prices(load_prices(setting), chosen=setting is not None)
     config.addinivalue_line(
         "markers",
-        "agentverify(runs=None, min_pass_rate=1.0, collect=True): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome)",
+        "agentverify(runs=None, min_pass_rate=1.0, collect=True, group=None, max_cost_p90=None, max_cost_per_pass=None, max_duration_p90_ms=None): an agentverify agent test; with --agentverify-live, run it runs times live and require min_pass_rate (collect=False: its assertions raise as usual instead of recording their outcome); group= puts tests of the same difficulty together for cost per task, and the limits fail it when its live runs go over",
     )
 
 
@@ -142,9 +142,10 @@ def pytest_collection_modifyitems(config, items):  # type: ignore[no-untyped-def
     from agentverify.live import _collects, cost_settings, live_settings
 
     for item in items:
+        if item.get_closest_marker("agentverify") is not None:
+            cost_settings(item)  # a wrong group or limit fails in any session, not only a live one
         if live_settings(item) is not None:
             _collects(item)
-            cost_settings(item)
 
 
 @pytest.hookimpl(tryfirst=True)

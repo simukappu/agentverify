@@ -254,12 +254,12 @@ def cost_settings(item: Any) -> tuple[Optional[str], dict[str, float]]:
     group: Optional[str] = None
     limits: dict[str, float] = {}
     for marker in item.iter_markers("agentverify"):
-        if group is None and "group" in marker.kwargs:
+        if group is None and marker.kwargs.get("group") is not None:  # an explicit None is the default: no group
             group = marker.kwargs["group"]
             if not isinstance(group, str) or not group:
                 raise pytest.UsageError(f"{item.nodeid}: agentverify(group=...) must be non-empty text, got {group!r}")
         for name in LIMITS:
-            if name in marker.kwargs and name not in limits:
+            if marker.kwargs.get(name) is not None and name not in limits:  # an explicit None is the default: no limit
                 value = marker.kwargs[name]
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
                     raise pytest.UsageError(f"{item.nodeid}: agentverify({name}=...) must be a positive number, got {value!r}")

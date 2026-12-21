@@ -140,7 +140,8 @@ def test_compare_names_a_real_change_and_different_prices(tmp_path, capsys):
 def test_the_pieces():
     assert percentile([], 50) is None and percentile([1, 2, 3, 4], 50) == 2.5 and percentile([5], 90) == 5
     assert Change("cost", 1.0, 0.5, -0.6, -0.4).verdict == "lower" and Change("cost", 1.0, 1.5, 0.1, 0.9).verdict == "higher"
-    assert Change("cost", 1.0, None).change is None and Change("cost", 1.0, 1.0).verdict == "no clear change"
+    assert Change("cost", 1.0, None).change is None and Change("cost", 1.0, None).verdict == "not in both"
+    assert Change("cost", 1.0, 1.0).verdict == "no clear change"
     row = {"test": "t", "passed": 0, "cost_usd": {"p90": 0.2, "p50": 0.1}, "cost_per_pass": None, "duration_ms": None, "unpriced": []}
     assert over_limits(row, {"max_cost_per_pass": 1}) == ["max_cost_per_pass=1: cannot be checked (no passed run)"]
     assert over_limits(row, {"max_duration_p90_ms": 5}) == ["max_duration_p90_ms=5: cannot be checked (no time recorded)"]
@@ -180,6 +181,23 @@ import pytest
 def test_b(cassette): pass
 """)
     result = pytester.runpytest_inprocess("-p", "agentverify", "--agentverify-live", "--agentverify-runs=1")
+    assert result.ret != 0 and "agentverify(max_cost_p90=...) must be a positive number" in result.stdout.str() + result.stderr.str()
+    # An explicit None is the default the marker's help shows: no group, no limit.
+    pytester.makepyfile("""
+import pytest
+
+@pytest.mark.agentverify(group=None, max_cost_p90=None, max_cost_per_pass=None, max_duration_p90_ms=None)
+def test_d(cassette): pass
+""")
+    assert pytester.runpytest_inprocess("-p", "agentverify").ret == 0
+    # Outside a live session too, and on a test that sets no runs.
+    pytester.makepyfile("""
+import pytest
+
+@pytest.mark.agentverify(max_cost_p90="cheap")
+def test_c(cassette): pass
+""")
+    result = pytester.runpytest_inprocess("-p", "agentverify")
     assert result.ret != 0 and "agentverify(max_cost_p90=...) must be a positive number" in result.stdout.str() + result.stderr.str()
 
 
@@ -235,7 +253,7 @@ def test_compare_when_only_one_side_has_costs(tmp_path, capsys):
     (tmp_path / "b.jsonl").write_text("\n".join(json.dumps(r) for r in priced))
     assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl")]) == 0
     line = next(l for l in capsys.readouterr().out.splitlines() if "cost per run (USD)" in l)
-    assert "-" in line and line.rstrip().endswith("no clear change")
+    assert "-" in line and line.rstrip().endswith("not in both")
 
 
 # --- review fixes ----------------------------------------------------------------
