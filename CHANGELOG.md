@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0rc3 (2026-12-21)
 
 ### Breaking Changes
 
