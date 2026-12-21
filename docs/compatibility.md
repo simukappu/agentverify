@@ -24,7 +24,7 @@ A stable API is removed or changed only in a major release, and only after at le
 - `iter_request_texts` and `assert_no_credential_urls`
 - the errors, and that each assertion raises the error the [API reference](reference.md#errors) lists
 
-**Provisional** until 1.1: their names and shapes may still change in a 1.x release, with a deprecation warning first where possible.
+**Provisional** until 1.1: their names and shapes may still change up to that release, with a deprecation warning first where possible.
 
 - measuring: cost per task (`estimate_cost`, `load_prices`, `Price`, `Prices`, the prices setting, `group=` and the cost and time limits, `agentverify compare`, and the cost fields of the results file), `assert_that`, `ConditionError`, and `raising()`, live-run samples and the results file (`--agentverify-runs`, `--agentverify-samples`, `--agentverify-results`, and the lines it writes), `tag=` and `collect=`, the live-run budgets, `cassette_diff` and `agentverify diff`, faults (`mutate_cassette`, `tool_mutations`, `agentverify.faults`), `calibrate_judge`, `detection_power` and `agentverify power`
 - cassettes: `before_write` and the `agentverify_before_write` setting, and the `tool_times` a `replay_tools=False` recording keeps
