@@ -7,6 +7,10 @@
 - **A wrong `group=` or cost or time limit in the `agentverify` marker is an error in any session**, as the docs say. It was checked only on tests that run live, so `max_cost_p90="cheap"` on a test without `runs=` passed collection.
 - **`agentverify compare` says `not in both` when one side has no value** (no price, for one), instead of `no clear change`; long amounts widen the interval column instead of pushing the verdict over. The marker's help (`pytest --markers`) names `group=` and the limits.
 
+### Documentation
+
+- **The library example's renewal scenarios pass only when the book is renewed.** Its rules check what comes before and after `renew_book`, so they held when nothing was renewed: a run that should have renewed and did not passed. The checks now also require the outcome (`eventually` a successful renewal of the book for the two weeks asked, or `never` a renewal), and the cost-per-renewal table is measured again with them.
+
 ## 1.0.0rc3 (2026-12-21)
 
 ### Breaking Changes

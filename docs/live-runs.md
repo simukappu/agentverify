@@ -33,14 +33,14 @@ agentverify compare before.jsonl after.jsonl --by group
 
 ```
 renewal  (50 runs -> 50 runs)
-  pass rate                     100% -> 66%             -34% [-48%, -20%]           lower
-  cost per run (USD)         0.00072 -> 0.00020     -0.00052 [-0.00064, -0.00040]   lower
-  cost per pass (USD)        0.00072 -> 0.00030     -0.00042 [-0.00055, -0.00027]   lower
-  time per run (ms)            3,779 -> 3,521           -257 [-811, +275]           no clear change
-  LLM time per run (ms)        3,707 -> 3,454           -254 [-822, +277]           no clear change
-  tool time per run (ms)           4 -> 3                 -1 [-2, +0]               no clear change
-  tokens per run               4,925 -> 4,517           -408 [-1,332, +542]         no clear change
-  cost per run by model (USD): us.anthropic.claude-haiku-5-5 0.00072 -> -; us.amazon.nova-micro-v1:0 - -> 0.00020
+  pass rate                      98% -> 68%             -30% [-44%, -18%]           lower
+  cost per run (USD)         0.00073 -> 0.00018     -0.00055 [-0.00066, -0.00044]   lower
+  cost per pass (USD)        0.00074 -> 0.00026     -0.00048 [-0.00061, -0.00034]   lower
+  time per run (ms)            3,763 -> 3,303           -460 [-1,001, +88]          no clear change
+  LLM time per run (ms)        3,684 -> 3,238           -446 [-1,001, +74]          no clear change
+  tool time per run (ms)           3 -> 3                 -1 [-2, +0]               no clear change
+  tokens per run               5,032 -> 4,041           -991 [-1,926, +22]          no clear change
+  cost per run by model (USD): us.anthropic.claude-haiku-5-5 0.00073 -> -; us.amazon.nova-micro-v1:0 - -> 0.00018
 ```
 
 That is the [library example](../examples/strands-library-book-renewal/README.md#cost-per-renewal) moving from Claude Haiku 5.5 to Amazon Nova Micro: the cost per pass went down, and so did the pass rate. Both show, so the trade-off is a decision you make, not one you miss.

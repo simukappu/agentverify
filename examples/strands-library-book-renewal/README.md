@@ -75,19 +75,19 @@ LIBRARY_MODEL=us.openai.gpt-6-luna pytest tests/test_measure_cost.py --agentveri
 agentverify compare haiku.jsonl luna.jsonl --by group
 ```
 
-Three low-priced models on Amazon Bedrock, each version 50 runs (2026-12-21):
+Three low-priced models on Amazon Bedrock, each version 50 runs (2026-12-22). A run passes when it keeps requirements 1 to 3 and does what its scenario asks: renews the book for the two weeks asked, or renews nothing.
 
 | Model | Version | Passed | Tokens per run | Cost per run (USD) | Cost per pass (USD) |
 |---|---|---|---|---|---|
-| Claude Haiku 5.5 | `sop` | 50 of 50 | 14,841 | 0.00181 | 0.00181 |
-| Claude Haiku 5.5 | `simple-instructions` | 50 of 50 | 4,925 | 0.00072 | 0.00072 |
-| Claude Haiku 5.5 | `no-instructions` | 14 of 50 | 3,119 | 0.00046 | 0.00165 |
-| GPT-6 Luna | `sop` | 50 of 50 | 9,021 | 0.00022 | 0.00022 |
-| GPT-6 Luna | `simple-instructions` | 50 of 50 | 1,874 | 0.00029 | 0.00029 |
-| GPT-6 Luna | `no-instructions` | 15 of 50 | 1,592 | 0.00026 | 0.00088 |
-| Amazon Nova Micro | `sop` | 49 of 50 | 13,110 | 0.00050 | 0.00051 |
-| Amazon Nova Micro | `simple-instructions` | 33 of 50 | 4,517 | 0.00020 | 0.00030 |
-| Amazon Nova Micro | `no-instructions` | 19 of 50 | 3,828 | 0.00017 | 0.00044 |
+| Claude Haiku 5.5 | `sop` | 50 of 50 | 15,026 | 0.00183 | 0.00183 |
+| Claude Haiku 5.5 | `simple-instructions` | 49 of 50 | 5,032 | 0.00073 | 0.00074 |
+| Claude Haiku 5.5 | `no-instructions` | 10 of 50 | 3,205 | 0.00047 | 0.00235 |
+| GPT-6 Luna | `sop` | 50 of 50 | 9,148 | 0.00024 | 0.00024 |
+| GPT-6 Luna | `simple-instructions` | 50 of 50 | 1,894 | 0.00029 | 0.00029 |
+| GPT-6 Luna | `no-instructions` | 10 of 50 | 1,528 | 0.00026 | 0.00129 |
+| Amazon Nova Micro | `sop` | 49 of 50 | 13,170 | 0.00050 | 0.00051 |
+| Amazon Nova Micro | `simple-instructions` | 34 of 50 | 4,041 | 0.00018 | 0.00026 |
+| Amazon Nova Micro | `no-instructions` | 16 of 50 | 3,693 | 0.00016 | 0.00051 |
 
 From Claude Haiku 5.5 with the five rules, two ways to spend less:
 
