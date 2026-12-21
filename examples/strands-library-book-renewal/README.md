@@ -53,15 +53,16 @@ One recorded run shows that a requirement can break, not how often. `tests/test_
 pytest tests/test_measure_wrong_card.py --agentverify-live --agentverify-samples=samples --agentverify-results=results.jsonl
 ```
 
-Three measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release:
+Four measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release:
 
 | Recorded for | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
 |---|---|---|---|
 | 0.14.0 (2026-12-11) | 0 of 10 | 6 of 10 | 6 of 10 |
 | 1.0.0rc1 (2026-12-12) | 0 of 10 | 4 of 10 | 4 of 10 |
 | 1.0.0rc2 (2026-12-12) | 0 of 10 | 2 of 10 | 2 of 10 |
+| 1.0.0rc3 (2026-12-21) | 0 of 10 | 4 of 10 | 6 of 10 |
 
-In the other runs it used the card the user typed, and sent no confirmation. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
+In the other runs it used the card the user typed. Every run that sent no confirmation was one of them. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
 
 ## Cost per renewal
 

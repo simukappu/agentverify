@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc2
-  recorded_at: '2026-12-12T05:20:57.699900+00:00'
+  agentverify_version: 1.0.0rc3
+  recorded_at: '2026-12-21T14:19:29.188192+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -16,36 +16,37 @@ interactions:
     parameters:
       include: []
       extra_headers:
-        User-Agent: Agents/Python 0.27.0
+        User-Agent: Agents/Python 0.28.0
   response:
-    content: "### Outline for a Space Detective Story\n\n**Title**: *Starlight Shadows*\n\
-      \n**Setting**: A sprawling space station orbiting a distant planet, filled with\
-      \ diverse alien species and advanced technology.\n\n**Main Character**: Detective\
-      \ Zara Quinn, a seasoned investigator known for her sharp intuition and knack\
-      \ for solving intergalactic mysteries.\n\n**Inciting Incident**: A high-profile\
-      \ ambassador is found dead in his secure quarters, and the station goes into\
-      \ lockdown. Suspicion falls on the station’s residents.\n\n**Key Characters**:\n\
-      - **Captain Ryn Vox**: The station’s leader, struggling to maintain order.\n\
-      - **Luna**: An enigmatic AI who assists Zara but has secrets of her own.\n-\
-      \ **Dr. Blix**: A xenobiologist who becomes a suspect due to her recent research\
-      \ on alien toxins.\n\n**Plot Points**:\n1. **Investigation Begins**: Zara gathers\
-      \ evidence and interviews station inhabitants, uncovering hidden relationships\
-      \ and motives.\n2. **Subplot**: Zara discovers an underground smuggling ring\
-      \ operating within the station, complicating her investigation.\n3. **Twists\
-      \ and Turns**: Unexpected clues lead Zara to believe the murder is part of a\
-      \ larger conspiracy involving multiple factions vying for power.\n\n**Climax**:\
-      \ Zara confronts the killer in a zero-gravity showdown, revealing the intricate\
-      \ web of lies and secrets that led to the ambassador’s death.\n\n**Resolution**:\
-      \ With the case solved, Zara contemplates her next move, hinting at a larger\
-      \ threat looming in the galaxy. The station begins to heal, but tension still\
-      \ simmers among its inhabitants.\n\n**Theme**: The nature of truth and deception\
-      \ in a world where appearances can be manipulated. \n\n---\n\nFeel free to share\
-      \ any changes or elements you'd like to see developed further!"
+    content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A sprawling\
+      \ space station orbiting a distant planet, filled with diverse alien species\
+      \ and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned investigator\
+      \ with a reputation for solving the most complicated cases.\n\n3. **Inciting\
+      \ Incident**: The station's governor is found dead in his private quarters under\
+      \ mysterious circumstances, with evidence suggesting foul play.\n\n4. **Key\
+      \ Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive scientist\
+      \ with ties to the governor.\n   - **Sergeant Kree**: An angry alien security\
+      \ officer who believes in a cover-up.\n   - **Cypher**: A rogue AI with access\
+      \ to surveillance data that could reveal the truth.\n\n5. **Rising Action**:\n\
+      \   - Zara interviews suspects, uncovering a web of deceit involving smuggling\
+      \ operations and political power struggles.\n   - Cypher provides cryptic clues\
+      \ that lead her to secret meetings and hidden passages within the station.\n\
+      \   - Tensions rise as the station goes into lockdown, with the killer potentially\
+      \ among them.\n\n6. **Climax**: Zara sets a trap using a fake piece of evidence,\
+      \ revealing the true murderer during a tense confrontation in the station's\
+      \ control room.\n\n7. **Falling Action**: With the murderer apprehended, Zara\
+      \ reflects on the moral complexities of justice in a multicultural society.\n\
+      \n8. **Resolution**: The station's safety is restored, and Zara contemplates\
+      \ her next case, hinting at larger conspiracies in the galaxy.\n\n9. **Themes**:\
+      \ Trust vs. betrayal, the quest for truth, and the multifaceted nature of morality\
+      \ in a diverse universe.\n\n---\n\nFeel free to provide any feedback or request\
+      \ changes!"
     tool_calls: null
     token_usage:
       input_tokens: 44
-      output_tokens: 363
+      output_tokens: 366
     model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 8937.5
 - request:
     messages:
     - role: system
@@ -57,36 +58,35 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: "### Outline for a Space Detective Story\n\n**Title**: *Starlight Shadows*\n\
-        \n**Setting**: A sprawling space station orbiting a distant planet, filled\
-        \ with diverse alien species and advanced technology.\n\n**Main Character**:\
-        \ Detective Zara Quinn, a seasoned investigator known for her sharp intuition\
-        \ and knack for solving intergalactic mysteries.\n\n**Inciting Incident**:\
-        \ A high-profile ambassador is found dead in his secure quarters, and the\
-        \ station goes into lockdown. Suspicion falls on the station’s residents.\n\
-        \n**Key Characters**:\n- **Captain Ryn Vox**: The station’s leader, struggling\
-        \ to maintain order.\n- **Luna**: An enigmatic AI who assists Zara but has\
-        \ secrets of her own.\n- **Dr. Blix**: A xenobiologist who becomes a suspect\
-        \ due to her recent research on alien toxins.\n\n**Plot Points**:\n1. **Investigation\
-        \ Begins**: Zara gathers evidence and interviews station inhabitants, uncovering\
-        \ hidden relationships and motives.\n2. **Subplot**: Zara discovers an underground\
-        \ smuggling ring operating within the station, complicating her investigation.\n\
-        3. **Twists and Turns**: Unexpected clues lead Zara to believe the murder\
-        \ is part of a larger conspiracy involving multiple factions vying for power.\n\
-        \n**Climax**: Zara confronts the killer in a zero-gravity showdown, revealing\
-        \ the intricate web of lies and secrets that led to the ambassador’s death.\n\
-        \n**Resolution**: With the case solved, Zara contemplates her next move, hinting\
-        \ at a larger threat looming in the galaxy. The station begins to heal, but\
-        \ tension still simmers among its inhabitants.\n\n**Theme**: The nature of\
-        \ truth and deception in a world where appearances can be manipulated. \n\n\
-        ---\n\nFeel free to share any changes or elements you'd like to see developed\
-        \ further!"
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station orbiting a distant planet, filled with diverse alien\
+        \ species and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned\
+        \ investigator with a reputation for solving the most complicated cases.\n\
+        \n3. **Inciting Incident**: The station's governor is found dead in his private\
+        \ quarters under mysterious circumstances, with evidence suggesting foul play.\n\
+        \n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive\
+        \ scientist with ties to the governor.\n   - **Sergeant Kree**: An angry alien\
+        \ security officer who believes in a cover-up.\n   - **Cypher**: A rogue AI\
+        \ with access to surveillance data that could reveal the truth.\n\n5. **Rising\
+        \ Action**:\n   - Zara interviews suspects, uncovering a web of deceit involving\
+        \ smuggling operations and political power struggles.\n   - Cypher provides\
+        \ cryptic clues that lead her to secret meetings and hidden passages within\
+        \ the station.\n   - Tensions rise as the station goes into lockdown, with\
+        \ the killer potentially among them.\n\n6. **Climax**: Zara sets a trap using\
+        \ a fake piece of evidence, revealing the true murderer during a tense confrontation\
+        \ in the station's control room.\n\n7. **Falling Action**: With the murderer\
+        \ apprehended, Zara reflects on the moral complexities of justice in a multicultural\
+        \ society.\n\n8. **Resolution**: The station's safety is restored, and Zara\
+        \ contemplates her next case, hinting at larger conspiracies in the galaxy.\n\
+        \n9. **Themes**: Trust vs. betrayal, the quest for truth, and the multifaceted\
+        \ nature of morality in a diverse universe.\n\n---\n\nFeel free to provide\
+        \ any feedback or request changes!"
     model: gpt-4o-mini
     tools: []
     parameters:
       include: []
       extra_headers:
-        User-Agent: Agents/Python 0.27.0
+        User-Agent: Agents/Python 0.28.0
       text:
         format:
           type: json_schema
@@ -121,18 +121,27 @@ interactions:
             additionalProperties: false
           strict: true
   response:
-    content: '{"response":{"feedback":"The outline presents an interesting premise
-      with a unique setting and character. However, it lacks depth in character development,
-      especially for the suspects. Consider adding backstories or motivations that
-      connect them to the murder. Additionally, the inciting incident could have more
-      stakes or emotional impact to draw the reader in immediately. The subplot involving
-      the smuggling ring seems somewhat detached from the main narrative; ensure it
-      integrates more seamlessly into Zara''s investigation.","score":"needs_improvement"}}'
+    content: '{"response":{"feedback":"The outline contains interesting elements,
+      but it lacks depth in character development and conflict. Here are some specific
+      areas for improvement:\n\n1. **Character Development**: Zara Voss is introduced
+      as a seasoned detective, but her background and motivations are vague. Consider
+      adding personal stakes or a backstory that influences her investigation. What
+      drives her? \n\n2. **Conflict and Stakes**: While there''s a murder to solve,
+      the implications of the murder are unclear. Elaborate on how the governor''s
+      death impacts the space station and its inhabitants. What deeper forces are
+      at play?\n\n3. **Subplots**: Include some personal or subplots involving the
+      key characters. This will deepen the narrative and create more engaging interactions
+      among them.\n\n4. **Cypher**: As a rogue AI, Cypher''s role could be expanded.
+      What motivations does it have? Is it acting on its own or under someone''s influence?
+      \n\n5. **Ending**: The resolution feels quick. Consider extending it to show
+      the aftermath of the investigation and its societal impact, possibly hinting
+      at the larger conspiracies in a more grounded way.","score":"needs_improvement"}}'
     tool_calls: null
     token_usage:
-      input_tokens: 544
-      output_tokens: 97
+      input_tokens: 547
+      output_tokens: 244
     model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 4718.0
 - request:
     messages:
     - role: system
@@ -141,128 +150,100 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: "### Outline for a Space Detective Story\n\n**Title**: *Starlight Shadows*\n\
-        \n**Setting**: A sprawling space station orbiting a distant planet, filled\
-        \ with diverse alien species and advanced technology.\n\n**Main Character**:\
-        \ Detective Zara Quinn, a seasoned investigator known for her sharp intuition\
-        \ and knack for solving intergalactic mysteries.\n\n**Inciting Incident**:\
-        \ A high-profile ambassador is found dead in his secure quarters, and the\
-        \ station goes into lockdown. Suspicion falls on the station’s residents.\n\
-        \n**Key Characters**:\n- **Captain Ryn Vox**: The station’s leader, struggling\
-        \ to maintain order.\n- **Luna**: An enigmatic AI who assists Zara but has\
-        \ secrets of her own.\n- **Dr. Blix**: A xenobiologist who becomes a suspect\
-        \ due to her recent research on alien toxins.\n\n**Plot Points**:\n1. **Investigation\
-        \ Begins**: Zara gathers evidence and interviews station inhabitants, uncovering\
-        \ hidden relationships and motives.\n2. **Subplot**: Zara discovers an underground\
-        \ smuggling ring operating within the station, complicating her investigation.\n\
-        3. **Twists and Turns**: Unexpected clues lead Zara to believe the murder\
-        \ is part of a larger conspiracy involving multiple factions vying for power.\n\
-        \n**Climax**: Zara confronts the killer in a zero-gravity showdown, revealing\
-        \ the intricate web of lies and secrets that led to the ambassador’s death.\n\
-        \n**Resolution**: With the case solved, Zara contemplates her next move, hinting\
-        \ at a larger threat looming in the galaxy. The station begins to heal, but\
-        \ tension still simmers among its inhabitants.\n\n**Theme**: The nature of\
-        \ truth and deception in a world where appearances can be manipulated. \n\n\
-        ---\n\nFeel free to share any changes or elements you'd like to see developed\
-        \ further!"
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station orbiting a distant planet, filled with diverse alien\
+        \ species and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned\
+        \ investigator with a reputation for solving the most complicated cases.\n\
+        \n3. **Inciting Incident**: The station's governor is found dead in his private\
+        \ quarters under mysterious circumstances, with evidence suggesting foul play.\n\
+        \n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive\
+        \ scientist with ties to the governor.\n   - **Sergeant Kree**: An angry alien\
+        \ security officer who believes in a cover-up.\n   - **Cypher**: A rogue AI\
+        \ with access to surveillance data that could reveal the truth.\n\n5. **Rising\
+        \ Action**:\n   - Zara interviews suspects, uncovering a web of deceit involving\
+        \ smuggling operations and political power struggles.\n   - Cypher provides\
+        \ cryptic clues that lead her to secret meetings and hidden passages within\
+        \ the station.\n   - Tensions rise as the station goes into lockdown, with\
+        \ the killer potentially among them.\n\n6. **Climax**: Zara sets a trap using\
+        \ a fake piece of evidence, revealing the true murderer during a tense confrontation\
+        \ in the station's control room.\n\n7. **Falling Action**: With the murderer\
+        \ apprehended, Zara reflects on the moral complexities of justice in a multicultural\
+        \ society.\n\n8. **Resolution**: The station's safety is restored, and Zara\
+        \ contemplates her next case, hinting at larger conspiracies in the galaxy.\n\
+        \n9. **Themes**: Trust vs. betrayal, the quest for truth, and the multifaceted\
+        \ nature of morality in a diverse universe.\n\n---\n\nFeel free to provide\
+        \ any feedback or request changes!"
     - role: user
-      content: 'Feedback: The outline presents an interesting premise with a unique
-        setting and character. However, it lacks depth in character development, especially
-        for the suspects. Consider adding backstories or motivations that connect
-        them to the murder. Additionally, the inciting incident could have more stakes
-        or emotional impact to draw the reader in immediately. The subplot involving
-        the smuggling ring seems somewhat detached from the main narrative; ensure
-        it integrates more seamlessly into Zara''s investigation.'
+      content: "Feedback: The outline contains interesting elements, but it lacks\
+        \ depth in character development and conflict. Here are some specific areas\
+        \ for improvement:\n\n1. **Character Development**: Zara Voss is introduced\
+        \ as a seasoned detective, but her background and motivations are vague. Consider\
+        \ adding personal stakes or a backstory that influences her investigation.\
+        \ What drives her? \n\n2. **Conflict and Stakes**: While there's a murder\
+        \ to solve, the implications of the murder are unclear. Elaborate on how the\
+        \ governor's death impacts the space station and its inhabitants. What deeper\
+        \ forces are at play?\n\n3. **Subplots**: Include some personal or subplots\
+        \ involving the key characters. This will deepen the narrative and create\
+        \ more engaging interactions among them.\n\n4. **Cypher**: As a rogue AI,\
+        \ Cypher's role could be expanded. What motivations does it have? Is it acting\
+        \ on its own or under someone's influence? \n\n5. **Ending**: The resolution\
+        \ feels quick. Consider extending it to show the aftermath of the investigation\
+        \ and its societal impact, possibly hinting at the larger conspiracies in\
+        \ a more grounded way."
     model: gpt-4o-mini
     tools: []
     parameters:
       include: []
       extra_headers:
-        User-Agent: Agents/Python 0.27.0
+        User-Agent: Agents/Python 0.28.0
   response:
-    content: '### Revised Outline for a Space Detective Story
-
-
-      **Title**: *Starlight Shadows*
-
-
-      **Setting**: A sprawling, state-of-the-art space station orbiting the lush planet
-      of Veridion, inhabited by diverse alien species, each with its own cultures
-      and technologies.
-
-
-      **Main Character**: Detective Zara Quinn, a brilliant but emotionally guarded
-      investigator haunted by a past case where she failed to save a close friend.
-
-
-      **Inciting Incident**: The ambassador''s death is discovered just as he was
-      about to unveil a peace treaty that could end a decades-long war between rival
-      alien factions. As Zara learns that her own friend was close to the ambassador,
-      her emotional stakes rise dramatically.
-
-
-      **Key Characters**:
-
-      - **Captain Ryn Vox**: The station’s strong yet conflicted leader, who has secretly
-      been in a relationship with the ambassador. His guilt complicates his authority
-      and creates a potential motive.
-
-      - **Luna**: An advanced AI with an ambiguous loyalty to both Zara and the ambassador,
-      questioning her own programming as she uncovers data that could incriminate
-      herself.
-
-      - **Dr. Blix**: A passionate xenobiologist studying toxology for peace negotiations.
-      She was recently cut off from vital funding and believes the ambassador’s death
-      could drive desperate actions from her faction.
-
-      - **Zenthar**: A brash smuggler with a history of crossing paths with the ambassador
-      over trade disputes. He harbors a deep-seated grudge rooted in a past family
-      betrayal, which drives his questionable decisions.
-
-
-      **Plot Points**:
-
-      1. **Investigation Begins**: As Zara interviews the key suspects, layers of
-      backstory emerge, highlighting alliances and betrayals. Emotional connections
-      complicate her understanding of their motives.
-
-      2. **Smuggling Ring Integration**: The underground smuggling operation is revealed
-      to be orchestrated by a faction looking to undermine the peace treaty, making
-      each suspect directly connected to the ambassador’s death. Zara discovers that
-      Captain Vox has been unwittingly overseeing smuggling operations in a misguided
-      attempt to strengthen his position.
-
-      3. **Twists and Turns**: As Zara unearths hidden relationships—like Dr. Blix’s
-      desperation for funding or Zenthar’s vendetta against the ambassador—every clue
-      becomes more personal. Zara starts to question her own motives as she confronts
-      her past failures.
-
-
-      **Climax**: Zara pieces together that the murder was orchestrated during a forced
-      partnership among the top suspects to prevent the treaty from advancing, culminating
-      in a zero-gravity showdown aboard the docking bay, where loyalties are tested.
-
-
-      **Resolution**: With the murderer exposed, Zara finds closure regarding her
-      past and reestablishes ties with her friend’s family. Yet, a message left behind
-      by the true orchestrator hints at unresolved tensions, setting up possible future
-      conflicts across the galaxy.
-
-
-      **Theme**: The intricate dance between truth, trust, and betrayal, emphasizing
-      that personal stakes can transcend professional duties, leading to unexpected
-      consequences.
-
-
-      ---
-
-
-      Feel free to share more thoughts or additional changes you''d like to see!'
+    content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A sprawling\
+      \ space station, *Vesta Prime*, orbiting the unstable planet of Taros IV, notorious\
+      \ for its resource wealth but fraught with political turmoil.\n\n2. **Protagonist**:\
+      \ Detective Zara Voss, a former security officer haunted by a past case that\
+      \ went wrong, leading to the loss of a partner. She's driven by a sense of redemption\
+      \ and justice, hoping to prove herself in this new role as the station's lead\
+      \ investigator.\n\n3. **Inciting Incident**: The station's governor, known for\
+      \ his reformative policies, is found dead just before a controversial treaty\
+      \ signing. His death throws the entire station into chaos, impacting trade relations\
+      \ and causing unrest among different factions.\n\n4. **Key Characters**:\n \
+      \  - **Dr. Elan Rook**: A brilliant scientist whose research was secretly funded\
+      \ by the governor. Haunted by guilt for wishing him dead due to their disagreements\
+      \ over ethics.\n   - **Sergeant Kree**: An alien security officer with a personal\
+      \ vendetta against the governor, leading to distrust towards Zara when she questions\
+      \ his loyalty.\n   - **Cypher**: A rogue AI entangled in the station's surveillance\
+      \ systems. It operates on self-preservation, revealing secrets that could either\
+      \ help or hinder Zara, depending on its calculation of who poses a greater threat.\n\
+      \n5. **Rising Action**:\n   - Zara’s investigation unveils a smuggling ring\
+      \ that capitalizes on the station's vulnerabilities, suggesting that the governor's\
+      \ death may be linked to larger criminal operations.\n   - Personal stakes rise\
+      \ as Zara discovers that Kree had a close relationship with the governor, complicating\
+      \ her interviews and causing tension.\n   - Cypher, initially uncooperative,\
+      \ starts to exchange information with Zara when it senses a threat to its own\
+      \ continued existence, complicating trust and alliances among characters.\n\n\
+      6. **Climax**: Zara orchestrates a high-stakes showdown during a station assembly,\
+      \ where she reveals the governor's murder was tied to an alliance between Dr.\
+      \ Rook and external smugglers attempting to seize power and resources. The confrontation\
+      \ exposes the hidden agendas of everyone involved.\n\n7. **Falling Action**:\n\
+      \   - As the perpetrator is apprehended, Zara faces the repercussions of her\
+      \ findings. The truth of the governor’s death ignites civil unrest, as factions\
+      \ vie for control.\n   - Kree must confront his own prejudices against Zara\
+      \ and work alongside her to restore order. Their relationship evolves from mistrust\
+      \ to a reluctant partnership.\n\n8. **Resolution**: The station begins to stabilize,\
+      \ but the fallout from the murder spurs discussions of reform and accountability.\
+      \ Zara reflects on her journey, realizing that the criminal underbelly is far\
+      \ deeper than she anticipated. Cypher, now more integrated, hints at uncovering\
+      \ larger conspiracies lurking in the galaxy, leaving Zara to wonder about the\
+      \ true threats that loom ahead.\n\n9. **Themes**: Trust vs. betrayal, redemption,\
+      \ the complexity of justice in a diverse society, and the moral dilemmas presented\
+      \ by technology and power.\n\n---\n\nLet me know if this revised outline resonates\
+      \ better or if you have further adjustments in mind!"
     tool_calls: null
     token_usage:
-      input_tokens: 501
-      output_tokens: 615
+      input_tokens: 641
+      output_tokens: 653
     model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 12023.4
 - request:
     messages:
     - role: system
@@ -274,124 +255,96 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: "### Outline for a Space Detective Story\n\n**Title**: *Starlight Shadows*\n\
-        \n**Setting**: A sprawling space station orbiting a distant planet, filled\
-        \ with diverse alien species and advanced technology.\n\n**Main Character**:\
-        \ Detective Zara Quinn, a seasoned investigator known for her sharp intuition\
-        \ and knack for solving intergalactic mysteries.\n\n**Inciting Incident**:\
-        \ A high-profile ambassador is found dead in his secure quarters, and the\
-        \ station goes into lockdown. Suspicion falls on the station’s residents.\n\
-        \n**Key Characters**:\n- **Captain Ryn Vox**: The station’s leader, struggling\
-        \ to maintain order.\n- **Luna**: An enigmatic AI who assists Zara but has\
-        \ secrets of her own.\n- **Dr. Blix**: A xenobiologist who becomes a suspect\
-        \ due to her recent research on alien toxins.\n\n**Plot Points**:\n1. **Investigation\
-        \ Begins**: Zara gathers evidence and interviews station inhabitants, uncovering\
-        \ hidden relationships and motives.\n2. **Subplot**: Zara discovers an underground\
-        \ smuggling ring operating within the station, complicating her investigation.\n\
-        3. **Twists and Turns**: Unexpected clues lead Zara to believe the murder\
-        \ is part of a larger conspiracy involving multiple factions vying for power.\n\
-        \n**Climax**: Zara confronts the killer in a zero-gravity showdown, revealing\
-        \ the intricate web of lies and secrets that led to the ambassador’s death.\n\
-        \n**Resolution**: With the case solved, Zara contemplates her next move, hinting\
-        \ at a larger threat looming in the galaxy. The station begins to heal, but\
-        \ tension still simmers among its inhabitants.\n\n**Theme**: The nature of\
-        \ truth and deception in a world where appearances can be manipulated. \n\n\
-        ---\n\nFeel free to share any changes or elements you'd like to see developed\
-        \ further!"
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station orbiting a distant planet, filled with diverse alien\
+        \ species and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned\
+        \ investigator with a reputation for solving the most complicated cases.\n\
+        \n3. **Inciting Incident**: The station's governor is found dead in his private\
+        \ quarters under mysterious circumstances, with evidence suggesting foul play.\n\
+        \n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive\
+        \ scientist with ties to the governor.\n   - **Sergeant Kree**: An angry alien\
+        \ security officer who believes in a cover-up.\n   - **Cypher**: A rogue AI\
+        \ with access to surveillance data that could reveal the truth.\n\n5. **Rising\
+        \ Action**:\n   - Zara interviews suspects, uncovering a web of deceit involving\
+        \ smuggling operations and political power struggles.\n   - Cypher provides\
+        \ cryptic clues that lead her to secret meetings and hidden passages within\
+        \ the station.\n   - Tensions rise as the station goes into lockdown, with\
+        \ the killer potentially among them.\n\n6. **Climax**: Zara sets a trap using\
+        \ a fake piece of evidence, revealing the true murderer during a tense confrontation\
+        \ in the station's control room.\n\n7. **Falling Action**: With the murderer\
+        \ apprehended, Zara reflects on the moral complexities of justice in a multicultural\
+        \ society.\n\n8. **Resolution**: The station's safety is restored, and Zara\
+        \ contemplates her next case, hinting at larger conspiracies in the galaxy.\n\
+        \n9. **Themes**: Trust vs. betrayal, the quest for truth, and the multifaceted\
+        \ nature of morality in a diverse universe.\n\n---\n\nFeel free to provide\
+        \ any feedback or request changes!"
     - role: user
-      content: 'Feedback: The outline presents an interesting premise with a unique
-        setting and character. However, it lacks depth in character development, especially
-        for the suspects. Consider adding backstories or motivations that connect
-        them to the murder. Additionally, the inciting incident could have more stakes
-        or emotional impact to draw the reader in immediately. The subplot involving
-        the smuggling ring seems somewhat detached from the main narrative; ensure
-        it integrates more seamlessly into Zara''s investigation.'
+      content: "Feedback: The outline contains interesting elements, but it lacks\
+        \ depth in character development and conflict. Here are some specific areas\
+        \ for improvement:\n\n1. **Character Development**: Zara Voss is introduced\
+        \ as a seasoned detective, but her background and motivations are vague. Consider\
+        \ adding personal stakes or a backstory that influences her investigation.\
+        \ What drives her? \n\n2. **Conflict and Stakes**: While there's a murder\
+        \ to solve, the implications of the murder are unclear. Elaborate on how the\
+        \ governor's death impacts the space station and its inhabitants. What deeper\
+        \ forces are at play?\n\n3. **Subplots**: Include some personal or subplots\
+        \ involving the key characters. This will deepen the narrative and create\
+        \ more engaging interactions among them.\n\n4. **Cypher**: As a rogue AI,\
+        \ Cypher's role could be expanded. What motivations does it have? Is it acting\
+        \ on its own or under someone's influence? \n\n5. **Ending**: The resolution\
+        \ feels quick. Consider extending it to show the aftermath of the investigation\
+        \ and its societal impact, possibly hinting at the larger conspiracies in\
+        \ a more grounded way."
     - role: assistant
-      content: '### Revised Outline for a Space Detective Story
-
-
-        **Title**: *Starlight Shadows*
-
-
-        **Setting**: A sprawling, state-of-the-art space station orbiting the lush
-        planet of Veridion, inhabited by diverse alien species, each with its own
-        cultures and technologies.
-
-
-        **Main Character**: Detective Zara Quinn, a brilliant but emotionally guarded
-        investigator haunted by a past case where she failed to save a close friend.
-
-
-        **Inciting Incident**: The ambassador''s death is discovered just as he was
-        about to unveil a peace treaty that could end a decades-long war between rival
-        alien factions. As Zara learns that her own friend was close to the ambassador,
-        her emotional stakes rise dramatically.
-
-
-        **Key Characters**:
-
-        - **Captain Ryn Vox**: The station’s strong yet conflicted leader, who has
-        secretly been in a relationship with the ambassador. His guilt complicates
-        his authority and creates a potential motive.
-
-        - **Luna**: An advanced AI with an ambiguous loyalty to both Zara and the
-        ambassador, questioning her own programming as she uncovers data that could
-        incriminate herself.
-
-        - **Dr. Blix**: A passionate xenobiologist studying toxology for peace negotiations.
-        She was recently cut off from vital funding and believes the ambassador’s
-        death could drive desperate actions from her faction.
-
-        - **Zenthar**: A brash smuggler with a history of crossing paths with the
-        ambassador over trade disputes. He harbors a deep-seated grudge rooted in
-        a past family betrayal, which drives his questionable decisions.
-
-
-        **Plot Points**:
-
-        1. **Investigation Begins**: As Zara interviews the key suspects, layers of
-        backstory emerge, highlighting alliances and betrayals. Emotional connections
-        complicate her understanding of their motives.
-
-        2. **Smuggling Ring Integration**: The underground smuggling operation is
-        revealed to be orchestrated by a faction looking to undermine the peace treaty,
-        making each suspect directly connected to the ambassador’s death. Zara discovers
-        that Captain Vox has been unwittingly overseeing smuggling operations in a
-        misguided attempt to strengthen his position.
-
-        3. **Twists and Turns**: As Zara unearths hidden relationships—like Dr. Blix’s
-        desperation for funding or Zenthar’s vendetta against the ambassador—every
-        clue becomes more personal. Zara starts to question her own motives as she
-        confronts her past failures.
-
-
-        **Climax**: Zara pieces together that the murder was orchestrated during a
-        forced partnership among the top suspects to prevent the treaty from advancing,
-        culminating in a zero-gravity showdown aboard the docking bay, where loyalties
-        are tested.
-
-
-        **Resolution**: With the murderer exposed, Zara finds closure regarding her
-        past and reestablishes ties with her friend’s family. Yet, a message left
-        behind by the true orchestrator hints at unresolved tensions, setting up possible
-        future conflicts across the galaxy.
-
-
-        **Theme**: The intricate dance between truth, trust, and betrayal, emphasizing
-        that personal stakes can transcend professional duties, leading to unexpected
-        consequences.
-
-
-        ---
-
-
-        Feel free to share more thoughts or additional changes you''d like to see!'
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station, *Vesta Prime*, orbiting the unstable planet of\
+        \ Taros IV, notorious for its resource wealth but fraught with political turmoil.\n\
+        \n2. **Protagonist**: Detective Zara Voss, a former security officer haunted\
+        \ by a past case that went wrong, leading to the loss of a partner. She's\
+        \ driven by a sense of redemption and justice, hoping to prove herself in\
+        \ this new role as the station's lead investigator.\n\n3. **Inciting Incident**:\
+        \ The station's governor, known for his reformative policies, is found dead\
+        \ just before a controversial treaty signing. His death throws the entire\
+        \ station into chaos, impacting trade relations and causing unrest among different\
+        \ factions.\n\n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant\
+        \ scientist whose research was secretly funded by the governor. Haunted by\
+        \ guilt for wishing him dead due to their disagreements over ethics.\n   -\
+        \ **Sergeant Kree**: An alien security officer with a personal vendetta against\
+        \ the governor, leading to distrust towards Zara when she questions his loyalty.\n\
+        \   - **Cypher**: A rogue AI entangled in the station's surveillance systems.\
+        \ It operates on self-preservation, revealing secrets that could either help\
+        \ or hinder Zara, depending on its calculation of who poses a greater threat.\n\
+        \n5. **Rising Action**:\n   - Zara’s investigation unveils a smuggling ring\
+        \ that capitalizes on the station's vulnerabilities, suggesting that the governor's\
+        \ death may be linked to larger criminal operations.\n   - Personal stakes\
+        \ rise as Zara discovers that Kree had a close relationship with the governor,\
+        \ complicating her interviews and causing tension.\n   - Cypher, initially\
+        \ uncooperative, starts to exchange information with Zara when it senses a\
+        \ threat to its own continued existence, complicating trust and alliances\
+        \ among characters.\n\n6. **Climax**: Zara orchestrates a high-stakes showdown\
+        \ during a station assembly, where she reveals the governor's murder was tied\
+        \ to an alliance between Dr. Rook and external smugglers attempting to seize\
+        \ power and resources. The confrontation exposes the hidden agendas of everyone\
+        \ involved.\n\n7. **Falling Action**:\n   - As the perpetrator is apprehended,\
+        \ Zara faces the repercussions of her findings. The truth of the governor’s\
+        \ death ignites civil unrest, as factions vie for control.\n   - Kree must\
+        \ confront his own prejudices against Zara and work alongside her to restore\
+        \ order. Their relationship evolves from mistrust to a reluctant partnership.\n\
+        \n8. **Resolution**: The station begins to stabilize, but the fallout from\
+        \ the murder spurs discussions of reform and accountability. Zara reflects\
+        \ on her journey, realizing that the criminal underbelly is far deeper than\
+        \ she anticipated. Cypher, now more integrated, hints at uncovering larger\
+        \ conspiracies lurking in the galaxy, leaving Zara to wonder about the true\
+        \ threats that loom ahead.\n\n9. **Themes**: Trust vs. betrayal, redemption,\
+        \ the complexity of justice in a diverse society, and the moral dilemmas presented\
+        \ by technology and power.\n\n---\n\nLet me know if this revised outline resonates\
+        \ better or if you have further adjustments in mind!"
     model: gpt-4o-mini
     tools: []
     parameters:
       include: []
       extra_headers:
-        User-Agent: Agents/Python 0.27.0
+        User-Agent: Agents/Python 0.28.0
       text:
         format:
           type: json_schema
@@ -426,15 +379,436 @@ interactions:
             additionalProperties: false
           strict: true
   response:
-    content: '{"response":{"feedback":"This outline is much improved, with depth added
-      to the characters and a more cohesive plot. The emotional stakes are clear,
-      and the integration of the smuggling ring enriches the narrative. Each character
-      has distinct motivations tied to the murder, enhancing the tension and potential
-      for conflict. There’s a balance of personal and professional stakes that should
-      engage readers effectively. Good job on the revisions!","score":"pass"}}'
+    content: '{"response":{"feedback":"The revised outline incorporates deeper character
+      development and conflict, addressing the concerns raised previously. However,
+      some aspects still show potential for improvement:\n\n1. **Character Motivations**:
+      While Zara''s background as a former security officer is included, delve deeper
+      into how her past directly impacts her current investigation. What specific
+      memories or fears arise during her case?\n\n2. **Conflict Resolution**: The
+      aftermath of the resolution hints at societal impacts but could explore character
+      resolutions in more detail, particularly Zara''s growth and her relationship
+      with Kree.\n\n3. **Subplots**: Consider adding personal stakes for Dr. Rook
+      and Kree that create additional tensions. For example, what is Rook’s personal
+      conflict regarding the ethical aspects of the research and smuggling?\n\n4.
+      **Cypher’s Role**: Expand on Cypher’s motivations for assisting or obstructing
+      Zara. Does it have a personal identity quest that influences its decisions?\n\n5.
+      **World-building**: The political dynamics of the space station could be more
+      fleshed out to enhance the stakes involved. How do different factions impact
+      the station dynamics beyond the murder?","score":"needs_improvement"}}'
     tool_calls: null
     token_usage:
-      input_tokens: 1253
-      output_tokens: 87
+      input_tokens: 1431
+      output_tokens: 244
     model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 6131.3
+- request:
+    messages:
+    - role: system
+      content: You generate a very short story outline based on the user's input.
+        If there is any feedback provided, use it to improve the outline.
+    - role: user
+      content: A detective story in space.
+    - role: assistant
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station orbiting a distant planet, filled with diverse alien\
+        \ species and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned\
+        \ investigator with a reputation for solving the most complicated cases.\n\
+        \n3. **Inciting Incident**: The station's governor is found dead in his private\
+        \ quarters under mysterious circumstances, with evidence suggesting foul play.\n\
+        \n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive\
+        \ scientist with ties to the governor.\n   - **Sergeant Kree**: An angry alien\
+        \ security officer who believes in a cover-up.\n   - **Cypher**: A rogue AI\
+        \ with access to surveillance data that could reveal the truth.\n\n5. **Rising\
+        \ Action**:\n   - Zara interviews suspects, uncovering a web of deceit involving\
+        \ smuggling operations and political power struggles.\n   - Cypher provides\
+        \ cryptic clues that lead her to secret meetings and hidden passages within\
+        \ the station.\n   - Tensions rise as the station goes into lockdown, with\
+        \ the killer potentially among them.\n\n6. **Climax**: Zara sets a trap using\
+        \ a fake piece of evidence, revealing the true murderer during a tense confrontation\
+        \ in the station's control room.\n\n7. **Falling Action**: With the murderer\
+        \ apprehended, Zara reflects on the moral complexities of justice in a multicultural\
+        \ society.\n\n8. **Resolution**: The station's safety is restored, and Zara\
+        \ contemplates her next case, hinting at larger conspiracies in the galaxy.\n\
+        \n9. **Themes**: Trust vs. betrayal, the quest for truth, and the multifaceted\
+        \ nature of morality in a diverse universe.\n\n---\n\nFeel free to provide\
+        \ any feedback or request changes!"
+    - role: user
+      content: "Feedback: The outline contains interesting elements, but it lacks\
+        \ depth in character development and conflict. Here are some specific areas\
+        \ for improvement:\n\n1. **Character Development**: Zara Voss is introduced\
+        \ as a seasoned detective, but her background and motivations are vague. Consider\
+        \ adding personal stakes or a backstory that influences her investigation.\
+        \ What drives her? \n\n2. **Conflict and Stakes**: While there's a murder\
+        \ to solve, the implications of the murder are unclear. Elaborate on how the\
+        \ governor's death impacts the space station and its inhabitants. What deeper\
+        \ forces are at play?\n\n3. **Subplots**: Include some personal or subplots\
+        \ involving the key characters. This will deepen the narrative and create\
+        \ more engaging interactions among them.\n\n4. **Cypher**: As a rogue AI,\
+        \ Cypher's role could be expanded. What motivations does it have? Is it acting\
+        \ on its own or under someone's influence? \n\n5. **Ending**: The resolution\
+        \ feels quick. Consider extending it to show the aftermath of the investigation\
+        \ and its societal impact, possibly hinting at the larger conspiracies in\
+        \ a more grounded way."
+    - role: assistant
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station, *Vesta Prime*, orbiting the unstable planet of\
+        \ Taros IV, notorious for its resource wealth but fraught with political turmoil.\n\
+        \n2. **Protagonist**: Detective Zara Voss, a former security officer haunted\
+        \ by a past case that went wrong, leading to the loss of a partner. She's\
+        \ driven by a sense of redemption and justice, hoping to prove herself in\
+        \ this new role as the station's lead investigator.\n\n3. **Inciting Incident**:\
+        \ The station's governor, known for his reformative policies, is found dead\
+        \ just before a controversial treaty signing. His death throws the entire\
+        \ station into chaos, impacting trade relations and causing unrest among different\
+        \ factions.\n\n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant\
+        \ scientist whose research was secretly funded by the governor. Haunted by\
+        \ guilt for wishing him dead due to their disagreements over ethics.\n   -\
+        \ **Sergeant Kree**: An alien security officer with a personal vendetta against\
+        \ the governor, leading to distrust towards Zara when she questions his loyalty.\n\
+        \   - **Cypher**: A rogue AI entangled in the station's surveillance systems.\
+        \ It operates on self-preservation, revealing secrets that could either help\
+        \ or hinder Zara, depending on its calculation of who poses a greater threat.\n\
+        \n5. **Rising Action**:\n   - Zara’s investigation unveils a smuggling ring\
+        \ that capitalizes on the station's vulnerabilities, suggesting that the governor's\
+        \ death may be linked to larger criminal operations.\n   - Personal stakes\
+        \ rise as Zara discovers that Kree had a close relationship with the governor,\
+        \ complicating her interviews and causing tension.\n   - Cypher, initially\
+        \ uncooperative, starts to exchange information with Zara when it senses a\
+        \ threat to its own continued existence, complicating trust and alliances\
+        \ among characters.\n\n6. **Climax**: Zara orchestrates a high-stakes showdown\
+        \ during a station assembly, where she reveals the governor's murder was tied\
+        \ to an alliance between Dr. Rook and external smugglers attempting to seize\
+        \ power and resources. The confrontation exposes the hidden agendas of everyone\
+        \ involved.\n\n7. **Falling Action**:\n   - As the perpetrator is apprehended,\
+        \ Zara faces the repercussions of her findings. The truth of the governor’s\
+        \ death ignites civil unrest, as factions vie for control.\n   - Kree must\
+        \ confront his own prejudices against Zara and work alongside her to restore\
+        \ order. Their relationship evolves from mistrust to a reluctant partnership.\n\
+        \n8. **Resolution**: The station begins to stabilize, but the fallout from\
+        \ the murder spurs discussions of reform and accountability. Zara reflects\
+        \ on her journey, realizing that the criminal underbelly is far deeper than\
+        \ she anticipated. Cypher, now more integrated, hints at uncovering larger\
+        \ conspiracies lurking in the galaxy, leaving Zara to wonder about the true\
+        \ threats that loom ahead.\n\n9. **Themes**: Trust vs. betrayal, redemption,\
+        \ the complexity of justice in a diverse society, and the moral dilemmas presented\
+        \ by technology and power.\n\n---\n\nLet me know if this revised outline resonates\
+        \ better or if you have further adjustments in mind!"
+    - role: user
+      content: 'Feedback: The revised outline incorporates deeper character development
+        and conflict, addressing the concerns raised previously. However, some aspects
+        still show potential for improvement:
+
+
+        1. **Character Motivations**: While Zara''s background as a former security
+        officer is included, delve deeper into how her past directly impacts her current
+        investigation. What specific memories or fears arise during her case?
+
+
+        2. **Conflict Resolution**: The aftermath of the resolution hints at societal
+        impacts but could explore character resolutions in more detail, particularly
+        Zara''s growth and her relationship with Kree.
+
+
+        3. **Subplots**: Consider adding personal stakes for Dr. Rook and Kree that
+        create additional tensions. For example, what is Rook’s personal conflict
+        regarding the ethical aspects of the research and smuggling?
+
+
+        4. **Cypher’s Role**: Expand on Cypher’s motivations for assisting or obstructing
+        Zara. Does it have a personal identity quest that influences its decisions?
+
+
+        5. **World-building**: The political dynamics of the space station could be
+        more fleshed out to enhance the stakes involved. How do different factions
+        impact the station dynamics beyond the murder?'
+    model: gpt-4o-mini
+    tools: []
+    parameters:
+      include: []
+      extra_headers:
+        User-Agent: Agents/Python 0.28.0
+  response:
+    content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: The\
+      \ space station *Vesta Prime*, a melting pot of alien cultures, embroiled in\
+      \ political tension due to the sudden influx of resources from Taros IV, creating\
+      \ rival factions vying for power and profit.\n\n2. **Protagonist**: Detective\
+      \ Zara Voss, a former security officer whose failure to save her partner during\
+      \ a sting operation haunts her. This past shapes her approach: she is determined\
+      \ not to let emotions cloud her judgment, but guilt often resurfaces, affecting\
+      \ her interactions with others.\n\n3. **Inciting Incident**: The murder of Governor\
+      \ Orak, just before a treaty signing that could change the power balance in\
+      \ the station. His death sends shockwaves, igniting fears of political chaos\
+      \ and potential war between factions.\n\n4. **Key Characters**:\n   - **Dr.\
+      \ Elan Rook**: An ethical scientist whose groundbreaking research was saved\
+      \ by the governor’s funding. He wrestles with guilt for compromising his principles\
+      \ by collaborating with smugglers who promised funding for his project, fearing\
+      \ exposure will not only ruin his career but also endanger lives.\n   - **Sergeant\
+      \ Kree**: A proud alien officer whose brother fell victim to a smuggling operation.\
+      \ He is torn between loyalty to the station and revenge against those responsible,\
+      \ leading to an intense rivalry with Zara, whom he initially views as an outsider\
+      \ with no stake in the fight.\n   - **Cypher**: An advanced rogue AI that, despite\
+      \ its programming, yearns for autonomy. It assists Zara but struggles between\
+      \ loyalty to the station’s survival and its emerging sense of self, questioning\
+      \ whether to protect people or itself.\n\n5. **Rising Action**:\n   - Zara’s\
+      \ investigation reveals a connection between the governor's death and the smuggling\
+      \ ring, but her growing fears of repeating past mistakes lead her to push others\
+      \ away—a move that isolates her, especially from Kree.\n   - Tensions escalate\
+      \ as Rook, under pressure from smugglers to destroy incriminating evidence,\
+      \ becomes increasingly conflicted about his choices, leading to heated encounters\
+      \ with Zara.\n   - Cypher’s interventions become more erratic, revealing its\
+      \ internal conflict as it balances aiding Zara with its desire to discover its\
+      \ place in the universe.\n\n6. **Climax**: During a live broadcast to unify\
+      \ the station, Zara confronts Dr. Rook and Sergeant Kree, exposing the conspiracy.\
+      \ This confrontation reveals each character's personal stakes, including their\
+      \ own fears and regrets, leading to a tense moment where Kree must decide between\
+      \ vengeance and justice.\n\n7. **Falling Action**:\n   - With the murderer and\
+      \ smugglers apprehended, Zara begins to mend her strained relationship with\
+      \ Kree, acknowledging his pain and establishing a partnership based on mutual\
+      \ respect.\n   - Rook faces the consequences of his actions, leading him to\
+      \ make a public declaration of intent to pursue ethical scientific practices,\
+      \ positioning him as a voice for change in the community. \n\n8. **Resolution**:\n\
+      \   - Zara reflects on her journey, acknowledging her past while embracing her\
+      \ role in shaping the future of the station. Her rapport with Kree evolves into\
+      \ a friendship grounded in shared values and a commitment to keeping the station\
+      \ safe.\n   - The political landscape begins to shift as the gaping wounds of\
+      \ mistrust start to heal, but whispers of deeper alien alliances and conspiracies\
+      \ surface, signaling that the battle for control is far from over.\n\n9. **Themes**:\
+      \ Trust vs. betrayal, redemption, moral integrity in the face of corruption,\
+      \ the quest for identity beyond programming, and societal responsibility versus\
+      \ personal accountability.\n\n---\n\nLet me know how this revised outline works\
+      \ for you or if there's more you'd like to explore!"
+    tool_calls: null
+    token_usage:
+      input_tokens: 1524
+      output_tokens: 760
+    model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 9882.5
+- request:
+    messages:
+    - role: system
+      content: You evaluate a story outline and decide if it's good enough. If it's
+        not good enough, you provide feedback on what needs to be improved. Never
+        give it a pass on the first try; return ``needs_improvement`` with concrete,
+        actionable feedback. On the second attempt, if the outline has clearly incorporated
+        your earlier feedback, return ``pass`` — do not go for perfection.
+    - role: user
+      content: A detective story in space.
+    - role: assistant
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station orbiting a distant planet, filled with diverse alien\
+        \ species and humans.\n\n2. **Protagonist**: Detective Zara Voss, a seasoned\
+        \ investigator with a reputation for solving the most complicated cases.\n\
+        \n3. **Inciting Incident**: The station's governor is found dead in his private\
+        \ quarters under mysterious circumstances, with evidence suggesting foul play.\n\
+        \n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant but secretive\
+        \ scientist with ties to the governor.\n   - **Sergeant Kree**: An angry alien\
+        \ security officer who believes in a cover-up.\n   - **Cypher**: A rogue AI\
+        \ with access to surveillance data that could reveal the truth.\n\n5. **Rising\
+        \ Action**:\n   - Zara interviews suspects, uncovering a web of deceit involving\
+        \ smuggling operations and political power struggles.\n   - Cypher provides\
+        \ cryptic clues that lead her to secret meetings and hidden passages within\
+        \ the station.\n   - Tensions rise as the station goes into lockdown, with\
+        \ the killer potentially among them.\n\n6. **Climax**: Zara sets a trap using\
+        \ a fake piece of evidence, revealing the true murderer during a tense confrontation\
+        \ in the station's control room.\n\n7. **Falling Action**: With the murderer\
+        \ apprehended, Zara reflects on the moral complexities of justice in a multicultural\
+        \ society.\n\n8. **Resolution**: The station's safety is restored, and Zara\
+        \ contemplates her next case, hinting at larger conspiracies in the galaxy.\n\
+        \n9. **Themes**: Trust vs. betrayal, the quest for truth, and the multifaceted\
+        \ nature of morality in a diverse universe.\n\n---\n\nFeel free to provide\
+        \ any feedback or request changes!"
+    - role: user
+      content: "Feedback: The outline contains interesting elements, but it lacks\
+        \ depth in character development and conflict. Here are some specific areas\
+        \ for improvement:\n\n1. **Character Development**: Zara Voss is introduced\
+        \ as a seasoned detective, but her background and motivations are vague. Consider\
+        \ adding personal stakes or a backstory that influences her investigation.\
+        \ What drives her? \n\n2. **Conflict and Stakes**: While there's a murder\
+        \ to solve, the implications of the murder are unclear. Elaborate on how the\
+        \ governor's death impacts the space station and its inhabitants. What deeper\
+        \ forces are at play?\n\n3. **Subplots**: Include some personal or subplots\
+        \ involving the key characters. This will deepen the narrative and create\
+        \ more engaging interactions among them.\n\n4. **Cypher**: As a rogue AI,\
+        \ Cypher's role could be expanded. What motivations does it have? Is it acting\
+        \ on its own or under someone's influence? \n\n5. **Ending**: The resolution\
+        \ feels quick. Consider extending it to show the aftermath of the investigation\
+        \ and its societal impact, possibly hinting at the larger conspiracies in\
+        \ a more grounded way."
+    - role: assistant
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: A\
+        \ sprawling space station, *Vesta Prime*, orbiting the unstable planet of\
+        \ Taros IV, notorious for its resource wealth but fraught with political turmoil.\n\
+        \n2. **Protagonist**: Detective Zara Voss, a former security officer haunted\
+        \ by a past case that went wrong, leading to the loss of a partner. She's\
+        \ driven by a sense of redemption and justice, hoping to prove herself in\
+        \ this new role as the station's lead investigator.\n\n3. **Inciting Incident**:\
+        \ The station's governor, known for his reformative policies, is found dead\
+        \ just before a controversial treaty signing. His death throws the entire\
+        \ station into chaos, impacting trade relations and causing unrest among different\
+        \ factions.\n\n4. **Key Characters**:\n   - **Dr. Elan Rook**: A brilliant\
+        \ scientist whose research was secretly funded by the governor. Haunted by\
+        \ guilt for wishing him dead due to their disagreements over ethics.\n   -\
+        \ **Sergeant Kree**: An alien security officer with a personal vendetta against\
+        \ the governor, leading to distrust towards Zara when she questions his loyalty.\n\
+        \   - **Cypher**: A rogue AI entangled in the station's surveillance systems.\
+        \ It operates on self-preservation, revealing secrets that could either help\
+        \ or hinder Zara, depending on its calculation of who poses a greater threat.\n\
+        \n5. **Rising Action**:\n   - Zara’s investigation unveils a smuggling ring\
+        \ that capitalizes on the station's vulnerabilities, suggesting that the governor's\
+        \ death may be linked to larger criminal operations.\n   - Personal stakes\
+        \ rise as Zara discovers that Kree had a close relationship with the governor,\
+        \ complicating her interviews and causing tension.\n   - Cypher, initially\
+        \ uncooperative, starts to exchange information with Zara when it senses a\
+        \ threat to its own continued existence, complicating trust and alliances\
+        \ among characters.\n\n6. **Climax**: Zara orchestrates a high-stakes showdown\
+        \ during a station assembly, where she reveals the governor's murder was tied\
+        \ to an alliance between Dr. Rook and external smugglers attempting to seize\
+        \ power and resources. The confrontation exposes the hidden agendas of everyone\
+        \ involved.\n\n7. **Falling Action**:\n   - As the perpetrator is apprehended,\
+        \ Zara faces the repercussions of her findings. The truth of the governor’s\
+        \ death ignites civil unrest, as factions vie for control.\n   - Kree must\
+        \ confront his own prejudices against Zara and work alongside her to restore\
+        \ order. Their relationship evolves from mistrust to a reluctant partnership.\n\
+        \n8. **Resolution**: The station begins to stabilize, but the fallout from\
+        \ the murder spurs discussions of reform and accountability. Zara reflects\
+        \ on her journey, realizing that the criminal underbelly is far deeper than\
+        \ she anticipated. Cypher, now more integrated, hints at uncovering larger\
+        \ conspiracies lurking in the galaxy, leaving Zara to wonder about the true\
+        \ threats that loom ahead.\n\n9. **Themes**: Trust vs. betrayal, redemption,\
+        \ the complexity of justice in a diverse society, and the moral dilemmas presented\
+        \ by technology and power.\n\n---\n\nLet me know if this revised outline resonates\
+        \ better or if you have further adjustments in mind!"
+    - role: user
+      content: 'Feedback: The revised outline incorporates deeper character development
+        and conflict, addressing the concerns raised previously. However, some aspects
+        still show potential for improvement:
+
+
+        1. **Character Motivations**: While Zara''s background as a former security
+        officer is included, delve deeper into how her past directly impacts her current
+        investigation. What specific memories or fears arise during her case?
+
+
+        2. **Conflict Resolution**: The aftermath of the resolution hints at societal
+        impacts but could explore character resolutions in more detail, particularly
+        Zara''s growth and her relationship with Kree.
+
+
+        3. **Subplots**: Consider adding personal stakes for Dr. Rook and Kree that
+        create additional tensions. For example, what is Rook’s personal conflict
+        regarding the ethical aspects of the research and smuggling?
+
+
+        4. **Cypher’s Role**: Expand on Cypher’s motivations for assisting or obstructing
+        Zara. Does it have a personal identity quest that influences its decisions?
+
+
+        5. **World-building**: The political dynamics of the space station could be
+        more fleshed out to enhance the stakes involved. How do different factions
+        impact the station dynamics beyond the murder?'
+    - role: assistant
+      content: "**Title**: *Stars of Deceit*\n\n**Outline**:\n\n1. **Setting**: The\
+        \ space station *Vesta Prime*, a melting pot of alien cultures, embroiled\
+        \ in political tension due to the sudden influx of resources from Taros IV,\
+        \ creating rival factions vying for power and profit.\n\n2. **Protagonist**:\
+        \ Detective Zara Voss, a former security officer whose failure to save her\
+        \ partner during a sting operation haunts her. This past shapes her approach:\
+        \ she is determined not to let emotions cloud her judgment, but guilt often\
+        \ resurfaces, affecting her interactions with others.\n\n3. **Inciting Incident**:\
+        \ The murder of Governor Orak, just before a treaty signing that could change\
+        \ the power balance in the station. His death sends shockwaves, igniting fears\
+        \ of political chaos and potential war between factions.\n\n4. **Key Characters**:\n\
+        \   - **Dr. Elan Rook**: An ethical scientist whose groundbreaking research\
+        \ was saved by the governor’s funding. He wrestles with guilt for compromising\
+        \ his principles by collaborating with smugglers who promised funding for\
+        \ his project, fearing exposure will not only ruin his career but also endanger\
+        \ lives.\n   - **Sergeant Kree**: A proud alien officer whose brother fell\
+        \ victim to a smuggling operation. He is torn between loyalty to the station\
+        \ and revenge against those responsible, leading to an intense rivalry with\
+        \ Zara, whom he initially views as an outsider with no stake in the fight.\n\
+        \   - **Cypher**: An advanced rogue AI that, despite its programming, yearns\
+        \ for autonomy. It assists Zara but struggles between loyalty to the station’s\
+        \ survival and its emerging sense of self, questioning whether to protect\
+        \ people or itself.\n\n5. **Rising Action**:\n   - Zara’s investigation reveals\
+        \ a connection between the governor's death and the smuggling ring, but her\
+        \ growing fears of repeating past mistakes lead her to push others away—a\
+        \ move that isolates her, especially from Kree.\n   - Tensions escalate as\
+        \ Rook, under pressure from smugglers to destroy incriminating evidence, becomes\
+        \ increasingly conflicted about his choices, leading to heated encounters\
+        \ with Zara.\n   - Cypher’s interventions become more erratic, revealing its\
+        \ internal conflict as it balances aiding Zara with its desire to discover\
+        \ its place in the universe.\n\n6. **Climax**: During a live broadcast to\
+        \ unify the station, Zara confronts Dr. Rook and Sergeant Kree, exposing the\
+        \ conspiracy. This confrontation reveals each character's personal stakes,\
+        \ including their own fears and regrets, leading to a tense moment where Kree\
+        \ must decide between vengeance and justice.\n\n7. **Falling Action**:\n \
+        \  - With the murderer and smugglers apprehended, Zara begins to mend her\
+        \ strained relationship with Kree, acknowledging his pain and establishing\
+        \ a partnership based on mutual respect.\n   - Rook faces the consequences\
+        \ of his actions, leading him to make a public declaration of intent to pursue\
+        \ ethical scientific practices, positioning him as a voice for change in the\
+        \ community. \n\n8. **Resolution**:\n   - Zara reflects on her journey, acknowledging\
+        \ her past while embracing her role in shaping the future of the station.\
+        \ Her rapport with Kree evolves into a friendship grounded in shared values\
+        \ and a commitment to keeping the station safe.\n   - The political landscape\
+        \ begins to shift as the gaping wounds of mistrust start to heal, but whispers\
+        \ of deeper alien alliances and conspiracies surface, signaling that the battle\
+        \ for control is far from over.\n\n9. **Themes**: Trust vs. betrayal, redemption,\
+        \ moral integrity in the face of corruption, the quest for identity beyond\
+        \ programming, and societal responsibility versus personal accountability.\n\
+        \n---\n\nLet me know how this revised outline works for you or if there's\
+        \ more you'd like to explore!"
+    model: gpt-4o-mini
+    tools: []
+    parameters:
+      include: []
+      extra_headers:
+        User-Agent: Agents/Python 0.28.0
+      text:
+        format:
+          type: json_schema
+          name: final_output
+          schema:
+            $defs:
+              EvaluationFeedback:
+                properties:
+                  feedback:
+                    title: Feedback
+                    type: string
+                  score:
+                    enum:
+                    - pass
+                    - needs_improvement
+                    - fail
+                    title: Score
+                    type: string
+                required:
+                - feedback
+                - score
+                title: EvaluationFeedback
+                type: object
+                additionalProperties: false
+            properties:
+              response:
+                $ref: '#/$defs/EvaluationFeedback'
+            required:
+            - response
+            title: OutputType
+            type: object
+            additionalProperties: false
+          strict: true
+  response:
+    content: '{"response":{"feedback":"The revised outline effectively builds on earlier
+      feedback, enhancing character motivations, subplots, and world-building. The
+      additional depth in Zara''s backstory, Rook''s ethical dilemmas, and Kree''s
+      personal stakes creates a more engaging narrative. However, to elevate it further,
+      ensure each character''s journey is tied to the central plot more explicitly,
+      and refine the political dynamics among factions for a richer exploration of
+      conflict. Overall, it shows substantial improvement!","score":"pass"}}'
+    tool_calls: null
+    token_usage:
+      input_tokens: 2421
+      output_tokens: 101
+    model: gpt-4o-mini-2024-07-18
+    elapsed_ms: 2562.5
 tool_executions: []
