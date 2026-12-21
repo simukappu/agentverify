@@ -18,8 +18,6 @@ from pathlib import Path
 
 import pytest
 
-from agentverify import assert_that
-
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -37,5 +35,4 @@ def test_cost_per_renewal(cassette, monkeypatch, request, name, request_text, st
     with cassette(f"{version}/{name}.yaml", provider="bedrock") as rec:
         library_agent.make_agent(version)(request_text)
     result = rec.to_execution_result()
-    check_requirements(result)
-    assert_that(renews or not any(c.name == "renew_book" for c in result.tool_calls), name="renews only when it should")
+    check_requirements(result, renews)

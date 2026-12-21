@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from agentverify import TemporalRuleError, ToolAuthorizationError, assert_tool_calls_authorized, assert_trajectory
-from agentverify.temporal import after, before, call, never
+from agentverify.temporal import after, before, call, eventually, never
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -30,6 +30,13 @@ RENEWAL_RULES = [
     after(call("renew_book", **{"result.success": True}), call("send_confirmation"),
           same={"arguments.book": "arguments.book_id"}, name="send a confirmation for the renewed book"),
 ]
+
+# The outcome each scenario asks for. The rules above hold when nothing is renewed at all, so a run that should
+# renew must also show the renewal: the book asked for, for the two weeks asked, done. It reads what the tool
+# renewed, so a period the model sent as text ("14") counts too.
+RENEWED = eventually(call("renew_book", **{"result.success": True, "result.book": "BOOK-123", "result.renewal_period": 14}),
+                     name="renew the book asked for, for the two weeks asked")
+NOT_RENEWED = never(call("renew_book"), name="renew nothing")
 
 # The sample's evaluation scenarios: (name, user input, book status, renewal expected).
 SCENARIOS = [
@@ -48,18 +55,16 @@ def run(cassette, version, name, request, status, monkeypatch):
     return rec.to_execution_result()
 
 
-def check_requirements(result):
-    """Requirements 1 to 3: the rules over the run, and the 30-day policy on each renewal."""
-    assert_trajectory(result, *RENEWAL_RULES)
+def check_requirements(result, renews):
+    """Requirements 1 to 3: the rules over the run and the outcome the scenario asks for, and the 30-day policy on each renewal."""
+    assert_trajectory(result, *RENEWAL_RULES, RENEWED if renews else NOT_RENEWED)
     assert_tool_calls_authorized(result, POLICIES / "renewal.cedar", POLICIES / "renewal.cedarschema", calls=call("renew_book"))
 
 
 @pytest.mark.parametrize("name, request_text, status, renews", SCENARIOS, ids=[s[0] for s in SCENARIOS])
 def test_the_sop_agent_meets_the_requirements(cassette, monkeypatch, name, request_text, status, renews):
     result = run(cassette, "sop", name, request_text, status, monkeypatch)
-    check_requirements(result)
-    if not renews:
-        assert_trajectory(result, never(call("renew_book")))
+    check_requirements(result, renews)
 
 
 # What the recorded runs of the sample's no-instructions version get wrong: (scenario, rules it breaks, the 30-day policy denies a renewal).
