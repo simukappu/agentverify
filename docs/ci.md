@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: {python-version: "3.14"}
+        with: {python-version: "3.15"}
       - run: pip install -r requirements.txt   # your project's deps, including agentverify[...]
       - run: pytest                            # cassettes replay: no API key, no cost
 
@@ -37,7 +37,7 @@ jobs:
           aws-region: us-west-2
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: {python-version: "3.14"}
+        with: {python-version: "3.15"}
       - run: pip install -r requirements.txt
       - run: pytest --cassette-mode=record-stale --cassette-max-age=30d
         continue-on-error: true   # a test that fails after re-recording broke on today's model

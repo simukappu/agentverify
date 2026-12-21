@@ -15,6 +15,10 @@
   - `agentverify compare BEFORE AFTER` shows the change in pass rate, cost per run and per pass, time, and tokens, with 95% intervals.
   - `agentverify(max_cost_p90=..., max_cost_per_pass=..., max_duration_p90_ms=...)` fail a live test that goes over.
 
+### Internal
+
+- CI tests the whole suite on Python 3.15 too, with LiteLLM (which now supports it), and runs the agent frameworks and the examples on 3.15 in fewer jobs.
+
 ## 1.0.0rc2 (2026-12-12)
 
 ### Features
