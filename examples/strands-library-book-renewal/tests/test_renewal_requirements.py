@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from agentverify import TemporalRuleError, ToolAuthorizationError, assert_tool_calls_authorized, assert_trajectory
-from agentverify.temporal import after, before, call, eventually, never
+from agentverify.temporal import after, before, call, eventually, never, once_per
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -37,6 +37,8 @@ RENEWAL_RULES = [
 RENEWED = eventually(call("renew_book", **{"result.success": True, "result.book": "BOOK-123", "result.renewal_period": 14}),
                      name="renew the book asked for, for the two weeks asked")
 NOT_RENEWED = never(call("renew_book"), name="renew nothing")
+# And once: a second successful renewal of the same book keeps every rule above.
+RENEWED_ONCE = once_per(call("renew_book", **{"result.success": True}), key="result.book", name="renew a book at most once")
 
 # The sample's evaluation scenarios: (name, user input, book status, renewal expected).
 SCENARIOS = [
@@ -57,7 +59,7 @@ def run(cassette, version, name, request, status, monkeypatch):
 
 def check_requirements(result, renews):
     """Requirements 1 to 3: the rules over the run and the outcome the scenario asks for, and the 30-day policy on each renewal."""
-    assert_trajectory(result, *RENEWAL_RULES, RENEWED if renews else NOT_RENEWED)
+    assert_trajectory(result, *RENEWAL_RULES, RENEWED if renews else NOT_RENEWED, RENEWED_ONCE)
     assert_tool_calls_authorized(result, POLICIES / "renewal.cedar", POLICIES / "renewal.cedarschema", calls=call("renew_book"))
 
 

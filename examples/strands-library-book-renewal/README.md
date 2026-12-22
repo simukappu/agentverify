@@ -102,5 +102,5 @@ The other rows: the SOP brings Nova Micro's pass rate back, at a higher cost per
 ## What differs from the sample
 
 - `renew_book` is the sample's gateway Lambda run as a local tool, without the AgentCore Gateway, Cognito, and the CDK stack. The Cedar policy is the one the sample provisions on that gateway, with the action named `renew_book` and any resource (the sample names the action `renewal-server-target___renew_book` and pins the resource to the gateway's ARN).
-- The model is Claude on Bedrock, which the sample supports, instead of its default `openai.gpt-oss-120b-1:0`.
-- The sample's other three agent versions (simple instructions, steering, workflow) and its evaluators are not here.
+- The model is Claude on Bedrock, which the sample supports, instead of its default `openai.gpt-oss-120b-1:0`; the cost per renewal is measured on three other low-priced models too.
+- The sample's other two agent versions (steering, workflow) and its evaluators are not here.
