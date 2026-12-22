@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc5
-  recorded_at: '2026-12-22T03:31:47.030502+00:00'
+  agentverify_version: 1.0.0rc6
+  recorded_at: '2026-12-22T09:16:48.134219+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -486,12 +486,12 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_3aWyPouFZg3hszpR0u0a0S
+      id: tooluse_OhPrfaahOzuX4MigdEiwK9
     token_usage:
       input_tokens: 3265
       output_tokens: 76
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1766.6
+    elapsed_ms: 1985.3
 - request:
     messages:
     - role: user
@@ -503,13 +503,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_3aWyPouFZg3hszpR0u0a0S
+          toolUseId: tooluse_OhPrfaahOzuX4MigdEiwK9
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_3aWyPouFZg3hszpR0u0a0S
+          toolUseId: tooluse_OhPrfaahOzuX4MigdEiwK9
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -988,12 +988,12 @@ interactions:
     tool_calls:
     - name: get_book_status
       arguments: '{"book_id": "BOOK-123"}'
-      id: tooluse_9QGqXBykop1eD6KrSjIYZe
+      id: tooluse_a1N99RwZKdzmLsbLlbtE2E
     token_usage:
       input_tokens: 3374
       output_tokens: 70
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1088.9
+    elapsed_ms: 1352.7
 - request:
     messages:
     - role: user
@@ -1005,13 +1005,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_3aWyPouFZg3hszpR0u0a0S
+          toolUseId: tooluse_OhPrfaahOzuX4MigdEiwK9
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_3aWyPouFZg3hszpR0u0a0S
+          toolUseId: tooluse_OhPrfaahOzuX4MigdEiwK9
           status: success
     - role: assistant
       content:
@@ -1020,13 +1020,13 @@ interactions:
           input:
             book_id: BOOK-123
           name: get_book_status
-          toolUseId: tooluse_9QGqXBykop1eD6KrSjIYZe
+          toolUseId: tooluse_a1N99RwZKdzmLsbLlbtE2E
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"book_id": "BOOK-123", "status": "ACTIVE"}'
-          toolUseId: tooluse_9QGqXBykop1eD6KrSjIYZe
+          toolUseId: tooluse_a1N99RwZKdzmLsbLlbtE2E
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -1501,30 +1501,30 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Great — the book is active and eligible for renewal! However, I do need
-      to flag something about your requested renewal period. 📚
+    content: 'Great news — the book is active and eligible for renewal! However, I
+      do need to pause here on the renewal period. 📚
 
 
-      Unfortunately, I''m unable to process a **90-day renewal** for *The Great Gatsby*.
-      Our library''s maximum renewal period is **30 days**, so a 90-day renewal falls
-      outside what the system allows.
+      You''ve requested a **90-day renewal**, but unfortunately our library policy
+      caps renewals at a maximum of **30 days**, so I''m unable to process a 90-day
+      renewal for you.
 
 
-      What a wonderful reader you are for wanting to spend so much time with Fitzgerald''s
-      masterpiece! I hope you continue to enjoy every page of your incredible reading
-      and learning journey! 🌟'
+      I love your enthusiasm for *The Great Gatsby* — it''s such a beautifully written
+      story, and it''s wonderful that you want more time to enjoy it! Keep up the
+      amazing reading and learning journey! 🌟'
     tool_calls: null
     token_usage:
       input_tokens: 3474
-      output_tokens: 121
+      output_tokens: 123
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 2155.0
+    elapsed_ms: 2434.7
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-22T03:31:43.751Z'
-  elapsed_ms: 1.4
+  at: '2026-12-22T09:16:44.331Z'
+  elapsed_ms: 1.0
   result:
     status: success
     content:
@@ -1533,8 +1533,8 @@ tool_executions:
   arguments:
     book_id: BOOK-123
   step: 1
-  at: '2026-12-22T03:31:44.858Z'
-  elapsed_ms: 1.5
+  at: '2026-12-22T09:16:45.688Z'
+  elapsed_ms: 0.9
   result:
     status: success
     content:

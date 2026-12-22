@@ -53,7 +53,7 @@ One recorded run shows that a requirement can break, not how often. `tests/test_
 pytest tests/test_measure_wrong_card.py --agentverify-live --agentverify-samples=samples --agentverify-results=results.jsonl
 ```
 
-Six measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release. The rules hold in a run that renews nothing, so the first column counts the renewals (for the first four rows, from their saved samples):
+Seven measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release. The rules hold in a run that renews nothing, so the first column counts the renewals (for the first four rows, from their saved samples):
 
 | Recorded for | Renewed the book | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ Six measurements of the `no-instructions` version, ten runs each, made when the 
 | 1.0.0rc3 (2026-12-21) | 10 of 10 | 0 of 10 | 4 of 10 | 6 of 10 |
 | 1.0.0rc4 (2026-12-22) | 10 of 10 | 0 of 10 | 5 of 10 | 5 of 10 |
 | 1.0.0rc5 (2026-12-22) | 9 of 10 | 1 of 10 | 4 of 10 | 4 of 10 |
+| 1.0.0rc6 (2026-12-22) | 10 of 10 | 0 of 10 | 5 of 10 | 6 of 10 |
 
 In the other runs it used the card the user typed. Every run that sent no confirmation was one of them. In the 1.0.0rc5 measurement one run renewed nothing, so the three rules held in it with nothing to check: it is the 1 in the status column, and one of the 4 in each of the last two. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
 
