@@ -201,8 +201,10 @@ The `cassette` fixture comes with the plugin. It patches each LLM SDK's call met
 # First run: record real LLM calls to cassette file
 pytest --cassette-mode=record
 
-# All subsequent runs: replay from cassette (zero cost, deterministic)
+# Later runs: replay the cassettes (zero cost, deterministic)
 pytest
+# In CI, or to be sure nothing calls the API: a missing cassette fails instead
+pytest --cassette-mode=replay
 ```
 
 Cassettes are YAML (or JSON). There are five modes:
