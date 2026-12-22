@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc4
-  recorded_at: '2026-12-22T00:27:57.705169+00:00'
+  agentverify_version: 1.0.0rc5
+  recorded_at: '2026-12-22T03:31:19.906078+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -115,12 +115,12 @@ interactions:
     tool_calls:
     - name: list_issues
       arguments: '{"owner":"simukappu","repo":"agentverify","state":"open"}'
-      id: call_cBrPHHl5sHPZRJWZsPOc9e4O
+      id: call_d500BbKqgMsAXZiP1I5xYyJS
     token_usage:
       input_tokens: 350
       output_tokens: 27
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 1391.7
+    elapsed_ms: 1056.6
 - request:
     messages:
     - content: You are a GitHub Issue triage assistant. Analyze the issues in the
@@ -134,7 +134,7 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_cBrPHHl5sHPZRJWZsPOc9e4O
+        id: call_d500BbKqgMsAXZiP1I5xYyJS
         function:
           name: list_issues
           arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
@@ -171,7 +171,7 @@ interactions:
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
           \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
-          \    \"created_at\": \"2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-12T04:04:24Z\"\
+          \    \"created_at\": \"2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-22T03:07:42Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
@@ -179,19 +179,20 @@ interactions:
           \ \"sub_issues_summary\": {\n      \"total\": 0,\n      \"completed\": 0,\n\
           \      \"percent_completed\": 0\n    },\n    \"issue_dependencies_summary\"\
           : {\n      \"blocked_by\": 0,\n      \"total_blocked_by\": 0,\n      \"\
-          blocking\": 0,\n      \"total_blocking\": 0\n    },\n    \"body\": \"1.0.0rc1\
-          \ is on PyPI (`pip install --pre agentverify`). After 1.0.0, the stable\
-          \ API — the assertions, matchers, `ExecutionResult`, cassettes, `MockLLM`,\
-          \ the framework adapters, and `from_otel` — does not break until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
+          blocking\": 0,\n      \"total_blocking\": 0\n    },\n    \"body\": \"The\
+          \ release candidates for 1.0 are on PyPI (`pip install --pre agentverify`\
+          \ installs the latest). After 1.0.0, the stable API — the assertions, matchers,\
+          \ `ExecutionResult`, cassettes, `MockLLM`, the framework adapters, and `from_otel`\
+          \ — does not break until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
           \ This is the last chance to change their names and shapes.\\n\\nIf you\
-          \ try the release candidate, we'd like to hear:\\n\\n- A name, argument,\
+          \ try the latest release candidate, we'd like to hear:\\n\\n- A name, argument,\
           \ or default in the stable API that you would change\\n- Anything that broke\
           \ when moving from 0.x (the CHANGELOG lists the breaking changes in 0.14.0\
-          \ and 1.0.0rc1)\\n- A framework or SDK version that does not work with it\\\
-          n\\n1.0.0 is planned for the end of December 2026. Measuring and runtime\
-          \ verification stay provisional until 1.1, so feedback on them is welcome\
-          \ too: #15 and #20.\\n\",\n    \"closed_by\": null,\n    \"reactions\":\
-          \ {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
+          \ and in the release candidates)\\n- A framework or SDK version that does\
+          \ not work with it\\n\\n1.0.0 is planned for the end of December 2026. Measuring\
+          \ and runtime verification stay provisional until 1.1, so feedback on them\
+          \ is welcome too: #15 and #20.\\n\\n\",\n    \"closed_by\": null,\n    \"\
+          reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
           ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
           \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
           heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
@@ -286,8 +287,8 @@ interactions:
           \     \"default\": true,\n        \"description\": \"Further information\
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
-          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 1,\n\
-          \    \"created_at\": \"2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-20T07:56:47Z\"\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 3,\n\
+          \    \"created_at\": \"2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T03:07:28Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
@@ -399,8 +400,8 @@ interactions:
           \     \"default\": true,\n        \"description\": \"Further information\
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
-          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 0,\n\
-          \    \"created_at\": \"2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-10-22T08:23:44Z\"\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 1,\n\
+          \    \"created_at\": \"2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-22T03:07:29Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
@@ -534,7 +535,7 @@ interactions:
           ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
           \    \"pinned_comment\": null\n  }\n]"
       role: tool
-      tool_call_id: call_cBrPHHl5sHPZRJWZsPOc9e4O
+      tool_call_id: call_d500BbKqgMsAXZiP1I5xYyJS
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -641,80 +642,80 @@ interactions:
 
       ### 1. [Feedback wanted before 1.0: is anything in the stable API in your way?](https://github.com/simukappu/agentverify/issues/23)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Medium
+      - **Priority**: Medium
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 2. [Feedback wanted: which rules must your agent''s runs keep?](https://github.com/simukappu/agentverify/issues/20)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Medium
+      - **Priority**: Medium
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 3. [Feedback wanted: measuring a live model with the tests you already have](https://github.com/simukappu/agentverify/issues/15)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Medium
+      - **Priority**: Medium
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 4. [Which agent framework or LLM provider should agentverify support next?](https://github.com/simukappu/agentverify/issues/9)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Low
+      - **Priority**: Low
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 5. [Share a trace that `from_otel` does not convert well](https://github.com/simukappu/agentverify/issues/7)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Low
+      - **Priority**: Low
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 6. [Feedback wanted: is stale cassette detection too strict, or not strict
       enough?](https://github.com/simukappu/agentverify/issues/6)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Medium
+      - **Priority**: Medium
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### 7. [Feedback wanted: which tool calls must run for real when a cassette
       replays?](https://github.com/simukappu/agentverify/issues/5)
 
-      - **Labels:** question
+      - **Labels**: question
 
-      - **Priority:** Medium
+      - **Priority**: Medium
 
-      - **Assignee:** simukappu (owner)
+      - **Assignee**: simukappu (owner)
 
 
       ### Summary
 
-      All issues are currently assigned to the repository owner, simukappu, and are
-      labeled as questions seeking feedback. The priorities vary from medium to low
-      based on the urgency of the feedback requested.'
+      All issues are currently assigned to the repository owner, `simukappu`, and
+      are labeled as questions seeking feedback. The priorities vary based on the
+      urgency of the feedback needed, with most issues categorized as Medium priority.'
     tool_calls: null
     token_usage:
-      input_tokens: 8902
-      output_tokens: 490
+      input_tokens: 8905
+      output_tokens: 516
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 6076.5
+    elapsed_ms: 6608.4
 tool_executions:
 - name: list_issues
   arguments:
@@ -722,8 +723,8 @@ tool_executions:
     repo: agentverify
     state: open
   step: 0
-  at: '2026-12-22T00:27:50.669Z'
-  elapsed_ms: 948.2
+  at: '2026-12-22T03:31:12.332Z'
+  elapsed_ms: 951.3
   result:
   - type: text
     text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
@@ -756,7 +757,7 @@ tool_executions:
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
       : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
-      2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-12T04:04:24Z\",\n   \
+      2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-22T03:07:42Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
@@ -764,18 +765,19 @@ tool_executions:
       : {\n      \"total\": 0,\n      \"completed\": 0,\n      \"percent_completed\"\
       : 0\n    },\n    \"issue_dependencies_summary\": {\n      \"blocked_by\": 0,\n\
       \      \"total_blocked_by\": 0,\n      \"blocking\": 0,\n      \"total_blocking\"\
-      : 0\n    },\n    \"body\": \"1.0.0rc1 is on PyPI (`pip install --pre agentverify`).\
-      \ After 1.0.0, the stable API — the assertions, matchers, `ExecutionResult`,\
-      \ cassettes, `MockLLM`, the framework adapters, and `from_otel` — does not break\
-      \ until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
+      : 0\n    },\n    \"body\": \"The release candidates for 1.0 are on PyPI (`pip\
+      \ install --pre agentverify` installs the latest). After 1.0.0, the stable API\
+      \ — the assertions, matchers, `ExecutionResult`, cassettes, `MockLLM`, the framework\
+      \ adapters, and `from_otel` — does not break until 2.0 ([docs/compatibility.md](https://github.com/simukappu/agentverify/blob/main/docs/compatibility.md)).\
       \ This is the last chance to change their names and shapes.\\n\\nIf you try\
-      \ the release candidate, we'd like to hear:\\n\\n- A name, argument, or default\
-      \ in the stable API that you would change\\n- Anything that broke when moving\
-      \ from 0.x (the CHANGELOG lists the breaking changes in 0.14.0 and 1.0.0rc1)\\\
-      n- A framework or SDK version that does not work with it\\n\\n1.0.0 is planned\
-      \ for the end of December 2026. Measuring and runtime verification stay provisional\
-      \ until 1.1, so feedback on them is welcome too: #15 and #20.\\n\",\n    \"\
-      closed_by\": null,\n    \"reactions\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
+      \ the latest release candidate, we'd like to hear:\\n\\n- A name, argument,\
+      \ or default in the stable API that you would change\\n- Anything that broke\
+      \ when moving from 0.x (the CHANGELOG lists the breaking changes in 0.14.0 and\
+      \ in the release candidates)\\n- A framework or SDK version that does not work\
+      \ with it\\n\\n1.0.0 is planned for the end of December 2026. Measuring and\
+      \ runtime verification stay provisional until 1.1, so feedback on them is welcome\
+      \ too: #15 and #20.\\n\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n\
+      \      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/reactions\"\
       ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
       : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
       \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/timeline\"\
@@ -864,8 +866,8 @@ tool_executions:
       \ \"default\": true,\n        \"description\": \"Further information is requested\"\
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
-      : [],\n    \"milestone\": null,\n    \"comments\": 1,\n    \"created_at\": \"\
-      2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-20T07:56:47Z\",\n   \
+      : [],\n    \"milestone\": null,\n    \"comments\": 3,\n    \"created_at\": \"\
+      2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T03:07:28Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
@@ -969,8 +971,8 @@ tool_executions:
       \ \"default\": true,\n        \"description\": \"Further information is requested\"\
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
-      : [],\n    \"milestone\": null,\n    \"comments\": 0,\n    \"created_at\": \"\
-      2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-10-22T08:23:44Z\",\n   \
+      : [],\n    \"milestone\": null,\n    \"comments\": 1,\n    \"created_at\": \"\
+      2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-22T03:07:29Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
@@ -1097,4 +1099,4 @@ tool_executions:
       \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
       ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
       \  \"pinned_comment\": null\n  }\n]"
-    id: lc_bae64d4d-6de6-4970-848e-f09b17a18666
+    id: lc_ffc74bf8-e97b-40e5-93af-b13acc7ee3d4

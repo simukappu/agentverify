@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc4
-  recorded_at: '2026-12-22T00:28:27.201262+00:00'
+  agentverify_version: 1.0.0rc5
+  recorded_at: '2026-12-22T03:31:49.743840+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -481,33 +481,33 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Sure! Let me look that up for you right away!
+    content: Let me look that up for you right away!
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_nVp9pySPU6Xy49dHrrKulP
+      id: tooluse_H1Z9KVefNBzePkCJkx8YAw
     token_usage:
       input_tokens: 3252
-      output_tokens: 53
+      output_tokens: 51
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1419.6
+    elapsed_ms: 1388.9
 - request:
     messages:
     - role: user
       content: What books do I have checked out?
     - role: assistant
       content:
-      - text: Sure! Let me look that up for you right away!
+      - text: Let me look that up for you right away!
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_nVp9pySPU6Xy49dHrrKulP
+          toolUseId: tooluse_H1Z9KVefNBzePkCJkx8YAw
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_nVp9pySPU6Xy49dHrrKulP
+          toolUseId: tooluse_H1Z9KVefNBzePkCJkx8YAw
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -983,23 +983,23 @@ interactions:
       stream: true
   response:
     content: 'You currently have **"The Great Gatsby"** checked out — what a timeless
-      classic! 📚 It''s such a wonderful choice for your reading journey. Enjoy every
-      page!
+      classic! 📚 It''s such a wonderful choice for your reading and learning journey.
+      Enjoy every page!
 
 
       Is there anything else I can help you with?'
     tool_calls: null
     token_usage:
-      input_tokens: 3338
-      output_tokens: 54
+      input_tokens: 3336
+      output_tokens: 56
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1303.6
+    elapsed_ms: 1234.5
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-22T00:28:25.888Z'
-  elapsed_ms: 0.8
+  at: '2026-12-22T03:31:48.499Z'
+  elapsed_ms: 1.3
   result:
     status: success
     content:

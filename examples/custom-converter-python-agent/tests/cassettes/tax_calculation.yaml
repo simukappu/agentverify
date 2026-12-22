@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc4
-  recorded_at: '2026-12-22T00:27:37.001546+00:00'
+  agentverify_version: 1.0.0rc5
+  recorded_at: '2026-12-22T03:30:59.435827+00:00'
   provider: anthropic
   model: claude-haiku-4-5
 interactions:
@@ -44,12 +44,12 @@ interactions:
     tool_calls:
     - name: add
       arguments: '{"a": 100, "b": 200}'
-      id: toolu_01BycFvWN8QojsJXmhwxD9A8
+      id: toolu_01378q6eGpGzMPpa4FRC8z4c
     token_usage:
       input_tokens: 760
       output_tokens: 69
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 1206.3
+    elapsed_ms: 1064.1
 - request:
     messages:
     - role: user
@@ -57,7 +57,7 @@ interactions:
     - role: assistant
       content:
       - type: tool_use
-        id: toolu_01BycFvWN8QojsJXmhwxD9A8
+        id: toolu_01378q6eGpGzMPpa4FRC8z4c
         name: add
         input:
           a: 100
@@ -65,7 +65,7 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01BycFvWN8QojsJXmhwxD9A8
+        tool_use_id: toolu_01378q6eGpGzMPpa4FRC8z4c
         content: '300'
     model: claude-haiku-4-5
     tools:
@@ -103,12 +103,12 @@ interactions:
     tool_calls:
     - name: apply_tax
       arguments: '{"amount": 300, "rate": 0.1}'
-      id: toolu_01VvGW2ZTiPuYfWLD4xvwcsN
+      id: toolu_01XEk8JUMi3WfcZ5jKc8LeJ2
     token_usage:
       input_tokens: 842
       output_tokens: 86
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 1057.2
+    elapsed_ms: 1102.5
 - request:
     messages:
     - role: user
@@ -116,7 +116,7 @@ interactions:
     - role: assistant
       content:
       - type: tool_use
-        id: toolu_01BycFvWN8QojsJXmhwxD9A8
+        id: toolu_01378q6eGpGzMPpa4FRC8z4c
         name: add
         input:
           a: 100
@@ -124,14 +124,14 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01BycFvWN8QojsJXmhwxD9A8
+        tool_use_id: toolu_01378q6eGpGzMPpa4FRC8z4c
         content: '300'
     - role: assistant
       content:
       - type: text
         text: 'Now I''ll apply the 10% tax to that total:'
       - type: tool_use
-        id: toolu_01VvGW2ZTiPuYfWLD4xvwcsN
+        id: toolu_01XEk8JUMi3WfcZ5jKc8LeJ2
         name: apply_tax
         input:
           amount: 300
@@ -139,7 +139,7 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01VvGW2ZTiPuYfWLD4xvwcsN
+        tool_use_id: toolu_01XEk8JUMi3WfcZ5jKc8LeJ2
         content: '330.0'
     model: claude-haiku-4-5
     tools:
@@ -173,11 +173,11 @@ interactions:
         total, then call ``apply_tax`` with that total and the tax rate from the query.
         Finish with a one-sentence summary that includes the final post-tax amount.
   response:
-    content: The sum of 100 and 200 with 10% tax added comes to **$330.00**.
+    content: The sum of 100 + 200 with 10% tax added equals **330.0**.
     tool_calls: null
     token_usage:
       input_tokens: 943
-      output_tokens: 27
+      output_tokens: 25
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 712.6
+    elapsed_ms: 716.4
 tool_executions: []
