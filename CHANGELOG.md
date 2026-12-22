@@ -1,19 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### Breaking Changes
+
+- **An incomplete token count is `None`**, not the sum of the calls that reported one, in a cassette's or `from_otel`'s `token_usage` and in a step that merges calls. `assert_cost(strict=True)` fails on it. `MockLLM` is unchanged.
+- **Live runs write `null` token counts** for a run or a model with a call that reported no usage; `compare` and the `cost` row leave them out.
+
+### Bug Fixes
+
+- **`assert_cost` fails when the reported tokens are over `max_tokens` already**, even if the count is incomplete; `to_dict()` keeps them as `reported_tokens`.
+- **`assert_cost` and `assert_latency` reject a limit that is not a finite number** (`ValueError`); a `nan` limit never failed. A `nan` cost or time fails.
+- **`agentverify compare` lists what it could not compare**: a test or group in one file only, or with every run skipped.
+- **A model's cost is unknown when it is unknown in any run**, in `compare` and in live runs, not the known part.
+
+### Internal
+
+- CI installs the built wheel in a fresh environment and replays an example through it.
+
 ## 1.0.0rc5 (2026-12-22)
 
 ### Bug Fixes
 
-- **`from_otel` names each step's model**, from `gen_ai.response.model` (else `gen_ai.request.model`, or OpenInference's `llm.model_name`), and reads the cache tokens (`gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, their earlier names, and OpenInference's). When a producer counts the cache apart from the input (a cache larger than the input, or a total that adds it on top), it is added into `input_tokens`. `estimate_cost` on a converted trace returned `None`, since no step had a model. The framework adapters do not name the model yet, and the docs no longer say they do.
-- **`from_strands` no longer counts the cache twice.** Some Strands providers fold the cache into `inputTokens` and others report it apart; it is added in only when `inputTokens + outputTokens` is not `totalTokens`, as Strands itself decides. 1.0.0rc3 always added it.
-- **`estimate_cost` returns `None` when a step names its model but has no token usage**, as a live run's cost does, instead of the sum of the other steps. A step with neither (a final answer built by hand) still adds nothing. A model the provider answered with a date (`gpt-x-2026-11-03`) takes the price of its name when the dated one has none.
-- **`agentverify compare` says when the runs compared differ**: a test on one side only, a test's number of runs, or runs skipped for the budget. Any of these can move a group's pass rate with nothing else changed; the JSON has them in `differences`.
-- **Limits and prices must be numbers of the right kind.** A marker limit of `nan` or `inf` passed the check and never failed, and a prices file took a negative, `nan`, or `inf` price, and a cache price of `true` or text (left out without a word). These are errors now.
+- **`from_otel` names each step's model and reads its cache tokens**, so `estimate_cost` can price a converted trace; it returned `None`. A cache counted apart from the input is added in. See [docs/live-runs.md](docs/live-runs.md#cost-per-task).
+- **`from_strands` no longer counts the cache twice** for providers that fold it into `inputTokens`, deciding as Strands does (`inputTokens + outputTokens == totalTokens`). 1.0.0rc3 always added it.
+- **`estimate_cost` returns `None` when a step names its model but has no usage**, instead of a partial sum. A dated model (`gpt-x-2026-11-03`) takes the price of its name.
+- **`agentverify compare` says when the runs compared differ**: a test on one side only, a different number of runs, or runs skipped for the budget.
+- **Marker limits and prices must be finite numbers**: a `nan` limit never failed, and a prices file took negative, `nan`, or `true` prices.
 
 ### Documentation
 
 - The CI workflow in docs/ci.md, and the README, replay with `--cassette-mode=replay`, so a missing cassette fails instead of calling the API.
-- The library example also requires a book to be renewed at most once (`once_per`). None of the 450 runs behind its cost table renewed twice, so the table stands. The README's code for it checks the renewal too.
+- The library example requires a book to be renewed at most once (`once_per`); its cost table stands.
 
 ### Internal
 
@@ -23,38 +41,38 @@
 
 ### Bug Fixes
 
-- **A wrong `group=` or cost or time limit in the `agentverify` marker is an error in any session**, as the docs say. It was checked only on tests that run live, so `max_cost_p90="cheap"` on a test without `runs=` passed collection.
-- **`agentverify compare` says `not in both` when one side has no value** (no price, for one), instead of `no clear change`; long amounts widen the interval column instead of pushing the verdict over. The marker's help (`pytest --markers`) names `group=` and the limits.
+- **A wrong `group=` or limit in the `agentverify` marker is an error in any session**, not only in live runs, as the docs say.
+- **`agentverify compare` says `not in both` when one side has no value** (no price, for one), instead of `no clear change`.
 
 ### Documentation
 
-- **The library example's renewal scenarios pass only when the book is renewed.** Its rules check what comes before and after `renew_book`, so they held when nothing was renewed: a run that should have renewed and did not passed. The checks now also require the outcome (`eventually` a successful renewal of the book for the two weeks asked, or `never` a renewal), and the cost-per-renewal table is measured again with them.
+- **The library example's renewal scenarios pass only when the book is renewed.** Its rules held in a run that renewed nothing; the checks now require the outcome, and the cost table is measured again.
 
 ## 1.0.0rc3 (2026-12-21)
 
 ### Breaking Changes
 
-- **`input_tokens` counts every input token, cached or not, for every provider.** Anthropic and Bedrock report prompt-cache reads and writes apart from their input count, and so does Strands Agents; agentverify now adds them in (cassettes and `from_strands`), as OpenAI, Gemini, and LiteLLM already count them. Runs that use prompt caching on Anthropic, Bedrock, or Strands show more input tokens than before, and the cache parts are in the new `cache_read_tokens` and `cache_write_tokens`.
-- **A cassette's `total_cost_usd` is filled when it records or runs live and the model has a price** (LiteLLM installed, or a prices file), and on replays when a prices setting is given. `assert_cost(max_cost_usd=...)`, which passed when the cost was unknown, then checks it.
+- **`input_tokens` counts every input token, cached or not.** Anthropic, Bedrock, and Strands counted the cache apart; it is added in now, and its parts are in the new `cache_read_tokens` and `cache_write_tokens`.
+- **A cassette's `total_cost_usd` is filled** when it records or runs live and the model has a price, and on replays when a prices setting is given. `assert_cost(max_cost_usd=...)` then checks it.
 
 ### Features
 
-- **Cost per task.** On a fixed set of tasks, what a solved task costs, where the money and time go, and whether a change brought it down. See [docs/live-runs.md](docs/live-runs.md#cost-per-task).
-  - Prices come from LiteLLM's published table when LiteLLM is installed, and a prices file of your own (`agentverify_prices`, `--agentverify-prices`) overrides it model by model. `estimate_cost(result)` prices any result from its steps' new `model`.
-  - Live runs record each run's cost, cache tokens, LLM and tool time, and cost and tokens by model; cassettes keep how long each LLM and tool call took. `agentverify(group=...)` puts tests of the same difficulty together; the results file gets a `cost` row per test and group, with the cost per passed run.
-  - `agentverify compare BEFORE AFTER` shows the change in pass rate, cost per run and per pass, time, and tokens, with 95% intervals.
+- **Cost per task**: what a solved task costs, where the money and time go, and whether a change brought it down. See [docs/live-runs.md](docs/live-runs.md#cost-per-task).
+  - Prices come from LiteLLM's table, and a prices file of your own (`agentverify_prices`) overrides it per model. `estimate_cost(result)` prices a result from its steps' new `model`.
+  - Live runs record each run's cost, cache tokens, and LLM and tool time; `agentverify(group=...)` groups tests, and the results file gets a `cost` row with the cost per passed run.
+  - `agentverify compare BEFORE AFTER` shows the change in pass rate, cost, time, and tokens, with 95% intervals.
   - `agentverify(max_cost_p90=..., max_cost_per_pass=..., max_duration_p90_ms=...)` fail a live test that goes over.
 
 ### Internal
 
-- CI tests the whole suite on Python 3.15 too, with LiteLLM (which now supports it), and runs the agent frameworks and the examples on 3.15 in fewer jobs.
+- CI tests on Python 3.11 to 3.15 with the current releases of every dependency, in fewer jobs.
 
 ## 1.0.0rc2 (2026-12-12)
 
 ### Features
 
-- **`assert_that(condition, *, message=None, tag=None, name=None)`** counts a plain condition as an assertion: it raises `ConditionError` outside a live run, and during one it is recorded and the run goes on, under its `name` in the report and the results file. The condition may be a plain function, whose exception counts as a failure; an async one is a `TypeError` (await it first).
-- **`with agentverify.raising():`** makes assertions raise, and not be recorded, inside the block during a live run, for a helper that acts on an assertion's failure. It holds in the thread or task that enters it, not in a plain worker thread started inside.
+- **`assert_that(condition, *, message=None, tag=None, name=None)`** counts a plain condition as an assertion: `ConditionError` outside a live run, a recorded outcome under its `name` during one.
+- **`with agentverify.raising():`** makes assertions raise inside the block during a live run, for a helper that acts on an assertion's failure.
 
 ## 1.0.0rc1 (2026-12-12)
 

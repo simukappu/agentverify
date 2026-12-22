@@ -102,11 +102,12 @@ LLM calls made inside the block join the step. Outside a cassette or `MockLLM`, 
 |---|---|---|
 | `steps` | `list[dict]` | Each step has `index` (int), `source` (`"llm"` / `"probe"` / `"tool"`), `tool_calls` (list), `tool_results` (list), `tool_results_meta` (list or None, see [tool-results.md](tool-results.md)), `output` (str or None), `input_context` (dict or None), `name` (str or None), `agent` (str or None), `model` (str or None), `token_usage` (dict or None), `duration_ms` (float or None) |
 | `tool_calls` | `list[dict]` | A shortcut for one step: when `steps` is absent, the calls become a single step. Each has `name` (str, required), `arguments` (dict), `result` (any), `call_id` (str) |
-| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}`, and `cache_read_tokens` / `cache_write_tokens` when not zero (`input_tokens` counts them too) |
+| `token_usage` | `dict` or `None` | `{"input_tokens": int, "output_tokens": int}`, and `cache_read_tokens` / `cache_write_tokens` when not zero (`input_tokens` counts them too). `None` when not known in full: a cassette or `from_otel` gives `None` when a call reported no usage |
 | `total_cost_usd` | `float` or `None` | Filled by a cassette when the models have prices ([prices](live-runs.md#cost-per-task)); otherwise set it yourself, or use `estimate_cost(result)` |
 | `duration_ms` | `float` or `None` | Wall-clock time, filled in by the `cassette` fixture and `MockLLM` |
 | `final_output` | `str` or `None` | The agent's final text |
 | `handoffs` | `list[dict]` or `None` | `{"from_agent", "to_agent", "step"}` entries; without it, handoffs come from the steps' `agent` ([handoffs.md](handoffs.md)) |
+| `reported_tokens` | `int`, when present | When `token_usage` is `None` because a call reported no usage, the tokens the other calls reported: a lower bound that `assert_cost` still checks. Written by `to_dict()` only then |
 
 - `ExecutionResult.from_dict()`, `from_json()`, `to_dict()`, `to_json()`: see [Build an ExecutionResult](frameworks.md#build-an-executionresult)
 - `ExecutionResult.from_flat_tool_calls(tool_calls, *, token_usage=None, total_cost_usd=None, duration_ms=None, final_output=None)`: a single-step result from a list of `ToolCall`s
@@ -152,8 +153,8 @@ Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytes
 | `ToolCallSequenceError` | `assert_tool_calls`, and `assert_step` on the step's tool calls |
 | `SafetyRuleViolationError` | `assert_no_tool_call` |
 | `ToolPolicyError` | `assert_tool_calls_allowed` |
-| `CostBudgetError` | `assert_cost` |
-| `LatencyBudgetError` | `assert_latency` |
+| `CostBudgetError` | `assert_cost` (a limit that is not a finite number is a `ValueError` instead: a mistake in the test, not a failure of the agent) |
+| `LatencyBudgetError` | `assert_latency` (likewise a `ValueError` for a limit that is not a finite number) |
 | `FinalOutputError` | `assert_final_output` |
 | `MultipleAssertionError` | `assert_all`, with every failure |
 | `StepIndexError`, `StepNameNotFoundError`, `StepNameAmbiguousError` | step assertions given a step that does not exist or a name more than one step has |

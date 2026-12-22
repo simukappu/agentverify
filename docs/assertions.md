@@ -72,6 +72,8 @@ The conditions are the part of JSON Schema that tool parameter schemas use (`typ
 
 `token_usage` is filled in by the `cassette` fixture, `MockLLM`, every adapter, and `from_otel`; `duration_ms` by the `cassette` fixture, `MockLLM`, and `from_otel`. A cassette fills `total_cost_usd` too, from LiteLLM's price table or a prices file of your own, when it records or runs live, and on replays when a prices setting is given ([prices](live-runs.md#cost-per-task)); for other results, set it yourself or use `estimate_cost(result)`. On replay, `result.duration_ms` is the replay's own time (each step keeps its recorded `duration_ms`), so check latency on a recording or a live run.
 
+A count is `None` when it is not known in full: a cassette's or `from_otel`'s `token_usage` is `None` when a call reported no usage, never the sum of the others. Without `strict`, `assert_cost` and `assert_latency` skip a limit whose data is `None`, except that `assert_cost` still fails when the calls that did report usage are over `max_tokens` already; with `strict=True` they fail on it, so `strict=True` checks that the count is complete, not only that it exists. A limit that is not a finite number is a `ValueError`, and a cost or time that is `nan` fails the check.
+
 ```python
 from agentverify import assert_cost, assert_final_output, assert_latency
 
