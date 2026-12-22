@@ -14,6 +14,7 @@ Spans following the OpenTelemetry GenAI semantic conventions are read, in the cu
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -210,15 +211,48 @@ def _ancestors(span: _Span, by_id: dict[str, _Span]) -> Iterable[_Span]:
         current = by_id.get(current.parent_id) if current.parent_id else None
 
 
+def _count(value: Any) -> int:
+    """A token count from an attribute: a number, or text that reads as one; anything else is 0, so an odd attribute does not stop the trace."""
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)):
+        return int(value) if math.isfinite(value) else 0
+    try:
+        number = float(str(value))
+    except ValueError:
+        return 0
+    return int(number) if math.isfinite(number) else 0
+
+
 def _usage(span: _Span) -> TokenUsage | None:
     def first(*keys: str) -> Any:
         return next((span.attributes[k] for k in keys if span.attributes.get(k) is not None), None)
 
+    # The input count holds the cached tokens too, in the GenAI conventions and in OpenInference; the cache attributes split them out.
     inputs = first("gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens", "llm.token_count.prompt")
     outputs = first("gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens", "llm.token_count.completion")
     if inputs is None and outputs is None:
         return None
-    return TokenUsage(input_tokens=int(inputs or 0), output_tokens=int(outputs or 0))
+    # cache_write is the current name, cache_creation the one it replaced; the underscore names are older still (Strands, OpenLLMetry).
+    read = _count(first("gen_ai.usage.cache_read.input_tokens", "gen_ai.usage.cache_read_input_tokens", "llm.token_count.prompt_details.cache_read"))
+    write = _count(first("gen_ai.usage.cache_write.input_tokens", "gen_ai.usage.cache_creation.input_tokens", "gen_ai.usage.cache_write_input_tokens",
+                         "gen_ai.usage.cache_creation_input_tokens", "llm.token_count.prompt_details.cache_write"))
+    inputs, outputs = _count(inputs), _count(outputs)
+    # The conventions put the cache inside the input count, but some producers count it apart (Anthropic's and Bedrock's own
+    # counts): a cache larger than the input, or a total that adds it on top, says so, and it is added in. Without either,
+    # the count is read as the conventions say: a producer that counts the cache apart and sends no total is undercounted.
+    total = first("gen_ai.usage.total_tokens", "llm.token_count.total")
+    apart = read + write > inputs or (total is not None and _count(total) != inputs + outputs and _count(total) == inputs + outputs + read + write)
+    return TokenUsage(inputs + read + write if apart else inputs, outputs, read, write)
+
+
+def _model(span: _Span) -> str | None:
+    """The model the span's call used: the one that answered, else the one asked for (GenAI conventions), or OpenInference's name."""
+    for key in ("gen_ai.response.model", "gen_ai.request.model", "llm.model_name"):
+        value = span.attributes.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
 
 
 def _arguments(value: Any) -> dict[str, Any]:
@@ -386,15 +420,16 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
                 duration_ms=span.end - span.start,
                 token_usage=_usage(span),
                 input_context=_input_context(span),
+                model=_model(span),
                 agent=_agent(span, by_id),
             )
         )
 
     nested = [agent is not None and any(a.is_tool for a in _ancestors(agent, by_id)) for agent in agent_spans]
     usages = [s.token_usage for s in steps if s.token_usage is not None]
-    token_usage = (
-        TokenUsage(input_tokens=sum(u.input_tokens for u in usages), output_tokens=sum(u.output_tokens for u in usages)) if usages else None
-    )
+    token_usage: TokenUsage | None = None
+    for usage in usages:
+        token_usage = usage if token_usage is None else token_usage + usage
     roots = [s for s in spans if s.parent_id is None or s.parent_id not in by_id]
     duration = max(r.end for r in roots) - min(r.start for r in roots) if roots else None
     # The answer is the outer agent's: an agent called as a tool answers its caller, not the user.

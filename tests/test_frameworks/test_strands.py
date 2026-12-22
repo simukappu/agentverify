@@ -85,6 +85,15 @@ class TestFromStrands:
 
         assert er.token_usage == TokenUsage(130, 5, 100, 20)
 
+    def test_token_usage_keeps_a_cache_already_in_input_tokens(self):
+        """Some Strands providers fold the cache into inputTokens; as Strands decides, input + output == total says so."""
+        result = _make_strands_result(
+            metrics={"inputTokens": 130, "outputTokens": 5, "totalTokens": 135, "cacheReadInputTokens": 100, "cacheWriteInputTokens": 20},
+        )
+        assert from_strands(result).token_usage == TokenUsage(130, 5, 100, 20)
+        apart = _make_strands_result(metrics={"inputTokens": 10, "outputTokens": 5, "totalTokens": 135, "cacheReadInputTokens": 100, "cacheWriteInputTokens": 20})
+        assert from_strands(apart).token_usage == TokenUsage(130, 5, 100, 20)
+
     def test_token_usage_none_when_no_metrics(self):
         """token_usage is None when metrics attribute is absent."""
         result = _make_strands_result()

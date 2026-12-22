@@ -17,9 +17,11 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import json
+import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Mapping, Optional, Union
+from typing import Any, Iterable, Mapping, Optional, Union
 
 from agentverify.models import ExecutionResult, TokenUsage
 
@@ -53,14 +55,18 @@ class Prices:
     source: Optional[str] = None
 
     def price(self, model: Optional[str]) -> Optional[Price]:
-        """The price of *model*: its id as given, then without a provider prefix (``bedrock/us.anthropic...`` → ``us.anthropic...``)."""
+        """The price of *model*: its id as given, then without a provider prefix (``bedrock/us.anthropic...`` → ``us.anthropic...``),
+        then without a date the provider answered with (``gpt-x-2026-11-03`` → ``gpt-x``), as a trace or a response may name it."""
         if not model:
             return None
-        if model in self.models:
-            return self.models[model]
-        if "/" in model:
-            return self.models.get(model.split("/", 1)[1])
+        names = [model] + ([model.split("/", 1)[1]] if "/" in model else [])
+        for name in names + [_DATED.sub("", name) for name in names]:
+            if name in self.models:
+                return self.models[name]
         return None
+
+
+_DATED = re.compile(r"[-@](\d{4}-\d{2}-\d{2}|\d{8})$")
 
 
 def _litellm_table() -> tuple[dict[str, Price], Optional[str]]:
@@ -98,12 +104,18 @@ def _file_table(path: Union[str, Path]) -> dict[str, Price]:
     models = data.get("models")
     if not isinstance(models, Mapping):
         raise ValueError(f"{path}: a prices file has a [models.\"<model id>\"] table per model, with input and output (USD per 1M tokens)")
+    def amount(value: Any) -> bool:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
     table: dict[str, Price] = {}
     for model, entry in models.items():
-        if not isinstance(entry, Mapping) or not all(isinstance(entry.get(key), (int, float)) and not isinstance(entry.get(key), bool) for key in ("input", "output")):
-            raise ValueError(f"{path}: {model!r} needs input and output prices (USD per 1M tokens)")
-        extra = {key: entry[key] for key in ("cache_read", "cache_write") if isinstance(entry.get(key), (int, float))}
-        table[str(model)] = Price(float(entry["input"]), float(entry["output"]), **{k: float(v) for k, v in extra.items()})
+        if not isinstance(entry, Mapping) or not all(amount(entry.get(key)) for key in ("input", "output")):
+            raise ValueError(f"{path}: {model!r} needs input and output prices (USD per 1M tokens, zero or more)")
+        wrong = [key for key in ("cache_read", "cache_write") if key in entry and not amount(entry[key])]
+        if wrong:
+            raise ValueError(f"{path}: {model!r} has a {' and a '.join(wrong)} price that is not a number of zero or more (USD per 1M tokens)")
+        extra = {key: float(entry[key]) for key in ("cache_read", "cache_write") if key in entry}
+        table[str(model)] = Price(float(entry["input"]), float(entry["output"]), **extra)
     return table
 
 
@@ -156,12 +168,14 @@ def call_cost(model: Optional[str], usage: Optional[TokenUsage], prices: Optiona
 def estimate_cost(result: ExecutionResult, prices: Optional[Prices] = None) -> Optional[float]:
     """What *result* cost, in USD, from each step's model and token usage (``Step.model``, ``Step.token_usage``).
 
-    ``None`` when a step that used tokens has no model or no price for it, so a partial sum is never taken for the whole. A cassette's result already has ``total_cost_usd``, priced call by call.
+    ``None`` when a step that used tokens has no model or no price for it, or a step that names its model has no token usage, so a partial sum is never taken for the whole. A cassette's result already has ``total_cost_usd``, priced call by call; use it there (a step that merges calls keeps the usage of those that reported one).
     """
     total = 0.0
     priced = False
     for step in result.steps:
         if step.token_usage is None:
+            if step.model:  # a model call whose usage is unknown: the whole run's cost is unknown, as in a live run's row
+                return None
             continue
         cost = call_cost(step.model, step.token_usage, prices)
         if cost is None:

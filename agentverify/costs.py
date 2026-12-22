@@ -162,15 +162,42 @@ class Change:
 
 @dataclass
 class Comparison:
-    """The changes for one test or group, and the models' share before and after."""
+    """The changes for one test or group, the models' share before and after, and how the runs compared differ (*differences*: tests on one side only, a test's number of runs, skipped runs), which can move a rate with nothing else changed."""
 
     key: str
     runs: tuple[int, int]
     changes: list[Change] = field(default_factory=list)
     by_model: dict[str, tuple[Optional[float], Optional[float]]] = field(default_factory=dict)
+    differences: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"key": self.key, "runs": list(self.runs), "changes": [c.to_dict() for c in self.changes], "by_model_cost_usd": {m: list(v) for m, v in self.by_model.items()}}
+        return {"key": self.key, "runs": list(self.runs), "changes": [c.to_dict() for c in self.changes], "by_model_cost_usd": {m: list(v) for m, v in self.by_model.items()}, "differences": list(self.differences)}
+
+
+def _differences(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]], by: str, key: str) -> list[str]:
+    """What differs between the runs of *key* on the two sides, besides the outcomes."""
+    def tally(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int]:
+        counts: dict[str, int] = {}
+        skipped = 0
+        for row in rows:
+            if row.get("type") != "run" or row.get(by) != key:
+                continue
+            if row.get("outcome") == "skipped":
+                skipped += 1
+            else:
+                counts[str(row.get("test"))] = counts.get(str(row.get("test")), 0) + 1
+        return counts, skipped
+
+    (first, skipped_first), (second, skipped_second) = tally(before), tally(after)
+    lines: list[str] = []
+    for test in sorted(set(first) | set(second)):
+        a, b = first.get(test, 0), second.get(test, 0)
+        if a != b:
+            label = "" if by == "test" else f"{test}: "
+            lines.append(f"{label}{a} runs -> {b} runs" if a and b else f"{label}{'only before' if a else 'only after'} ({a or b} runs)")
+    if skipped_first or skipped_second:
+        lines.append(f"skipped runs, left out: {skipped_first} -> {skipped_second}")
+    return lines
 
 
 def _pass_rate(runs: Sequence[Mapping[str, Any]]) -> Optional[float]:
@@ -247,7 +274,7 @@ def compare(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, An
     comparisons: list[Comparison] = []
     for key in [k for k in a if k in b]:
         rng = random.Random(f"{_SEED}:{key}")
-        comparison = Comparison(key, (len(a[key]), len(b[key])))
+        comparison = Comparison(key, (len(a[key]), len(b[key])), differences=_differences(before, after, by, key))
         for name, measure in MEASURES:
             first, second = measure(a[key]), measure(b[key])
             if first is None and second is None:

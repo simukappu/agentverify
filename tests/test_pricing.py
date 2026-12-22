@@ -61,7 +61,9 @@ def test_without_litellm_only_the_file_counts(monkeypatch, tmp_path):
 
 def test_a_bad_prices_file_says_what_is_wrong(tmp_path, monkeypatch):
     monkeypatch.setattr(pricing.importlib.util, "find_spec", lambda name: None)
-    for text in ("x = 1\n", '[models.m]\ninput = 1\n', '[models.m]\ninput = true\noutput = 1\n'):
+    for text in ("x = 1\n", '[models.m]\ninput = 1\n', '[models.m]\ninput = true\noutput = 1\n',
+                 '[models.m]\ninput = -1\noutput = 1\n', '[models.m]\ninput = nan\noutput = 1\n', '[models.m]\ninput = 1\noutput = inf\n',
+                 '[models.m]\ninput = 1\noutput = 1\ncache_read = true\n', '[models.m]\ninput = 1\noutput = 1\ncache_write = "0.3"\n'):
         path = tmp_path / "bad.toml"
         path.write_text(text)
         with pytest.raises(ValueError):
@@ -77,8 +79,12 @@ def test_cost_splits_cache_reads_and_writes():
 
 def test_estimate_cost_and_unpriced_models():
     prices = Prices({"a": Price(1.0, 2.0)}, "file")
-    result = ExecutionResult(steps=[Step(index=0, model="a", token_usage=TokenUsage(1_000_000, 500_000)), Step(index=1)])
+    # A step with no model and no usage (a final answer built by hand) is not a call; it adds nothing.
+    result = ExecutionResult(steps=[Step(index=0, model="a", token_usage=TokenUsage(1_000_000, 500_000)), Step(index=1, output="done")])
     assert estimate_cost(result, prices) == pytest.approx(2.0)
+    # A step that names its model but has no usage is a call whose cost is unknown: the whole is unknown, not a partial sum.
+    assert estimate_cost(ExecutionResult(steps=[*result.steps, Step(index=2, model="a")]), prices) is None
+    assert estimate_cost(ExecutionResult(steps=[*result.steps, Step(index=2, source="probe", model="a")]), prices) is None
     assert estimate_cost(ExecutionResult(steps=[Step(index=0, model="b", token_usage=TokenUsage(1, 1))]), prices) is None
     assert estimate_cost(ExecutionResult(steps=[Step(index=0)]), prices) is None
     assert call_cost("a", None, prices) is None and call_cost("a", TokenUsage(1_000_000, 0), prices) == pytest.approx(1.0)
@@ -114,3 +120,9 @@ def test_an_absolute_prices_file_in_the_settings_is_used_as_it_is(pytester, tmp_
     pytester.makepyfile("from agentverify.pricing import session_prices\ndef test_p():\n    assert session_prices().price('m').output == 3\n")
     pytester.runpytest_inprocess("-p", "agentverify").assert_outcomes(passed=1)
     use_prices(None)
+
+
+def test_a_dated_model_takes_the_price_of_its_name():
+    prices = Prices({"gpt-x": Price(1.0, 1.0), "claude-y": Price(2.0, 2.0)}, "test")
+    assert prices.price("gpt-x-2026-11-03") == Price(1.0, 1.0) and prices.price("openai/gpt-x-20261103") == Price(1.0, 1.0)
+    assert prices.price("claude-y@20261001") == Price(2.0, 2.0) and prices.price("gpt-x-mini") is None

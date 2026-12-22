@@ -57,6 +57,45 @@ class TestConventions:
         assert result.duration_ms == pytest.approx(4000)
         assert result.handoffs == []
 
+    def test_the_model_and_cache_tokens_price_the_trace(self):
+        """Each step names its model (the one that answered, else the one asked for), so estimate_cost can price a trace."""
+        from agentverify import Price, Prices, TokenUsage, estimate_cost
+
+        spans = _latest_trace()
+        spans[1]["attributes"].update({"gen_ai.request.model": "m", "gen_ai.response.model": "m-2026", "gen_ai.usage.cache_read.input_tokens": 6})
+        spans[3]["attributes"].update({"gen_ai.request.model": "m", "gen_ai.usage.cache_creation.input_tokens": 8})  # the earlier name of cache_write
+        [result] = from_otel(spans)
+        assert [s.model for s in result.steps] == ["m-2026", "m"]
+        assert result.steps[0].token_usage == TokenUsage(10, 4, cache_read_tokens=6) and result.steps[1].token_usage == TokenUsage(20, 5, cache_write_tokens=8)
+        assert result.token_usage == TokenUsage(30, 9, 6, 8)
+        prices = Prices({"m": Price(1.0, 1.0, cache_read=0.0, cache_write=1.0), "m-2026": Price(1.0, 1.0, cache_read=0.0)}, "test")
+        assert estimate_cost(result, prices) == pytest.approx((4 + 4 + 25) / 1e6)
+
+    def test_a_cache_counted_apart_from_the_input_is_added_in(self):
+        """Some producers count the cache apart (Anthropic's and Bedrock's own counts): a cache larger than the input, or a total that adds it on top."""
+        from agentverify import TokenUsage
+
+        def usage(**attributes):
+            [result] = from_otel([_span("chat m", "c", attributes={"gen_ai.operation.name": "chat", "gen_ai.request.model": "m", **attributes})])
+            return result.steps[0].token_usage
+
+        assert usage(**{"gen_ai.usage.input_tokens": 50, "gen_ai.usage.output_tokens": 1, "gen_ai.usage.cache_read.input_tokens": 5000}) == TokenUsage(5050, 1, 5000, 0)
+        older = {"gen_ai.usage.input_tokens": 200, "gen_ai.usage.output_tokens": 10, "gen_ai.usage.cache_read_input_tokens": 100, "gen_ai.usage.cache_write_input_tokens": 20, "gen_ai.usage.total_tokens": 330}
+        assert usage(**older) == TokenUsage(320, 10, 100, 20)
+        # Inside already: the total is input plus output.
+        assert usage(**{**older, "gen_ai.usage.total_tokens": 210}) == TokenUsage(200, 10, 100, 20)
+        # With no total, the conventions' reading: the cache is inside.
+        assert usage(**{"gen_ai.usage.input_tokens": 5000, "gen_ai.usage.output_tokens": 1, "gen_ai.usage.cache_read.input_tokens": 1000}) == TokenUsage(5000, 1, 1000, 0)
+        # An odd attribute reads as a number where it can, else 0, and never stops the trace.
+        assert usage(**{"gen_ai.usage.input_tokens": "12.0", "gen_ai.usage.output_tokens": 2, "gen_ai.usage.cache_read_input_tokens": "many",
+                        "gen_ai.usage.cache_write.input_tokens": True, "gen_ai.usage.total_tokens": float("nan")}) == TokenUsage(12, 2, 0, 0)
+
+    def test_openinference_model_and_cache_tokens(self):
+        spans = [_span("llm", "l", attributes={"openinference.span.kind": "LLM", "llm.model_name": "gpt-x", "llm.token_count.prompt": 12, "llm.token_count.completion": 3,
+                                              "llm.token_count.prompt_details.cache_read": 5, "llm.token_count.prompt_details.cache_write": 2})]
+        [result] = from_otel(spans)
+        assert result.steps[0].model == "gpt-x" and (result.steps[0].token_usage.cache_read_tokens, result.steps[0].token_usage.cache_write_tokens) == (5, 2)
+
     def test_earlier_conventions_as_strands_emits_them(self):
         choice = [{"toolUse": {"toolUseId": "t1", "name": "add", "input": {"a": 2}}}, "not-a-block", {"text": "thinking"}]
         spans = [

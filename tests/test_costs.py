@@ -199,6 +199,15 @@ def test_c(cassette): pass
 """)
     result = pytester.runpytest_inprocess("-p", "agentverify")
     assert result.ret != 0 and "agentverify(max_cost_p90=...) must be a positive number" in result.stdout.str() + result.stderr.str()
+    for value in ('float("nan")', 'float("inf")'):
+        pytester.makepyfile(f"""
+import pytest
+
+@pytest.mark.agentverify(max_cost_per_pass={value})
+def test_e(cassette): pass
+""")
+        result = pytester.runpytest_inprocess("-p", "agentverify")
+        assert result.ret != 0 and "agentverify(max_cost_per_pass=...) must be a positive number" in result.stdout.str() + result.stderr.str()
 
 
 def test_compare_intervals_are_reproducible():
@@ -346,3 +355,24 @@ def test_gemini_counts_thinking_and_tool_use_prompt_tokens():
     response = SimpleNamespace(candidates=[], usage_metadata=usage, model_version="gemini-x")
     tokens = GeminiAdapter().normalize_response(response).token_usage
     assert (tokens.input_tokens, tokens.output_tokens, tokens.cache_read_tokens) == (120, 1700, 40)
+
+
+def test_compare_says_when_the_runs_compared_differ(tmp_path, capsys):
+    """A hard test skipped for the budget makes the group's pass rate look better with nothing better: compare says so."""
+    def runs(test, outcome, n, skipped=0):
+        return [{"type": "run", "test": test, "group": "g", "outcome": outcome, "duration_ms": 10.0} for _ in range(n)] + \
+               [{"type": "run", "test": test, "group": "g", "outcome": "skipped"} for _ in range(skipped)]
+
+    before = runs("easy", "passed", 10) + runs("hard", "failed", 10)
+    after = runs("easy", "passed", 10) + runs("hard", "failed", 0, skipped=10)
+    [comparison] = compare(before, after, by="group")
+    assert comparison.differences == ["hard: only before (10 runs)", "skipped runs, left out: 0 -> 10"]
+    assert comparison.to_dict()["differences"] == comparison.differences
+    [by_test] = [c for c in compare(before + runs("easy", "passed", 2), after, by="test") if c.key == "easy"]
+    assert by_test.differences == ["12 runs -> 10 runs"]
+    assert compare(runs("easy", "passed", 3), runs("easy", "failed", 3), by="group")[0].differences == []
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps(r) for r in before))
+    (tmp_path / "b.jsonl").write_text("\n".join(json.dumps(r) for r in after))
+    assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl"), "--by", "group"]) == 0
+    out = capsys.readouterr().out
+    assert "note: the runs compared differ, so the rates may not be comparable:" in out and "    hard: only before (10 runs)" in out

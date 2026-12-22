@@ -75,6 +75,19 @@ def _usage(metrics: Any) -> dict[str, Any]:
     return usage if isinstance(usage, dict) else {}
 
 
+def _strands_usage(usage: dict[str, Any]) -> TokenUsage:
+    """Strands' usage, with ``input_tokens`` counting the cache. Its providers either fold the cache into
+    ``inputTokens`` or report it apart (Bedrock's Converse); as Strands itself decides, ``inputTokens + outputTokens
+    == totalTokens`` means the cache is inside already."""
+    from agentverify.models import token_count
+
+    inputs, outputs = token_count(usage.get("inputTokens", 0)), token_count(usage.get("outputTokens", 0))
+    read, write = token_count(usage.get("cacheReadInputTokens", 0)), token_count(usage.get("cacheWriteInputTokens", 0))
+    total = usage.get("totalTokens")
+    inside = isinstance(total, int) and not isinstance(total, bool) and total == inputs + outputs and (read or write)
+    return TokenUsage(inputs if inside else inputs + read + write, outputs, read, write)
+
+
 def from_strands(source: Any) -> ExecutionResult:
     """Build an ``ExecutionResult`` from a Strands Agents ``Agent`` after a run.
 
@@ -162,10 +175,7 @@ def from_strands(source: Any) -> ExecutionResult:
     token_usage: TokenUsage | None = aggregate_token_usage(steps)
     metrics = getattr(source, "event_loop_metrics", None) or getattr(source, "metrics", None)
     if token_usage is None and metrics:
-        from agentverify.cassette.adapters.bedrock import _bedrock_usage
-
-        # Strands counts as Bedrock's Converse does: cache reads and writes apart from inputTokens.
-        usage = _bedrock_usage(_usage(metrics))
+        usage = _strands_usage(_usage(metrics))
         if usage.input_tokens or usage.output_tokens:
             token_usage = usage
 

@@ -116,6 +116,10 @@ def _compare(args: argparse.Namespace) -> int:
             places = usd_places(*(cost for pair in comparison.by_model.values() for cost in pair))
             parts = [f"{model} {_number('USD', before, places=places)} -> {_number('USD', after, places=places)}" for model, (before, after) in comparison.by_model.items()]
             print("  cost per run by model (USD): " + "; ".join(parts))
+        if comparison.differences:
+            print("  note: the runs compared differ, so the rates may not be comparable:")
+            for line in comparison.differences:
+                print(f"    {line}")
     if prices[0] != prices[1]:
         print(f"note: the files used different prices ({prices[0] or 'none'} / {prices[1] or 'none'}); a cost change may come from the prices")
     return 0

@@ -10,6 +10,7 @@ Each run is a full run of the test: its function-scoped fixtures are set up and 
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -261,7 +262,7 @@ def cost_settings(item: Any) -> tuple[Optional[str], dict[str, float]]:
         for name in LIMITS:
             if marker.kwargs.get(name) is not None and name not in limits:  # an explicit None is the default: no limit
                 value = marker.kwargs[name]
-                if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
                     raise pytest.UsageError(f"{item.nodeid}: agentverify({name}=...) must be a positive number, got {value!r}")
                 limits[name] = float(value)
     return group, limits
