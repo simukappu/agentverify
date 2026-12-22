@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0rc4 (2026-12-22)
 
 ### Bug Fixes
 
