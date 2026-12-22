@@ -90,6 +90,12 @@ class TestConventions:
         assert usage(**{"gen_ai.usage.input_tokens": "12.0", "gen_ai.usage.output_tokens": 2, "gen_ai.usage.cache_read_input_tokens": "many",
                         "gen_ai.usage.cache_write.input_tokens": True, "gen_ai.usage.total_tokens": float("nan")}) == TokenUsage(12, 2, 0, 0)
 
+    def test_a_call_with_no_usage_leaves_the_total_unknown(self):
+        spans = _latest_trace()
+        del spans[3]["attributes"]["gen_ai.usage.input_tokens"], spans[3]["attributes"]["gen_ai.usage.output_tokens"]
+        [result] = from_otel(spans)
+        assert result.steps[0].token_usage is not None and result.steps[1].token_usage is None and result.token_usage is None
+
     def test_openinference_model_and_cache_tokens(self):
         spans = [_span("llm", "l", attributes={"openinference.span.kind": "LLM", "llm.model_name": "gpt-x", "llm.token_count.prompt": 12, "llm.token_count.completion": 3,
                                               "llm.token_count.prompt_details.cache_read": 5, "llm.token_count.prompt_details.cache_write": 2})]

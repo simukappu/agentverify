@@ -249,7 +249,12 @@ def test_run_row_counts_each_model_once():
         ]
 
     row = _run_row("t", 1, "passed", None, _Run(1, [Recorder()]))
-    assert (row["models"], row["response_models"], row["input_tokens"], row["output_tokens"], row["duration_ms"]) == (["m"], ["m-1"], 1, 2, 0.0)
+    # Two calls reported no usage, so the counts are unknown, not the one that did; the budget still counts what was reported.
+    assert (row["models"], row["response_models"], row["input_tokens"], row["output_tokens"], row["duration_ms"]) == (["m"], ["m-1"], None, None, 0.0)
+    assert row["by_model"]["m-1"]["input_tokens"] is None and row["cost_usd"] is None
+    from agentverify.live import _known_tokens
+
+    assert _known_tokens(_Run(1, [Recorder()])) == 3
 
 
 def test_bedrock_responses_take_the_version_from_the_model_id(tmp_path):

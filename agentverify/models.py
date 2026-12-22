@@ -357,6 +357,10 @@ class ExecutionResult:
         # Handoffs a framework adapter read from the framework. None means unknown,
         # and ``handoffs`` falls back to reading handoff tool names.
         self._handoffs = list(handoffs) if handoffs is not None else None
+        # When token_usage is None because a call reported no usage, the tokens the other calls reported:
+        # a lower bound that assert_cost still checks against max_tokens. Set by cassettes and from_otel, and kept
+        # by to_dict / from_dict as "reported_tokens".
+        self._reported_tokens: Optional[int] = None
 
     @property
     def tool_calls(self) -> list[ToolCall]:
@@ -441,7 +445,7 @@ class ExecutionResult:
         else:
             steps = []
 
-        return cls(
+        result = cls(
             steps=steps,
             token_usage=token_usage,
             total_cost_usd=data.get("total_cost_usd"),
@@ -453,6 +457,10 @@ class ExecutionResult:
                 else None
             ),
         )
+        reported = data.get("reported_tokens")
+        if isinstance(reported, int) and not isinstance(reported, bool) and reported >= 0:
+            result._reported_tokens = reported
+        return result
 
     @classmethod
     def from_json(cls, json_str: str) -> ExecutionResult:
@@ -480,6 +488,8 @@ class ExecutionResult:
             result["handoffs"] = [
                 {"from_agent": h.from_agent, "to_agent": h.to_agent, "step": h.step} for h in self._handoffs
             ]
+        if self._reported_tokens is not None:  # the lower bound of an incomplete count, so a budget fails the same after a round trip
+            result["reported_tokens"] = self._reported_tokens
 
         return result
 

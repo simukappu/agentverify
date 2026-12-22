@@ -46,8 +46,8 @@ def _cost_row(test: Optional[str], group: Optional[str], runs: list[Mapping[str,
             into = models.setdefault(model, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0, "cost_usd": 0.0})
             for key in into:
                 value = part.get(key)
-                if key == "cost_usd" and value is None:
-                    into["cost_usd"] = None  # type: ignore[assignment]
+                if value is None and key in part:  # unknown in one run: unknown for the whole, never the sum of the others
+                    into[key] = None  # type: ignore[assignment]
                 elif isinstance(value, (int, float)) and into[key] is not None:
                     into[key] += value
     unpriced = sorted({model for row in runs for model in row.get("unpriced") or []})
@@ -55,7 +55,7 @@ def _cost_row(test: Optional[str], group: Optional[str], runs: list[Mapping[str,
         "type": "cost", "test": test, "group": group, "runs": len(runs), "passed": passed, "prices": prices,
         "cost_usd": _stats(costs) if priced else None,
         "cost_per_pass": (sum(costs) / passed if passed else None) if priced and costs else None,
-        "tokens": _stats([row.get("input_tokens", 0) + row.get("output_tokens", 0) for row in runs]),
+        "tokens": _stats([c for c in (_run_tokens(row) for row in runs) if c is not None]) if all(_run_tokens(row) is not None for row in runs) else None,
         "duration_ms": _stats([float(row.get("duration_ms") or 0.0) for row in runs]),
         "llm_ms": _stats([float(row["llm_ms"]) for row in runs if isinstance(row.get("llm_ms"), (int, float))]),
         "tool_ms": _stats([float(row["tool_ms"]) for row in runs if isinstance(row.get("tool_ms"), (int, float))]),
@@ -174,21 +174,28 @@ class Comparison:
         return {"key": self.key, "runs": list(self.runs), "changes": [c.to_dict() for c in self.changes], "by_model_cost_usd": {m: list(v) for m, v in self.by_model.items()}, "differences": list(self.differences)}
 
 
-def _differences(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]], by: str, key: str) -> list[str]:
-    """What differs between the runs of *key* on the two sides, besides the outcomes."""
-    def tally(rows: Sequence[Mapping[str, Any]]) -> tuple[dict[str, int], int]:
-        counts: dict[str, int] = {}
-        skipped = 0
-        for row in rows:
-            if row.get("type") != "run" or row.get(by) != key:
-                continue
-            if row.get("outcome") == "skipped":
-                skipped += 1
-            else:
-                counts[str(row.get("test"))] = counts.get(str(row.get("test")), 0) + 1
-        return counts, skipped
+_Tally = dict[str, tuple[dict[str, int], int]]
 
-    (first, skipped_first), (second, skipped_second) = tally(before), tally(after)
+
+def _tallies(rows: Sequence[Mapping[str, Any]], by: str) -> _Tally:
+    """For each key: the counted runs of each test in it, and the skipped runs. One pass over the rows."""
+    found: _Tally = {}
+    for row in rows:
+        key = row.get(by)
+        if row.get("type") != "run" or not key:
+            continue
+        counts, skipped = found.get(key, ({}, 0))
+        if row.get("outcome") == "skipped":
+            skipped += 1
+        else:
+            counts[str(row.get("test"))] = counts.get(str(row.get("test")), 0) + 1
+        found[key] = (counts, skipped)
+    return found
+
+
+def _differences(before: _Tally, after: _Tally, by: str, key: str) -> list[str]:
+    """What differs between the runs of *key* on the two sides, besides the outcomes."""
+    (first, skipped_first), (second, skipped_second) = before.get(key, ({}, 0)), after.get(key, ({}, 0))
     lines: list[str] = []
     for test in sorted(set(first) | set(second)):
         a, b = first.get(test, 0), second.get(test, 0)
@@ -220,8 +227,15 @@ def _per_pass(runs: Sequence[Mapping[str, Any]]) -> Optional[float]:
     return sum(costs) / passed  # type: ignore[arg-type]
 
 
+def _run_tokens(run: Mapping[str, Any]) -> Optional[int]:
+    """A run's input and output tokens; None when a call reported no usage (null in the results file)."""
+    inputs, outputs = run.get("input_tokens", 0), run.get("output_tokens", 0)
+    return None if inputs is None or outputs is None else inputs + outputs
+
+
 def _tokens(runs: Sequence[Mapping[str, Any]]) -> Optional[float]:
-    return sum(r.get("input_tokens", 0) + r.get("output_tokens", 0) for r in runs) / len(runs) if runs else None
+    counts = [_run_tokens(r) for r in runs]
+    return sum(c for c in counts if c is not None) / len(runs) if runs and None not in counts else None
 
 
 MEASURES: list[tuple[str, Callable[[Sequence[Mapping[str, Any]]], Optional[float]]]] = [
@@ -258,7 +272,7 @@ def prices_of(rows: Sequence[Mapping[str, Any]]) -> Optional[str]:
 
 
 def compare(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]], by: str = "test") -> list[Comparison]:
-    """For each test (or group) in both sets of rows, how each measure changed, with a 95% interval; the same rows always give the same intervals."""
+    """For each test (or group) in both sets of rows, how each measure changed, with a 95% interval; the same rows always give the same intervals. A test or group in one set only comes last, with no changes and a difference that says which."""
     if by not in ("test", "group"):
         raise ValueError(f"compare by 'test' or 'group', got {by!r}")
 
@@ -271,10 +285,11 @@ def compare(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, An
         return found
 
     a, b = grouped(before), grouped(after)
+    tallies = (_tallies(before, by), _tallies(after, by))
     comparisons: list[Comparison] = []
     for key in [k for k in a if k in b]:
         rng = random.Random(f"{_SEED}:{key}")
-        comparison = Comparison(key, (len(a[key]), len(b[key])), differences=_differences(before, after, by, key))
+        comparison = Comparison(key, (len(a[key]), len(b[key])), differences=_differences(tallies[0], tallies[1], by, key))
         for name, measure in MEASURES:
             first, second = measure(a[key]), measure(b[key])
             if first is None and second is None:
@@ -282,12 +297,44 @@ def compare(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, An
             low, high = _interval(a[key], b[key], measure, rng) if first is not None and second is not None else (None, None)
             comparison.changes.append(Change(name, first, second, low, high))
         for side, rows in ((0, a[key]), (1, b[key])):
+            unknown: set[str] = set()  # a model whose cost is unknown in a run has no mean over the runs: a part is not the whole
             for row in rows:
                 for model, part in (row.get("by_model") or {}).items():
                     entry = list(comparison.by_model.get(model, (None, None)))
                     cost = part.get("cost_usd")
-                    if isinstance(cost, (int, float)):
+                    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
                         entry[side] = (entry[side] or 0.0) + cost / len(rows)
+                    else:
+                        unknown.add(model)
                     comparison.by_model[model] = (entry[0], entry[1])
+            for model in unknown:
+                entry = list(comparison.by_model[model])
+                entry[side] = None
+                comparison.by_model[model] = (entry[0], entry[1])
         comparisons.append(comparison)
+    # A test or group on one side only is listed too, with no changes: dropping it silently would hide that the set changed.
+    def keys(rows: Sequence[Mapping[str, Any]]) -> dict[str, None]:
+        """The keys with a run row, skipped ones too, in order (a dict, so a lookup is not a scan)."""
+        return dict.fromkeys(row[by] for row in rows if row.get("type") == "run" and row.get(by))
+
+    first_keys, second_keys = keys(before), keys(after)
+
+    def state(counted: dict[str, list[Mapping[str, Any]]], seen: dict[str, None], key: str) -> str:
+        return "counted" if key in counted else "skipped" if key in seen else "absent"
+
+    # Every key with a run row, skipped ones too: a test whose runs were all skipped is listed, not dropped.
+    listed = {c.key for c in comparisons}
+    for key in first_keys | second_keys:
+        if key in listed:
+            continue
+        runs = (len(a.get(key, [])), len(b.get(key, [])))
+        first, second = state(a, first_keys, key), state(b, second_keys, key)
+        if "counted" in (first, second):
+            side, other = ("first", second) if first == "counted" else ("second", first)
+            why = f"only in the {side} file" if other == "absent" else f"every run skipped in the {'second' if side == 'first' else 'first'} file"
+        elif first == second == "skipped":
+            why = "every run skipped in both files"
+        else:
+            why = f"only in the {'first' if first == 'skipped' else 'second'} file, with every run skipped"
+        comparisons.append(Comparison(key, runs, differences=[why]))
     return comparisons

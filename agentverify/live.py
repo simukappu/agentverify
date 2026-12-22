@@ -147,7 +147,7 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
             _current = None
         row = _run_row(item.nodeid, run, "passed", None, state, group)
         _spent["calls"] += sum(len(recorder._interactions) for recorder in state.recorders)
-        _spent["tokens"] += row["input_tokens"] + row["output_tokens"]
+        _spent["tokens"] += _known_tokens(state)  # the budget counts what was reported, even when a call reported nothing
         failed = next((r for r in reports if r.failed), None)
         error = _first_line(failed) if failed is not None else None
         if failed is None and collector.failed:  # assertions that recorded a failure instead of raising
@@ -181,6 +181,11 @@ def run_protocol(item: Any, nextitem: Any) -> bool | None:
     return True
 
 
+def _known_tokens(state: _Run) -> int:
+    """The input and output tokens the run's calls reported."""
+    return sum(r.token_usage.input_tokens + r.token_usage.output_tokens for recorder in state.recorders for _, r in recorder._interactions if r.token_usage is not None)
+
+
 def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Run, group: Optional[str] = None) -> dict[str, Any]:
     """One run of a test: its outcome, and the models, tokens, cost, time, and samples of the cassettes it opened, with the cost and tokens by model and the time split between LLM calls and tools."""
     from agentverify.cassette.recorder import _model_of, priced_call
@@ -188,6 +193,7 @@ def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Ru
     models: list[str] = []
     answered: list[str] = []
     input_tokens = output_tokens = cache_read = cache_write = 0
+    usage_unknown = False
     duration = llm_ms = tool_ms = 0.0
     llm_calls = tool_calls = 0
     cost: Optional[float] = 0.0
@@ -204,11 +210,16 @@ def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Ru
                 answered.append(version)
             llm_ms += response.elapsed_ms or 0.0
             usage = response.token_usage
-            if usage is None:  # a call that reported no usage is not free: the run's cost is not known
+            if usage is None:  # a call that reported no usage is not free: the run's cost is not known, nor its model's
                 cost = None
                 label = f"{_model_of(request, response) or 'unknown'} (no usage reported)"
                 if label not in unpriced:
                     unpriced.append(label)
+                part = by_model.setdefault(_model_of(request, response) or "unknown", {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0, "cost_usd": 0.0})
+                part["calls"] += 1
+                part["cost_usd"] = None
+                part["usage_unknown"] = True
+                usage_unknown = True
                 continue
             input_tokens += usage.input_tokens
             output_tokens += usage.output_tokens
@@ -237,10 +248,15 @@ def _run_row(test: str, run: int, outcome: str, error: Optional[str], state: _Ru
         duration += recorder._duration_ms or 0.0
         if recorder.sample is not None and recorder.cassette_path.exists():
             samples.append(str(recorder.cassette_path))
+    # A call that reported no usage leaves the token counts unknown too (null), never the sum of the others.
+    for part in by_model.values():
+        if part.pop("usage_unknown", False):
+            part.update(input_tokens=None, output_tokens=None, cache_read_tokens=None, cache_write_tokens=None)
+    known = not usage_unknown
     return {
         "type": "run", "test": test, "group": group, "run": run, "outcome": outcome, "error": error,
-        "models": models, "response_models": answered, "input_tokens": input_tokens, "output_tokens": output_tokens,
-        "cache_read_tokens": cache_read, "cache_write_tokens": cache_write,
+        "models": models, "response_models": answered, "input_tokens": input_tokens if known else None, "output_tokens": output_tokens if known else None,
+        "cache_read_tokens": cache_read if known else None, "cache_write_tokens": cache_write if known else None,
         "cost_usd": cost, "unpriced": unpriced,  # 0.0 for a run that made no LLM call
         "llm_calls": llm_calls, "tool_calls": tool_calls,
         "duration_ms": round(duration, 1), "llm_ms": round(llm_ms, 1), "tool_ms": round(tool_ms, 1),

@@ -426,21 +426,26 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
         )
 
     nested = [agent is not None and any(a.is_tool for a in _ancestors(agent, by_id)) for agent in agent_spans]
+    # Every step is a model call: the total is known only if each reported its usage, never a part for the whole.
     usages = [s.token_usage for s in steps if s.token_usage is not None]
     token_usage: TokenUsage | None = None
-    for usage in usages:
-        token_usage = usage if token_usage is None else token_usage + usage
+    if len(usages) == len(steps):
+        for usage in usages:
+            token_usage = usage if token_usage is None else token_usage + usage
     roots = [s for s in spans if s.parent_id is None or s.parent_id not in by_id]
     duration = max(r.end for r in roots) - min(r.start for r in roots) if roots else None
     # The answer is the outer agent's: an agent called as a tool answers its caller, not the user.
     final_output = next((s.output for s, inner in zip(reversed(steps), reversed(nested)) if s.output and not inner), None)
-    return ExecutionResult(
+    result = ExecutionResult(
         steps=steps,
         token_usage=token_usage,
         duration_ms=duration,
         final_output=final_output,
         handoffs=_handoffs(steps, agent_spans, nested, by_id),
     )
+    if token_usage is None and usages:
+        result._reported_tokens = sum(u.total_tokens for u in usages)
+    return result
 
 
 def _handoffs(steps: list[Step], agent_spans: list[_Span | None], nested: list[bool], by_id: dict[str, _Span]) -> list[Any]:

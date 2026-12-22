@@ -756,10 +756,13 @@ def _build_execution_result(
     probe_tool_results: dict[int, list[Any]],
     duration_ms: float | None,
     probe_tool_results_meta: dict[int, list[bool]] | None = None,
+    missing_usage_is_unknown: bool = True,
 ) -> ExecutionResult:
     """Reduce interaction + probe events into an ExecutionResult.
 
-    Shared by :class:`LLMCassetteRecorder` and :class:`MockLLM`.
+    Shared by :class:`LLMCassetteRecorder` and :class:`MockLLM`. A recorded call with no usage makes the usage it is
+    part of unknown (a merged step's, the result's), never a part for the whole; a mock response with no tokens
+    given (*missing_usage_is_unknown* False) counts as none.
     """
     from agentverify._step_builder import (
         aggregate_token_usage,
@@ -845,6 +848,7 @@ def _build_execution_result(
                 "tool_results": [],
                 "output": response.content,
                 "token_usage": response.token_usage,
+                "usage_unknown": response.token_usage is None and missing_usage_is_unknown,
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
                 "model": _model_of(request, response),
@@ -860,12 +864,13 @@ def _build_execution_result(
                 current_bucket["duration_ms"] = (current_bucket["duration_ms"] or 0.0) + response.elapsed_ms
             if response.content is not None:
                 current_bucket["output"] = response.content
-            if response.token_usage is not None:
+            # The merged step's usage is known only if every call it merges reported one: a part is never taken for the whole.
+            if response.token_usage is None and missing_usage_is_unknown:
+                current_bucket["token_usage"] = None
+                current_bucket["usage_unknown"] = True
+            elif response.token_usage is not None and not current_bucket.get("usage_unknown"):
                 existing = current_bucket["token_usage"]
-                if existing is None:
-                    current_bucket["token_usage"] = response.token_usage
-                else:
-                    current_bucket["token_usage"] = existing + response.token_usage  # the cache counts too
+                current_bucket["token_usage"] = response.token_usage if existing is None else existing + response.token_usage  # the cache counts too
         else:
             # Probe changed (or current has no probe): flush and start new.
             flush_bucket()
@@ -875,6 +880,7 @@ def _build_execution_result(
                 "tool_results": [],
                 "output": response.content,
                 "token_usage": response.token_usage,
+                "usage_unknown": response.token_usage is None and missing_usage_is_unknown,
                 "input_context": _request_to_context(request),
                 "call_ids": _call_ids(response),
                 "model": _model_of(request, response),
@@ -956,12 +962,16 @@ def _build_execution_result(
     # Cassettes carry no agent names; infer them from handoff tool calls.
     steps = attribute_agents([_agent_from_history(s) for s in steps])
 
-    return ExecutionResult(
+    incomplete = missing_usage_is_unknown and any(r.token_usage is None for _, r in interactions)
+    result = ExecutionResult(
         steps=steps,
-        token_usage=aggregate_token_usage(steps),
+        token_usage=None if incomplete else aggregate_token_usage(steps),
         final_output=final_output_from_steps(steps),
         duration_ms=duration_ms,
     )
+    if incomplete:
+        result._reported_tokens = sum(r.token_usage.total_tokens for _, r in interactions if r.token_usage is not None)
+    return result
 
 
 def _tool_names_in(message: Any) -> list[str]:

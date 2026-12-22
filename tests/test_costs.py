@@ -132,7 +132,7 @@ def test_compare_names_a_real_change_and_different_prices(tmp_path, capsys):
     assert "the files used different prices" in out
     (tmp_path / "c.jsonl").write_text(json.dumps({"type": "run", "test": "other", "outcome": "passed"}))
     assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "c.jsonl")]) == 0
-    assert "no test is in both files" in capsys.readouterr().out
+    assert "no test has counted runs in both files" in capsys.readouterr().out
     with pytest.raises(ValueError):
         compare([], [], by="model")
 
@@ -376,3 +376,88 @@ def test_compare_says_when_the_runs_compared_differ(tmp_path, capsys):
     assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl"), "--by", "group"]) == 0
     out = capsys.readouterr().out
     assert "note: the runs compared differ, so the rates may not be comparable:" in out and "    hard: only before (10 runs)" in out
+
+
+def test_compare_lists_what_is_in_one_file_only(tmp_path, capsys):
+    def run(test, outcome="passed", group="g"):
+        return {"type": "run", "test": test, "group": group, "outcome": outcome, "duration_ms": 1.0, "cost_usd": 0.01, "by_model": {"m": {"cost_usd": 0.01}}}
+
+    before = [run("a"), run("b"), run("c")]
+    after = [run("a"), run("c", "skipped"), run("d")]
+    found = {c.key: c for c in compare(before, after)}
+    assert found["a"].changes and found["b"].differences == ["only in the first file"] and found["b"].runs == (1, 0)
+    assert found["c"].differences == ["every run skipped in the second file"] and found["d"].differences == ["only in the second file"]
+    assert found["b"].to_dict()["changes"] == []
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps(r) for r in before))
+    (tmp_path / "b.jsonl").write_text("\n".join(json.dumps(r) for r in after))
+    assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl")]) == 0
+    out = capsys.readouterr().out
+    assert "not compared (test):" in out and "  b: only in the first file (1 runs)" in out and "  d: only in the second file (1 runs)" in out
+
+
+def test_a_models_cost_is_unknown_when_part_of_it_is():
+    """In compare, a model whose cost is unknown in a run has no mean: not the known part over all the runs."""
+    def run(cost):
+        return {"type": "run", "test": "t", "outcome": "passed", "duration_ms": 1.0, "cost_usd": cost, "by_model": {"m": {"cost_usd": cost}}}
+
+    [comparison] = compare([run(0.02), run(None)], [run(0.01), run(0.01)])
+    assert comparison.by_model["m"] == (None, pytest.approx(0.01))
+
+
+
+def test_a_runs_tokens_are_unknown_when_a_call_reported_none():
+    def run(tokens):
+        return {"type": "run", "test": "t", "outcome": "passed", "duration_ms": 1.0, "input_tokens": tokens, "output_tokens": None if tokens is None else 0}
+
+    [comparison] = compare([run(10), run(None)], [run(10), run(10)])
+    tokens = next(c for c in comparison.changes if c.measure == "tokens per run")
+    assert tokens.before is None and tokens.after == 10 and tokens.verdict == "not in both"
+    row = next(r for r in cost_rows([run(10), run(None)]) if r["test"] == "t")
+    assert row["tokens"] is None
+
+
+
+def test_compare_lists_a_test_whose_runs_were_all_skipped():
+    def run(test, outcome="passed"):
+        return {"type": "run", "test": test, "outcome": outcome, "duration_ms": 1.0}
+
+    before = [run("x", "skipped"), run("y", "skipped"), run("z", "skipped")]
+    after = [run("y", "skipped"), run("w")]
+    found = {c.key: c.differences for c in compare(before, after)}
+    assert found == {"x": ["only in the first file, with every run skipped"], "y": ["every run skipped in both files"],
+                     "z": ["only in the first file, with every run skipped"], "w": ["only in the second file"]}
+
+
+def test_limits_of_other_number_types_report_like_any_other():
+    from decimal import Decimal
+    from fractions import Fraction
+    from agentverify import CostBudgetError, ExecutionResult, LatencyBudgetError, assert_cost, assert_latency
+
+    result = ExecutionResult.from_dict({"tool_calls": [], "token_usage": {"input_tokens": 1000, "output_tokens": 200}, "total_cost_usd": 0.02, "duration_ms": 600.0})
+    with pytest.raises(CostBudgetError):
+        assert_cost(result, max_cost_usd=Decimal("0.01"))
+    with pytest.raises(CostBudgetError, match="1,200"):
+        assert_cost(result, max_tokens=Fraction(100, 1))
+    with pytest.raises(LatencyBudgetError):
+        assert_latency(result, max_ms=Decimal("500"))
+
+
+
+def test_compare_with_every_run_skipped_says_so_without_claiming_one_file(tmp_path, capsys):
+    run = {"type": "run", "test": "y", "outcome": "skipped"}
+    (tmp_path / "a.jsonl").write_text(json.dumps(run))
+    (tmp_path / "b.jsonl").write_text(json.dumps(run))
+    assert main(["compare", str(tmp_path / "a.jsonl"), str(tmp_path / "b.jsonl")]) == 0
+    out = capsys.readouterr().out
+    assert "no test has counted runs in both files" in out and "not compared (test):" in out and "y: every run skipped in both files" in out
+    assert "one file only" not in out.split("not compared")[0]
+
+
+def test_compare_keys_scale_linearly():
+    """Thousands of tests compare in well under a second (the keys are looked up, not scanned)."""
+    import time
+
+    rows = [{"type": "run", "test": f"t{i}", "group": "g", "outcome": "passed", "duration_ms": 1.0} for i in range(5000)]
+    start = time.perf_counter()
+    found = compare(rows, [{**r, "outcome": "skipped"} for r in rows])  # every test on one side only: no bootstrap, only the keys
+    assert len(found) == 5000 and time.perf_counter() - start < 2

@@ -220,4 +220,5 @@ class MockLLM:
             probe_tool_results=self._probe_tool_results,
             probe_tool_results_meta=self._probe_tool_results_meta,
             duration_ms=self._duration_ms,
+            missing_usage_is_unknown=False,  # mock_response's tokens default to none, not unknown
         )

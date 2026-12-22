@@ -94,10 +94,11 @@ def _compare(args: argparse.Namespace) -> int:
         for comparison in comparisons:
             print(json.dumps({**comparison.to_dict(), "prices": list(prices)}, ensure_ascii=False))
         return 0
-    if not comparisons:
-        print(f"no {args.by} is in both files")
-        return 0
-    for comparison in comparisons:
+    both = [c for c in comparisons if c.runs[0] and c.runs[1]]
+    one_side = [c for c in comparisons if not (c.runs[0] and c.runs[1])]
+    if not both:
+        print(f"no {args.by} has counted runs in both files")
+    for comparison in both:
         print(f"{comparison.key}  ({comparison.runs[0]} runs -> {comparison.runs[1]} runs)")
         width = max(len(change.measure) for change in comparison.changes)
         rows: list[tuple[str, str, str, str, str, str]] = []
@@ -120,6 +121,10 @@ def _compare(args: argparse.Namespace) -> int:
             print("  note: the runs compared differ, so the rates may not be comparable:")
             for line in comparison.differences:
                 print(f"    {line}")
+    if one_side:
+        print(f"not compared ({args.by}):")
+        for comparison in one_side:
+            print(f"  {comparison.key}: {comparison.differences[0]} ({max(comparison.runs)} runs)")
     if prices[0] != prices[1]:
         print(f"note: the files used different prices ({prices[0] or 'none'} / {prices[1] or 'none'}); a cost change may come from the prices")
     return 0

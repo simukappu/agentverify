@@ -680,7 +680,7 @@ class TestBuildExecutionResultEdgeCases:
 
 class TestBuildExecutionResultProbeMerge:
     def test_probe_first_response_no_tokens_second_has_tokens(self):
-        """Within a probe, first response has no tokens; second brings tokens."""
+        """Within a probe, the first response has no tokens and the second has: the merged step's usage is unknown, not the second's alone."""
         from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
         from agentverify import TokenUsage
 
@@ -699,7 +699,66 @@ class TestBuildExecutionResultProbeMerge:
             duration_ms=None,
         )
         assert len(result.steps) == 1
-        assert result.steps[0].token_usage.input_tokens == 5
+        assert result.steps[0].token_usage is None and result.token_usage is None
+
+    def test_a_call_with_no_usage_leaves_the_total_unknown(self):
+        """Outside a probe too: the result's token_usage is not the sum of the other calls."""
+        from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+        from agentverify import TokenUsage
+
+        req = NormalizedRequest(messages=[], model="gpt-4")
+        result = _build_execution_result(
+            interactions=[(req, NormalizedResponse(content="a", token_usage=TokenUsage(5, 3))), (req, NormalizedResponse(content="b", token_usage=None))],
+            probe_stacks=[[], []], probe_events=[], probe_tool_results={}, duration_ms=None,
+        )
+        assert result.steps[0].token_usage == TokenUsage(5, 3) and result.token_usage is None
+        full = _build_execution_result(
+            interactions=[(req, NormalizedResponse(content="a", token_usage=TokenUsage(5, 3))), (req, NormalizedResponse(content="b", token_usage=TokenUsage(1, 1)))],
+            probe_stacks=[[], []], probe_events=[], probe_tool_results={}, duration_ms=None,
+        )
+        assert full.token_usage == TokenUsage(6, 4)
+
+    def test_reported_tokens_inside_a_probe_still_bound_the_budget(self):
+        """A probe step that merges a call with no usage has no usage, but the tokens the other call reported still fail a budget they exceed."""
+        from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+        from agentverify import CostBudgetError, TokenUsage, assert_cost
+
+        req = NormalizedRequest(messages=[], model="m")
+        result = _build_execution_result(
+            interactions=[(req, NormalizedResponse(content=None, token_usage=None)), (req, NormalizedResponse(content="b", token_usage=TokenUsage(9000, 1000)))],
+            probe_stacks=[[1], [1]], probe_events=[("enter", 1, "p", None), ("exit", 1, None, None)], probe_tool_results={}, duration_ms=None,
+        )
+        assert result.token_usage is None and result.steps[0].token_usage is None
+        with pytest.raises(CostBudgetError, match="at least 10000"):
+            assert_cost(result, max_tokens=5000)
+        # The lower bound survives a round trip through to_dict / from_dict, so the budget fails the same.
+        from agentverify import ExecutionResult
+
+        data = result.to_dict()
+        assert data["reported_tokens"] == 10000
+        restored = ExecutionResult.from_dict(data)
+        with pytest.raises(CostBudgetError, match="at least 10000"):
+            assert_cost(restored, max_tokens=5000)
+        assert ExecutionResult.from_dict({**data, "reported_tokens": True})._reported_tokens is None
+        assert "reported_tokens" not in ExecutionResult.from_dict({"steps": []}).to_dict()
+        assert ExecutionResult.from_dict({**data, "reported_tokens": -5})._reported_tokens is None
+        # A hand-made dict whose reported_tokens is below what its steps show: the larger lower bound counts.
+        from agentverify.models import Step
+
+        odd = ExecutionResult.from_dict({"steps": [Step(index=0, model="m", token_usage=TokenUsage(9000, 1000)).to_dict(), Step(index=1, model="m").to_dict()], "token_usage": None, "reported_tokens": 100})
+        with pytest.raises(CostBudgetError, match="at least 10000"):
+            assert_cost(odd, max_tokens=5000)
+
+    def test_a_call_with_no_model_name_and_no_usage_still_leaves_the_total_unknown(self):
+        from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+        from agentverify import TokenUsage
+
+        req = NormalizedRequest(messages=[], model="")
+        result = _build_execution_result(
+            interactions=[(req, NormalizedResponse(content="a", token_usage=TokenUsage(5, 3))), (req, NormalizedResponse(content="b", token_usage=None))],
+            probe_stacks=[[], []], probe_events=[], probe_tool_results={}, duration_ms=None,
+        )
+        assert result.token_usage is None
 
     def test_probe_exit_without_enter_ignored(self, tmp_path):
         """Lone probe_exit without a matching enter doesn't crash."""

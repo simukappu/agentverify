@@ -7,7 +7,10 @@ Each assertion sets ``__tracebackhide__``, so pytest shows a failure at the test
 
 from __future__ import annotations
 
+import decimal
 import json
+import math
+import numbers
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional
 
@@ -170,6 +173,35 @@ def _assert_any_order(
             )
 
 
+def _finite_limit(name: str, value: Any) -> None:
+    """A limit must be a finite real number (int, float, Decimal, numpy's, ...): a comparison with ``nan`` is always false, so a ``nan`` limit would never fail."""
+    if value is None:
+        return
+    try:
+        finite = not isinstance(value, bool) and isinstance(value, numbers.Real | decimal.Decimal) and math.isfinite(float(value))
+    except (TypeError, ValueError, OverflowError):
+        finite = False
+    if not finite:
+        raise ValueError(f"{name} must be a finite number, got {value!r}")
+
+
+def _plain(value: Any) -> Any:
+    """A validated limit as an int or a float, so the comparisons and the error message work for Decimal, Fraction, and numpy's numbers too."""
+    if value is None or isinstance(value, (int, float)) and not isinstance(value, bool) and type(value) in (int, float):
+        return value
+    number = float(value)
+    return int(number) if number.is_integer() else number
+
+
+def _measured(value: Any) -> float:
+    """A measured cost or time as a float, whatever number type it came as (Decimal's NaN becomes float nan)."""
+    return float(value)
+
+
+def _unmeasurable(value: float) -> bool:
+    return isinstance(value, float) and math.isnan(value)
+
+
 @checked
 def assert_cost(
     result: ExecutionResult,
@@ -185,12 +217,16 @@ def assert_cost(
         result: The ExecutionResult to verify.
         max_tokens: Maximum allowed total tokens.
         max_cost_usd: Maximum allowed cost in USD.
-        strict: When True, raise CostBudgetError if token_usage or total_cost_usd is None when the corresponding limit is set. Default False silently passes when data is unavailable.
+        strict: When True, raise CostBudgetError if token_usage or total_cost_usd is None when the corresponding limit is set. Default False silently passes when data is unavailable. A count is None when it is not known in full: a cassette's or ``from_otel``'s ``token_usage`` is None when a call reported no usage, rather than the sum of the others, so strict mode fails on an incomplete count too.
 
     Raises:
-        CostBudgetError: When budget is exceeded or when strict=True and the required data is missing.
+        CostBudgetError: When budget is exceeded, when the cost is ``nan``, or when strict=True and the required data is missing.
+        ValueError: When a limit is not a finite number.
     """
     __tracebackhide__ = True
+    _finite_limit("max_tokens", max_tokens)
+    _finite_limit("max_cost_usd", max_cost_usd)
+    max_tokens, max_cost_usd = _plain(max_tokens), _plain(max_cost_usd)
     if max_tokens is not None:
         if result.token_usage is not None:
             actual_tokens = result.token_usage.total_tokens
@@ -200,21 +236,40 @@ def assert_cost(
                     limit=max_tokens,
                     exceeded_by=actual_tokens - max_tokens,
                 )
-        elif strict:
-            raise CostBudgetError(
-                actual=0,
-                limit=max_tokens,
-                exceeded_by=0,
-                message="token_usage is None but strict mode requires it",
-            )
+        else:
+            # Not known in full: the calls that reported usage are a lower bound, and over the limit already is over it.
+            # The larger of the two lower bounds: what the calls reported, and what the steps that have a usage show.
+            known = max(getattr(result, "_reported_tokens", None) or 0, sum(s.token_usage.total_tokens for s in result.steps if s.token_usage is not None))
+            if known > max_tokens:
+                raise CostBudgetError(
+                    actual=known,
+                    limit=max_tokens,
+                    exceeded_by=known - max_tokens,
+                    message=f"token_usage is not known in full, and the calls that reported it used at least {known} tokens, over the limit of {max_tokens}",
+                )
+            if strict:
+                raise CostBudgetError(
+                    actual=0,
+                    limit=max_tokens,
+                    exceeded_by=0,
+                    message="token_usage is None but strict mode requires it",
+                )
 
     if max_cost_usd is not None:
         if result.total_cost_usd is not None:
-            if result.total_cost_usd > max_cost_usd:
+            cost = _measured(result.total_cost_usd)  # a plain number, as the limit is, so Decimal and float compare
+            if _unmeasurable(cost):
                 raise CostBudgetError(
-                    actual=result.total_cost_usd,
+                    actual=cost,
                     limit=max_cost_usd,
-                    exceeded_by=result.total_cost_usd - max_cost_usd,
+                    exceeded_by=0.0,
+                    message="total_cost_usd is nan, so it cannot be checked against the limit",
+                )
+            if cost > max_cost_usd:
+                raise CostBudgetError(
+                    actual=cost,
+                    limit=max_cost_usd,
+                    exceeded_by=cost - max_cost_usd,
                 )
         elif strict:
             raise CostBudgetError(
@@ -241,15 +296,26 @@ def assert_latency(
         strict: When True, raise LatencyBudgetError if duration_ms is None. Default False silently passes when data is unavailable.
 
     Raises:
-        LatencyBudgetError: When latency exceeds the threshold or when strict=True and duration_ms is None.
+        LatencyBudgetError: When latency exceeds the threshold, when it is ``nan``, or when strict=True and duration_ms is None.
+        ValueError: When max_ms is not a finite number.
     """
     __tracebackhide__ = True
+    _finite_limit("max_ms", max_ms)
+    max_ms = _plain(max_ms)
     if result.duration_ms is not None:
-        if result.duration_ms > max_ms:
+        took = _measured(result.duration_ms)
+        if _unmeasurable(took):
             raise LatencyBudgetError(
-                actual_ms=result.duration_ms,
+                actual_ms=took,
                 limit_ms=max_ms,
-                exceeded_by_ms=result.duration_ms - max_ms,
+                exceeded_by_ms=0.0,
+                message="duration_ms is nan, so it cannot be checked against the limit",
+            )
+        if took > max_ms:
+            raise LatencyBudgetError(
+                actual_ms=took,
+                limit_ms=max_ms,
+                exceeded_by_ms=took - max_ms,
             )
     elif strict:
         raise LatencyBudgetError(
