@@ -130,6 +130,40 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The built wheel, installed as a user installs it (not editable, no source tree on the path): the
+  # files it ships (py.typed), the console command, the pytest plugin found through its entry point,
+  # and an example's cassettes replaying through it.
+  package:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Build the wheel and install it in a fresh environment
+        run: |
+          python -m pip install --upgrade uv
+          uv build --wheel -o dist
+          uv venv /tmp/package
+          wheel=$(ls dist/agentverify-*.whl)
+          uv pip install --python /tmp/package/bin/python "agentverify[anthropic] @ file://$PWD/$wheel" pytest ./examples/custom-converter-python-agent
+
+      - name: Check the installed package
+        working-directory: /tmp
+        run: |
+          /tmp/package/bin/python -c "import importlib.resources, agentverify; assert 'site-packages' in agentverify.__file__, agentverify.__file__; assert importlib.resources.files('agentverify').joinpath('py.typed').is_file()"
+          /tmp/package/bin/agentverify --version
+          /tmp/package/bin/pytest --markers | grep -q "agentverify(runs="
+
+      - name: Replay an example through the installed package
+        working-directory: examples/custom-converter-python-agent
+        run: /tmp/package/bin/pytest --cassette-mode=replay -v
+
   # A release tag must name the version pyproject.toml gives, since the version is set before the
   # examples are re-recorded and the tag comes last.
   version-matches-tag:
