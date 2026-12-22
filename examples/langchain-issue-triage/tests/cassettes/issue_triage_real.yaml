@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc3
-  recorded_at: '2026-12-21T14:20:10.207938+00:00'
+  agentverify_version: 1.0.0rc4
+  recorded_at: '2026-12-22T00:27:57.705169+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -115,12 +115,12 @@ interactions:
     tool_calls:
     - name: list_issues
       arguments: '{"owner":"simukappu","repo":"agentverify","state":"open"}'
-      id: call_W3lHzbOhiZo1ujvrY9fxvxFW
+      id: call_cBrPHHl5sHPZRJWZsPOc9e4O
     token_usage:
       input_tokens: 350
       output_tokens: 27
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 1568.5
+    elapsed_ms: 1391.7
 - request:
     messages:
     - content: You are a GitHub Issue triage assistant. Analyze the issues in the
@@ -134,102 +134,13 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_W3lHzbOhiZo1ujvrY9fxvxFW
+        id: call_cBrPHHl5sHPZRJWZsPOc9e4O
         function:
           name: list_issues
           arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
     - content:
       - type: text
-        text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25\"\
-          ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
-          ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/labels{/name}\"\
-          ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/comments\"\
-          ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/events\"\
-          ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/25\"\
-          ,\n    \"id\": 7152173318,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABYo_59g\"\
-          ,\n    \"number\": 25,\n    \"title\": \"1.0.0rc3: cost per task\",\n  \
-          \  \"user\": {\n      \"login\": \"simukappu\",\n      \"id\": 3258874,\n\
-          \      \"node_id\": \"MDQ6VXNlcjMyNTg4NzQ=\",\n      \"avatar_url\": \"\
-          https://avatars.githubusercontent.com/u/3258874?v=4\",\n      \"gravatar_id\"\
-          : \"\",\n      \"url\": \"https://api.github.com/users/simukappu\",\n  \
-          \    \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
-          : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
-          : \"https://api.github.com/users/simukappu/following{/other_user}\",\n \
-          \     \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
-          ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
-          ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
-          ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
-          ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\"\
-          ,\n      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
-          ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
-          ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n  \
-          \    \"site_admin\": false\n    },\n    \"labels\": [],\n    \"state\":\
-          \ \"open\",\n    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\"\
-          : null,\n    \"comments\": 0,\n    \"created_at\": \"2026-12-21T09:01:03Z\"\
-          ,\n    \"updated_at\": \"2026-12-21T09:01:03Z\",\n    \"closed_at\": null,\n\
-          \    \"assignee\": null,\n    \"author_association\": \"OWNER\",\n    \"\
-          issue_field_values\": [],\n    \"type\": null,\n    \"active_lock_reason\"\
-          : null,\n    \"draft\": false,\n    \"pull_request\": {\n      \"url\":\
-          \ \"https://api.github.com/repos/simukappu/agentverify/pulls/25\",\n   \
-          \   \"html_url\": \"https://github.com/simukappu/agentverify/pull/25\",\n\
-          \      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/25.diff\"\
-          ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/25.patch\"\
-          ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc3: cost\
-          \ per task\\n\\nOn a fixed set of tasks: what a solved task costs, where\
-          \ the money and the time go, and whether a change brought the cost down\
-          \ without bringing the pass rate down with it. This is the measurement discussed\
-          \ in #15, made part of Measure.\\n\\n- **Cache tokens.** `TokenUsage` gains\
-          \ `cache_read_tokens` and `cache_write_tokens`, and `input_tokens` now counts\
-          \ every input token, cached or not, for every provider. Anthropic, Bedrock,\
-          \ and Strands Agents counted the cache apart before (a breaking change,\
-          \ in the CHANGELOG).\\n- **Prices.**\\n  - They come from the table LiteLLM\
-          \ ships with its package, read from disk when LiteLLM is installed.\\n \
-          \ - A prices file of your own (`agentverify_prices`, `--agentverify-prices`)\
-          \ overrides it model by model.\\n  - `Step.model` names the model of each\
-          \ step, and `estimate_cost(result)` prices any result.\\n  - A cassette\
-          \ fills `total_cost_usd` when it records or runs live. On replays it does\
-          \ so only when a prices setting is given, so a replay's cost does not change\
-          \ with what is installed.\\n- **Cost per task in live runs.**\\n  - Each\
-          \ run row has its cost, cache tokens, LLM and tool time, and the cost and\
-          \ tokens by model. Cassettes keep how long each LLM and tool call took (`elapsed_ms`).\\\
-          n  - `agentverify(group=...)` puts tests of the same difficulty together.\\\
-          n  - The results file gets a `cost` row per test and group: mean, p50, p90,\
-          \ and max, and the cost per passed run.\\n  - The session summary prints\
-          \ one line for each.\\n- **`agentverify compare BEFORE AFTER [--by group]`**\
-          \ shows the change in pass rate, cost per run and per pass, time, and tokens.\
-          \ Each change comes with a 95% bootstrap interval (fixed seed) and a verdict:\
-          \ lower, higher, or no clear change.\\n- **Limits.** `agentverify(max_cost_p90=...,\
-          \ max_cost_per_pass=..., max_duration_p90_ms=...)` fails a live test that\
-          \ goes over, or that cannot be checked.\\n- All of it is provisional until\
-          \ 1.1, with the rest of measuring. agentverify stores nothing over time\
-          \ and has no dashboard: it runs the same tasks under the same conditions\
-          \ and compares.\\n\\n### Example and docs\\n- The library renewal example\
-          \ measures the cost per renewal of the sample's three agent versions on\
-          \ three low-priced models: Claude Haiku 5.5, GPT-6 Luna, and Amazon Nova\
-          \ Micro, 50 runs each.\\n  - Haiku to Nova Micro lowers the cost per pass\
-          \ and the pass rate.\\n  - Haiku to GPT-6 Luna, at the same price per token,\
-          \ lowers the cost per pass with no clear change in the pass rate.\\n  -\
-          \ The README's new screenshot is those two compares.\\n- The README leads\
-          \ Measure with cost per task. docs/live-runs.md has the details, and docs/ci.md\
-          \ a weekly compare.\\n- A review of every doc fixed statements the code\
-          \ no longer matched (`total_cost_usd`, `duration_ms`, `tool_times`), and\
-          \ a few unclear links and sentences.\\n\\n### Self-review\\nAn automated\
-          \ review found 7 issues, all fixed:\\n- a run with no LLM call had no cost\\\
-          n- a call with no usage was priced as free\\n- sanitizing dropped `elapsed_ms`\\\
-          n- replays were priced by whatever was installed\\n- Gemini's thought and\
-          \ tool-use prompt tokens were left out\\n- a stream's time ended before\
-          \ its last chunk\\n- a call whose answer named no model went unpriced\\\
-          n\\nA later doc review found that `from_strands` left the cache out of `input_tokens`;\
-          \ fixed.\\n\\n1354 tests pass with 100% coverage.\\n\\nStill to come in\
-          \ this PR before release: the version bump to 1.0.0rc3, and every example\
-          \ recorded again with it.\\n\",\n    \"closed_by\": null,\n    \"reactions\"\
-          : {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/reactions\"\
-          ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n     \
-          \ \"laugh\": 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"\
-          heart\": 0,\n      \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\"\
-          : \"https://api.github.com/repos/simukappu/agentverify/issues/25/timeline\"\
-          ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n\
-          \  },\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
+        text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
           ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
           ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/labels{/name}\"\
           ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/comments\"\
@@ -623,7 +534,7 @@ interactions:
           ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
           \    \"pinned_comment\": null\n  }\n]"
       role: tool
-      tool_call_id: call_W3lHzbOhiZo1ujvrY9fxvxFW
+      tool_call_id: call_cBrPHHl5sHPZRJWZsPOc9e4O
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -722,37 +633,88 @@ interactions:
       stream: false
       temperature: 0.0
   response:
-    content: "# Issue Triage Results\n\nHere are the suggested labels, priorities,\
-      \ and assignees for the open issues in the `simukappu/agentverify` repository:\n\
-      \n1. **Issue #25: [1.0.0rc3: cost per task](https://github.com/simukappu/agentverify/pull/25)**\n\
-      \   - **Labels:** enhancement\n   - **Priority:** Medium\n   - **Assignee:**\
-      \ simukappu\n\n2. **Issue #23: [Feedback wanted before 1.0: is anything in the\
-      \ stable API in your way?](https://github.com/simukappu/agentverify/issues/23)**\n\
-      \   - **Labels:** question\n   - **Priority:** High\n   - **Assignee:** simukappu\n\
-      \n3. **Issue #20: [Feedback wanted: which rules must your agent's runs keep?](https://github.com/simukappu/agentverify/issues/20)**\n\
-      \   - **Labels:** question\n   - **Priority:** High\n   - **Assignee:** simukappu\n\
-      \n4. **Issue #15: [Feedback wanted: measuring a live model with the tests you\
-      \ already have](https://github.com/simukappu/agentverify/issues/15)**\n   -\
-      \ **Labels:** question\n   - **Priority:** Medium\n   - **Assignee:** simukappu\n\
-      \n5. **Issue #9: [Which agent framework or LLM provider should agentverify support\
-      \ next?](https://github.com/simukappu/agentverify/issues/9)**\n   - **Labels:**\
-      \ question\n   - **Priority:** Low\n   - **Assignee:** simukappu\n\n6. **Issue\
-      \ #7: [Share a trace that `from_otel` does not convert well](https://github.com/simukappu/agentverify/issues/7)**\n\
-      \   - **Labels:** question\n   - **Priority:** Medium\n   - **Assignee:** simukappu\n\
-      \n7. **Issue #6: [Feedback wanted: is stale cassette detection too strict, or\
-      \ not strict enough?](https://github.com/simukappu/agentverify/issues/6)**\n\
-      \   - **Labels:** question\n   - **Priority:** Medium\n   - **Assignee:** simukappu\n\
-      \n8. **Issue #5: [Feedback wanted: which tool calls must run for real when a\
-      \ cassette replays?](https://github.com/simukappu/agentverify/issues/5)**\n\
-      \   - **Labels:** question\n   - **Priority:** Medium\n   - **Assignee:** simukappu\n\
-      \nThese suggestions are based on the content and context of each issue, aiming\
-      \ to facilitate effective management and resolution."
+    content: '# Issue Triage Results
+
+
+      Here are the triaged issues from the `simukappu/agentverify` repository:
+
+
+      ### 1. [Feedback wanted before 1.0: is anything in the stable API in your way?](https://github.com/simukappu/agentverify/issues/23)
+
+      - **Labels:** question
+
+      - **Priority:** Medium
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 2. [Feedback wanted: which rules must your agent''s runs keep?](https://github.com/simukappu/agentverify/issues/20)
+
+      - **Labels:** question
+
+      - **Priority:** Medium
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 3. [Feedback wanted: measuring a live model with the tests you already have](https://github.com/simukappu/agentverify/issues/15)
+
+      - **Labels:** question
+
+      - **Priority:** Medium
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 4. [Which agent framework or LLM provider should agentverify support next?](https://github.com/simukappu/agentverify/issues/9)
+
+      - **Labels:** question
+
+      - **Priority:** Low
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 5. [Share a trace that `from_otel` does not convert well](https://github.com/simukappu/agentverify/issues/7)
+
+      - **Labels:** question
+
+      - **Priority:** Low
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 6. [Feedback wanted: is stale cassette detection too strict, or not strict
+      enough?](https://github.com/simukappu/agentverify/issues/6)
+
+      - **Labels:** question
+
+      - **Priority:** Medium
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### 7. [Feedback wanted: which tool calls must run for real when a cassette
+      replays?](https://github.com/simukappu/agentverify/issues/5)
+
+      - **Labels:** question
+
+      - **Priority:** Medium
+
+      - **Assignee:** simukappu (owner)
+
+
+      ### Summary
+
+      All issues are currently assigned to the repository owner, simukappu, and are
+      labeled as questions seeking feedback. The priorities vary from medium to low
+      based on the urgency of the feedback requested.'
     tool_calls: null
     token_usage:
-      input_tokens: 10708
-      output_tokens: 577
+      input_tokens: 8902
+      output_tokens: 490
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 9592.0
+    elapsed_ms: 6076.5
 tool_executions:
 - name: list_issues
   arguments:
@@ -760,95 +722,11 @@ tool_executions:
     repo: agentverify
     state: open
   step: 0
-  at: '2026-12-21T14:19:59.599Z'
-  elapsed_ms: 1002.0
+  at: '2026-12-22T00:27:50.669Z'
+  elapsed_ms: 948.2
   result:
   - type: text
-    text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25\"\
-      ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
-      ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/labels{/name}\"\
-      ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/comments\"\
-      ,\n    \"events_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/events\"\
-      ,\n    \"html_url\": \"https://github.com/simukappu/agentverify/pull/25\",\n\
-      \    \"id\": 7152173318,\n    \"node_id\": \"PR_kwDOSDf5lc8AAAABYo_59g\",\n\
-      \    \"number\": 25,\n    \"title\": \"1.0.0rc3: cost per task\",\n    \"user\"\
-      : {\n      \"login\": \"simukappu\",\n      \"id\": 3258874,\n      \"node_id\"\
-      : \"MDQ6VXNlcjMyNTg4NzQ=\",\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/3258874?v=4\"\
-      ,\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/simukappu\"\
-      ,\n      \"html_url\": \"https://github.com/simukappu\",\n      \"followers_url\"\
-      : \"https://api.github.com/users/simukappu/followers\",\n      \"following_url\"\
-      : \"https://api.github.com/users/simukappu/following{/other_user}\",\n     \
-      \ \"gists_url\": \"https://api.github.com/users/simukappu/gists{/gist_id}\"\
-      ,\n      \"starred_url\": \"https://api.github.com/users/simukappu/starred{/owner}{/repo}\"\
-      ,\n      \"subscriptions_url\": \"https://api.github.com/users/simukappu/subscriptions\"\
-      ,\n      \"organizations_url\": \"https://api.github.com/users/simukappu/orgs\"\
-      ,\n      \"repos_url\": \"https://api.github.com/users/simukappu/repos\",\n\
-      \      \"events_url\": \"https://api.github.com/users/simukappu/events{/privacy}\"\
-      ,\n      \"received_events_url\": \"https://api.github.com/users/simukappu/received_events\"\
-      ,\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"\
-      site_admin\": false\n    },\n    \"labels\": [],\n    \"state\": \"open\",\n\
-      \    \"locked\": false,\n    \"assignees\": [],\n    \"milestone\": null,\n\
-      \    \"comments\": 0,\n    \"created_at\": \"2026-12-21T09:01:03Z\",\n    \"\
-      updated_at\": \"2026-12-21T09:01:03Z\",\n    \"closed_at\": null,\n    \"assignee\"\
-      : null,\n    \"author_association\": \"OWNER\",\n    \"issue_field_values\"\
-      : [],\n    \"type\": null,\n    \"active_lock_reason\": null,\n    \"draft\"\
-      : false,\n    \"pull_request\": {\n      \"url\": \"https://api.github.com/repos/simukappu/agentverify/pulls/25\"\
-      ,\n      \"html_url\": \"https://github.com/simukappu/agentverify/pull/25\"\
-      ,\n      \"diff_url\": \"https://github.com/simukappu/agentverify/pull/25.diff\"\
-      ,\n      \"patch_url\": \"https://github.com/simukappu/agentverify/pull/25.patch\"\
-      ,\n      \"merged_at\": null\n    },\n    \"body\": \"## 1.0.0rc3: cost per\
-      \ task\\n\\nOn a fixed set of tasks: what a solved task costs, where the money\
-      \ and the time go, and whether a change brought the cost down without bringing\
-      \ the pass rate down with it. This is the measurement discussed in #15, made\
-      \ part of Measure.\\n\\n- **Cache tokens.** `TokenUsage` gains `cache_read_tokens`\
-      \ and `cache_write_tokens`, and `input_tokens` now counts every input token,\
-      \ cached or not, for every provider. Anthropic, Bedrock, and Strands Agents\
-      \ counted the cache apart before (a breaking change, in the CHANGELOG).\\n-\
-      \ **Prices.**\\n  - They come from the table LiteLLM ships with its package,\
-      \ read from disk when LiteLLM is installed.\\n  - A prices file of your own\
-      \ (`agentverify_prices`, `--agentverify-prices`) overrides it model by model.\\\
-      n  - `Step.model` names the model of each step, and `estimate_cost(result)`\
-      \ prices any result.\\n  - A cassette fills `total_cost_usd` when it records\
-      \ or runs live. On replays it does so only when a prices setting is given, so\
-      \ a replay's cost does not change with what is installed.\\n- **Cost per task\
-      \ in live runs.**\\n  - Each run row has its cost, cache tokens, LLM and tool\
-      \ time, and the cost and tokens by model. Cassettes keep how long each LLM and\
-      \ tool call took (`elapsed_ms`).\\n  - `agentverify(group=...)` puts tests of\
-      \ the same difficulty together.\\n  - The results file gets a `cost` row per\
-      \ test and group: mean, p50, p90, and max, and the cost per passed run.\\n \
-      \ - The session summary prints one line for each.\\n- **`agentverify compare\
-      \ BEFORE AFTER [--by group]`** shows the change in pass rate, cost per run and\
-      \ per pass, time, and tokens. Each change comes with a 95% bootstrap interval\
-      \ (fixed seed) and a verdict: lower, higher, or no clear change.\\n- **Limits.**\
-      \ `agentverify(max_cost_p90=..., max_cost_per_pass=..., max_duration_p90_ms=...)`\
-      \ fails a live test that goes over, or that cannot be checked.\\n- All of it\
-      \ is provisional until 1.1, with the rest of measuring. agentverify stores nothing\
-      \ over time and has no dashboard: it runs the same tasks under the same conditions\
-      \ and compares.\\n\\n### Example and docs\\n- The library renewal example measures\
-      \ the cost per renewal of the sample's three agent versions on three low-priced\
-      \ models: Claude Haiku 5.5, GPT-6 Luna, and Amazon Nova Micro, 50 runs each.\\\
-      n  - Haiku to Nova Micro lowers the cost per pass and the pass rate.\\n  - Haiku\
-      \ to GPT-6 Luna, at the same price per token, lowers the cost per pass with\
-      \ no clear change in the pass rate.\\n  - The README's new screenshot is those\
-      \ two compares.\\n- The README leads Measure with cost per task. docs/live-runs.md\
-      \ has the details, and docs/ci.md a weekly compare.\\n- A review of every doc\
-      \ fixed statements the code no longer matched (`total_cost_usd`, `duration_ms`,\
-      \ `tool_times`), and a few unclear links and sentences.\\n\\n### Self-review\\\
-      nAn automated review found 7 issues, all fixed:\\n- a run with no LLM call had\
-      \ no cost\\n- a call with no usage was priced as free\\n- sanitizing dropped\
-      \ `elapsed_ms`\\n- replays were priced by whatever was installed\\n- Gemini's\
-      \ thought and tool-use prompt tokens were left out\\n- a stream's time ended\
-      \ before its last chunk\\n- a call whose answer named no model went unpriced\\\
-      n\\nA later doc review found that `from_strands` left the cache out of `input_tokens`;\
-      \ fixed.\\n\\n1354 tests pass with 100% coverage.\\n\\nStill to come in this\
-      \ PR before release: the version bump to 1.0.0rc3, and every example recorded\
-      \ again with it.\\n\",\n    \"closed_by\": null,\n    \"reactions\": {\n   \
-      \   \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/reactions\"\
-      ,\n      \"total_count\": 0,\n      \"+1\": 0,\n      \"-1\": 0,\n      \"laugh\"\
-      : 0,\n      \"hooray\": 0,\n      \"confused\": 0,\n      \"heart\": 0,\n  \
-      \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/25/timeline\"\
-      ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null\n  },\n\
-      \  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
+    text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
       ,\n    \"repository_url\": \"https://api.github.com/repos/simukappu/agentverify\"\
       ,\n    \"labels_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/labels{/name}\"\
       ,\n    \"comments_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23/comments\"\
@@ -1219,4 +1097,4 @@ tool_executions:
       \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
       ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
       \  \"pinned_comment\": null\n  }\n]"
-    id: lc_272c8c8c-d398-47b2-9506-a430d3bd0eeb
+    id: lc_bae64d4d-6de6-4970-848e-f09b17a18666

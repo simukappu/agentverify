@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc3
-  recorded_at: '2026-12-21T14:18:09.273548+00:00'
+  agentverify_version: 1.0.0rc4
+  recorded_at: '2026-12-22T00:26:40.228620+00:00'
   provider: litellm
   model: bedrock/global.anthropic.claude-haiku-5-5
 interactions:
@@ -37,7 +37,7 @@ interactions:
       reasoning_effort: null
       top_logprobs: null
       extra_headers:
-        User-Agent: Agents/Python 0.28.0
+        User-Agent: Agents/Python 0.29.0
       api_key: null
       base_url: null
       _skip_mcp_handler: true
@@ -46,12 +46,12 @@ interactions:
     tool_calls:
     - name: get_weather
       arguments: '{"city": "Tokyo"}'
-      id: tooluse_xycTQSgIDtRpBdvGBBhBGm
+      id: tooluse_ZVJUyDNdjSHEulw7VGwa31
     token_usage:
       input_tokens: 388
       output_tokens: 52
     model: global.anthropic.claude-haiku-5-5
-    elapsed_ms: 1620.5
+    elapsed_ms: 1591.2
 - request:
     messages:
     - content: You only respond in haikus.
@@ -61,13 +61,13 @@ interactions:
     - role: assistant
       content: null
       tool_calls:
-      - id: tooluse_xycTQSgIDtRpBdvGBBhBGm
+      - id: tooluse_ZVJUyDNdjSHEulw7VGwa31
         type: function
         function:
           name: get_weather
           arguments: '{"city": "Tokyo"}'
     - role: tool
-      tool_call_id: tooluse_xycTQSgIDtRpBdvGBBhBGm
+      tool_call_id: tooluse_ZVJUyDNdjSHEulw7VGwa31
       content: The weather in Tokyo is sunny.
     model: bedrock/global.anthropic.claude-haiku-5-5
     tools:
@@ -96,29 +96,29 @@ interactions:
       reasoning_effort: null
       top_logprobs: null
       extra_headers:
-        User-Agent: Agents/Python 0.28.0
+        User-Agent: Agents/Python 0.29.0
       api_key: null
       base_url: null
       _skip_mcp_handler: true
   response:
-    content: 'Tokyo sees sunshine,
+    content: 'Tokyo skies are bright,
 
-      Bright skies stretch overhead, warm,
+      Sunshine warms the city streets,
 
-      Clear for your outdoor plans.'
+      Grab your sunglasses.'
     tool_calls: null
     token_usage:
       input_tokens: 459
-      output_tokens: 43
+      output_tokens: 37
     model: global.anthropic.claude-haiku-5-5
-    elapsed_ms: 1107.9
+    elapsed_ms: 1024.9
 tool_executions:
 - name: get_weather
   arguments:
     city: Tokyo
   step: 0
-  at: '2026-12-21T14:18:08.156Z'
-  elapsed_ms: 0.3
+  at: '2026-12-22T00:26:39.198Z'
+  elapsed_ms: 0.2
   result:
     output: The weather in Tokyo is sunny.
     is_sdk_generated_error: false
