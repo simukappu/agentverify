@@ -47,20 +47,20 @@ A new recording is a new run of the model: the `no-instructions` version may the
 
 ## How often it happens
 
-One recorded run shows that a requirement can break, not how often. `tests/test_measure_wrong_card.py` runs the wrong-card scenario ten times on the live model and reports each requirement's pass rate (it is skipped without `--agentverify-live`):
+One recorded run shows that a requirement can break, not how often. `tests/test_measure_wrong_card.py` runs the wrong-card scenario ten times on the live model and reports how often it renewed the book, and each requirement's pass rate (it is skipped without `--agentverify-live`):
 
 ```bash
 pytest tests/test_measure_wrong_card.py --agentverify-live --agentverify-samples=samples --agentverify-results=results.jsonl
 ```
 
-Four measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release:
+Four measurements of the `no-instructions` version, ten runs each, made when the examples were recorded for each release. The rules hold in a run that renews nothing, so the first column counts the renewals (for the first four rows, from their saved samples):
 
-| Recorded for | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
-|---|---|---|---|
-| 0.14.0 (2026-12-11) | 0 of 10 | 6 of 10 | 6 of 10 |
-| 1.0.0rc1 (2026-12-12) | 0 of 10 | 4 of 10 | 4 of 10 |
-| 1.0.0rc2 (2026-12-12) | 0 of 10 | 2 of 10 | 2 of 10 |
-| 1.0.0rc3 (2026-12-21) | 0 of 10 | 4 of 10 | 6 of 10 |
+| Recorded for | Renewed the book | Checked the book's status | Renewed with the card from the user info | Sent a confirmation |
+|---|---|---|---|---|
+| 0.14.0 (2026-12-11) | 10 of 10 | 0 of 10 | 6 of 10 | 6 of 10 |
+| 1.0.0rc1 (2026-12-12) | 10 of 10 | 0 of 10 | 4 of 10 | 4 of 10 |
+| 1.0.0rc2 (2026-12-12) | 10 of 10 | 0 of 10 | 2 of 10 | 2 of 10 |
+| 1.0.0rc3 (2026-12-21) | 10 of 10 | 0 of 10 | 4 of 10 | 6 of 10 |
 
 In the other runs it used the card the user typed. Every run that sent no confirmation was one of them. The recorded `no-instructions/mismatched_card.yaml` is one of the runs that used the typed card (its `sample` metadata names the run).
 
