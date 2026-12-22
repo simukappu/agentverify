@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Internal
+
+- CI checks that a release tag names the version in `pyproject.toml`.
+
 ## 1.0.0rc4 (2026-12-22)
 
 ### Bug Fixes
