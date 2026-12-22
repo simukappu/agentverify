@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.15"}
       - run: pip install -r requirements.txt   # your project's deps, including agentverify[...]
-      - run: pytest                            # cassettes replay: no API key, no cost
+      - run: pytest --cassette-mode=replay     # cassettes replay: no API key, no cost; a missing one fails
 
   measure:
     if: github.event_name == 'schedule'

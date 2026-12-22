@@ -151,7 +151,7 @@ The [Library Book Renewal Agent](https://github.com/strands-agents/samples/tree/
 
 ```python
 from agentverify import assert_tool_calls_authorized, assert_trajectory
-from agentverify.temporal import after, before, call
+from agentverify.temporal import after, before, call, eventually
 
 RENEWAL_RULES = [
     before(call("get_book_status", **{"result.status": "ACTIVE"}), call("renew_book"),
@@ -162,8 +162,11 @@ RENEWAL_RULES = [
           same={"arguments.book": "arguments.book_id"}, name="send a confirmation for the renewed book"),
 ]
 
+# The rules hold in a run that renews nothing, so a run that should renew must show the renewal too
+RENEWED = eventually(call("renew_book", **{"result.success": True, "result.book": "BOOK-123", "result.renewal_period": 14}))
+
 # result = rec.to_execution_result() after replaying a run of the agent in a cassette
-assert_trajectory(result, *RENEWAL_RULES)
+assert_trajectory(result, *RENEWAL_RULES, RENEWED)
 assert_tool_calls_authorized(result, "policies/renewal.cedar", "policies/renewal.cedarschema", calls=call("renew_book"))
 ```
 
@@ -378,7 +381,7 @@ This is runtime verification, a lightweight formal method: the rules have a prec
 
 ## CI
 
-Committed cassettes replay on every PR with no API key or secret: run `pytest`. A scheduled job can also re-record the stale cassettes and measure the live model with a budget; the GitHub Actions workflow for both is in [docs/ci.md](https://github.com/simukappu/agentverify/blob/main/docs/ci.md).
+Committed cassettes replay on every PR with no API key or secret: run `pytest --cassette-mode=replay`, which fails on a missing cassette instead of calling the API. A scheduled job can also re-record the stale cassettes and measure the live model with a budget; the GitHub Actions workflow for both is in [docs/ci.md](https://github.com/simukappu/agentverify/blob/main/docs/ci.md).
 
 ## Examples
 

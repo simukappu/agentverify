@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+- **`from_otel` names each step's model**, from `gen_ai.response.model` (else `gen_ai.request.model`, or OpenInference's `llm.model_name`), and reads the cache tokens (`gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, their earlier names, and OpenInference's). When a producer counts the cache apart from the input (a cache larger than the input, or a total that adds it on top), it is added into `input_tokens`. `estimate_cost` on a converted trace returned `None`, since no step had a model. The framework adapters do not name the model yet, and the docs no longer say they do.
+- **`from_strands` no longer counts the cache twice.** Some Strands providers fold the cache into `inputTokens` and others report it apart; it is added in only when `inputTokens + outputTokens` is not `totalTokens`, as Strands itself decides. 1.0.0rc3 always added it.
+- **`estimate_cost` returns `None` when a step names its model but has no token usage**, as a live run's cost does, instead of the sum of the other steps. A step with neither (a final answer built by hand) still adds nothing. A model the provider answered with a date (`gpt-x-2026-11-03`) takes the price of its name when the dated one has none.
+- **`agentverify compare` says when the runs compared differ**: a test on one side only, a test's number of runs, or runs skipped for the budget. Any of these can move a group's pass rate with nothing else changed; the JSON has them in `differences`.
+- **Limits and prices must be numbers of the right kind.** A marker limit of `nan` or `inf` passed the check and never failed, and a prices file took a negative, `nan`, or `inf` price, and a cache price of `true` or text (left out without a word). These are errors now.
+
+### Documentation
+
+- The CI workflow in docs/ci.md, and the README, replay with `--cassette-mode=replay`, so a missing cassette fails instead of calling the API.
+- The library example also requires a book to be renewed at most once (`once_per`). None of the 450 runs behind its cost table renewed twice, so the table stands. The README's code for it checks the renewal too.
+
 ### Internal
 
 - CI checks that a release tag names the version in `pyproject.toml`.
