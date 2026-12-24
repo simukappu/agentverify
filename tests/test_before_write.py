@@ -297,3 +297,22 @@ def test_two_writes(cassette):
 ''')
     pytester.syspathinsert()
     pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=1)
+
+
+def test_a_missing_cassette_in_auto_mode_warns(pytester):
+    """AUTO with no cassette file calls the real API and saves nothing: the fixture says so, since it can spend provider credits."""
+    pytester.makepyfile("""
+def test_x(cassette):
+    with cassette("none.yaml", provider="openai"):
+        pass
+
+def test_y(cassette):
+    with cassette("none.yaml", provider="openai", mode="replay") as rec:
+        pass
+""")
+    result = pytester.runpytest_inprocess("-p", "agentverify", "-k", "test_x")
+    result.assert_outcomes(passed=1)
+    assert "its calls go to the real API, which may spend provider credits" in result.stdout.str()
+    # With the file there (replay), or in replay mode, no such warning.
+    result = pytester.runpytest_inprocess("-p", "agentverify", "-k", "test_y")
+    assert "its calls go to the real API" not in result.stdout.str()

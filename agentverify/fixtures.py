@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import tempfile
 import uuid
+import warnings
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Union
@@ -194,6 +195,14 @@ def cassette(request):
             before_write=before_write,
         )
         recorder.test_id = request.node.nodeid
+        if getattr(recorder, "_auto_passthrough", False):
+            # AUTO with no cassette file calls the real API and saves nothing: say so, since it can spend provider credits.
+            warnings.warn(
+                f"no cassette at {cassette_path}: its calls go to the real API, which may spend provider credits, and nothing is saved. "
+                "Record it with --cassette-mode=record, or run with --cassette-mode=replay (as in CI) to fail instead.",
+                UserWarning,
+                stacklevel=2,
+            )
         return recorder
 
     return _cassette
