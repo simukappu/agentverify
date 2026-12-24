@@ -8,6 +8,7 @@
 - **Anthropic and Gemini replays return the SDK's own types**, not stand-ins without `role` or `model_dump()`, as streamed replays and OpenAI already did.
 - **Replay with no cassette file raises `CassetteNotFoundError`**, which names the cassette and is still a `FileNotFoundError`.
 - **`from_otel` fills each `ToolCall.result`**, not only the step's `tool_results`, and imports from `agentverify` too.
+- **The `cassette` fixture warns when a missing cassette makes real API calls** in the default `AUTO` mode, which can spend provider credits. The docs say to review a cassette before committing it.
 
 ## 1.0.0rc6 (2026-12-22)
 

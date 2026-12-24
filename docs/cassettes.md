@@ -67,7 +67,7 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 
 ## Sanitization
 
-Cassettes are sanitized by default when recording. Before saving, agentverify redacts:
+Cassettes are sanitized by default when recording. Sanitizing redacts credentials, not content: a cassette holds the prompts, responses, and tool results as they were, so review it before committing it, and use [`before_write`](#checking-a-cassette-before-it-is-written) to stop a write that holds what must not be committed. Before saving, agentverify redacts:
 
 - values that match a built-in key pattern, anywhere in the cassette
 - call arguments and headers under a credential key, whatever their format: `api_key`, `authorization`, `x-api-key`, `cookie`, and names ending in `token`, `secret`, `password`, and similar (for example in `extra_headers`)

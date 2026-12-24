@@ -211,7 +211,7 @@ Cassettes are YAML (or JSON). There are five modes:
 
 | Mode | Behavior |
 |---|---|
-| `AUTO` (default) | Replay if the file exists; otherwise call the real API and save nothing |
+| `AUTO` (default) | Replay if the file exists; otherwise call the real API, save nothing, and warn |
 | `RECORD` | Call the real API and save |
 | `REPLAY` | Replay; a missing file is an error |
 | `RECORD_MISSING` | Record only the cassettes that do not exist yet, replay the rest, and list the new ones |
