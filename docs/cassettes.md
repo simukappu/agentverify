@@ -6,6 +6,8 @@ The details behind [Record & Replay with Cassettes](../README.md#record--replay-
 
 Cassettes record chat calls, streamed or not, sync or async: OpenAI `chat.completions.create` and `responses.create` (and their `stream()` helpers), Anthropic `messages.create` and `messages.stream()`, Gemini `models.generate_content` and `generate_content_stream`, Bedrock `Converse` and `ConverseStream`, and LiteLLM `completion` / `acompletion`. Inside a cassette or `MockLLM`, other LLM calls are handled as follows.
 
+Replay returns each SDK's own response types (an Anthropic `Message`, an OpenAI `ChatCompletion` or `Response`, a Gemini `GenerateContentResponse`, a Bedrock response dict), with the text, the tool calls and their ids, the usage, and why the model stopped as recorded (`stop_reason` in the cassette, from 1.0): a response cut off at the token limit (`max_tokens`, `length`, `MAX_TOKENS`, an incomplete Responses API response) replays as cut off. A cassette recorded earlier infers the stop reason from whether there were tool calls. Replay mode with no cassette file raises `CassetteNotFoundError`, a `FileNotFoundError` that names it.
+
 These raise `CassetteUnsupportedCallError`:
 - Other streaming calls (OpenAI `responses.connect()` WebSocket sessions, Anthropic `messages.stream(output_format=...)`, Bedrock `InvokeModelWithResponseStream`, ...), in record and replay mode.
 - In replay mode, every other request through an OpenAI, Anthropic, or Gemini SDK client (`parse()`, embeddings, beta resources, ...), Bedrock operations that generate (`InvokeModel`, `InvokeAgent`, `RetrieveAndGenerate`, ...), and LiteLLM `text_completion` and `responses`.

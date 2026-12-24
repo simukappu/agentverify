@@ -24,7 +24,7 @@ Every public name, what it is for, and where it is described. Names are imported
 | Mocking | `MockLLM`, `mock_response` | [LLM Mocking with MockLLM](frameworks.md#llm-mocking-with-mockllm), [below](#mockllm-and-mock_response) |
 | Framework adapters | `agentverify.frameworks.<framework>.from_<framework>` | [Built-in Adapters](frameworks.md#built-in-adapters) |
 | Runtime verification | `Trace` (with `matching`), `Event`, `from_events`, `assert_trajectory`, `check_trajectory`, `Violation`, `rule_coverage`, `RuleCoverage`, `agentverify.temporal` (`call`, `event`, `before`, `after`, `never`, `eventually`, `once_per`, `never_after`, `never_between`, `exclusive`, `AGE_AT_MOST`, `Violation`, and the types `Pattern` and `Rule` for annotations; subclassing `Rule` is not supported), `assert_tool_calls_authorized` | [Runtime Verification](../README.md#runtime-verification), [runtime-verification.md](runtime-verification.md) |
-| Traces | `agentverify.traces.from_otel` | [Production Traces](assertions.md#production-traces), [below](#production-traces-from_otel) |
+| Traces | `from_otel` (also `agentverify.traces.from_otel`) | [Production Traces](assertions.md#production-traces), [below](#production-traces-from_otel) |
 | pytest | the `agentverify` marker (`runs=`, `min_pass_rate=`, `collect=`), `--agentverify-runs`, `--agentverify-max-calls`, `--agentverify-max-tokens`, `--agentverify-samples`, `--agentverify-results`, `--cassette-mode`, `--no-cassette-match-requests`, `--cassette-max-age`, `--cassette-expired`, `--cassette-drift`, `--cassette-report`, `--agentverify-live`, the `agentverify_cassette_max_age`, `agentverify_cassette_drift`, and `agentverify_before_write` settings | [Record & Replay](../README.md#record--replay-with-cassettes), [Live Runs](../README.md#live-runs-and-measuring), [live-runs.md](live-runs.md), [cassettes.md](cassettes.md) |
 | Errors | every `*Error` | [Errors](#errors) |
 
@@ -139,7 +139,7 @@ Tools run for real under `MockLLM`.
 
 ## Production Traces (`from_otel`)
 
-`agentverify.traces.from_otel(source)` reads an OTLP JSON file or document, or the spans of the OpenTelemetry SDK (`InMemorySpanExporter.get_finished_spans()`), and returns one `ExecutionResult` per trace. Each model call becomes a step with its tool calls, tool results and errors, token usage, and agent; agent changes become [handoffs](handoffs.md). Tested with the traces of Strands Agents, Pydantic AI, and Google ADK, and of the OpenAI Agents SDK through OpenInference and OpenLLMetry.
+`agentverify.traces.from_otel(source)` reads an OTLP JSON file or document, or the spans of the OpenTelemetry SDK (`InMemorySpanExporter.get_finished_spans()`), and returns one `ExecutionResult` per trace. Each model call becomes a step with its tool calls (each with its `result`), tool results and errors, token usage, and agent; agent changes become [handoffs](handoffs.md). Tested with the traces of Strands Agents, Pydantic AI, and Google ADK, and of the OpenAI Agents SDK through OpenInference and OpenLLMetry.
 
 - Arguments, results, and text are in a trace only when the instrumentation captures message content. Without it, steps still carry tool names, errors, agents, and token usage.
 - Tool results keep the shape the trace stores them in, which can differ from what the framework adapter returns for the same run (Strands stores the result's content blocks, ADK a `{"result": ...}` dict).
@@ -173,5 +173,6 @@ Every error extends `AgentVerifyError`, which extends `AssertionError`, so pytes
 | `CassetteMissingRequestError` | replay or `MockLLM`, out of responses |
 | `CassetteToolMismatchError` | replay, a tool call with no recorded result |
 | `CassetteExpiredError` | replay, a cassette past its `max_age` |
+| `CassetteNotFoundError` | replay mode with no cassette file (a `FileNotFoundError`, not an `AgentVerifyError`) |
 | `CassetteDriftError` | replay with `drift="fail"` |
 | `CassetteUnsupportedCallError` | an LLM call a cassette cannot record or replay |

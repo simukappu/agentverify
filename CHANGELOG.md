@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **Replay reports why the model stopped as recorded.** A response cut off at the token limit (`max_tokens`, `length`, `MAX_TOKENS`) replayed as a normal end, for every provider; cassettes now keep `stop_reason`. Older cassettes infer it as before.
+- **Anthropic and Gemini replays return the SDK's own types**, not stand-ins without `role` or `model_dump()`, as streamed replays and OpenAI already did.
+- **Replay with no cassette file raises `CassetteNotFoundError`**, which names the cassette and is still a `FileNotFoundError`.
+- **`from_otel` fills each `ToolCall.result`**, not only the step's `tool_results`, and imports from `agentverify` too.
+
 ## 1.0.0rc6 (2026-12-22)
 
 ### Breaking Changes
