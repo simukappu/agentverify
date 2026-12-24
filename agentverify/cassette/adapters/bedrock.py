@@ -17,6 +17,7 @@ from agentverify.cassette.adapters.base import (
     call_async,
     call_sync,
     fallback_call_id,
+    stop_reason_of,
     patch_scope,
     check_unrecorded,
     unsupported_call_error,
@@ -88,10 +89,13 @@ class ConverseStreamAccumulator(StreamAccumulator):
     def __init__(self) -> None:
         self._blocks: dict[int, dict[str, Any]] = {}
         self._usage: TokenUsage | None = None
+        self._stop_reason: str | None = None
 
     def add(self, event: Any) -> None:
         if not isinstance(event, dict):
             return
+        if "messageStop" in event:
+            self._stop_reason = stop_reason_of((event["messageStop"] or {}).get("stopReason")) or self._stop_reason
         if "contentBlockStart" in event:
             start = event["contentBlockStart"]
             tool_use = (start.get("start") or {}).get("toolUse")
@@ -128,6 +132,7 @@ class ConverseStreamAccumulator(StreamAccumulator):
         response: dict[str, Any] = {"output": {"message": {"role": "assistant", "content": content}}}
         normalized = BedrockAdapter().normalize_response(response)
         normalized.token_usage = self._usage
+        normalized.stop_reason = self._stop_reason
         return normalized
 
 
@@ -234,6 +239,7 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
             content=content,
             tool_calls=tool_calls,
             token_usage=token_usage,
+            stop_reason=stop_reason_of(raw_response.get("stopReason")),
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> dict[str, Any]:
@@ -261,7 +267,8 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
                     }
                 )
 
-        stop_reason = "tool_use" if normalized.tool_calls else "end_turn"
+        # As recorded (max_tokens, guardrail_intervened, ...); an older cassette's is inferred from whether there were tool calls.
+        stop_reason = normalized.stop_reason or ("tool_use" if normalized.tool_calls else "end_turn")
 
         result: dict[str, Any] = {
             "output": {

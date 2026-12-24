@@ -21,6 +21,7 @@ from agentverify.cassette.adapters.base import (
     StreamingWire,
     fallback_call_id,
     replayed_sdk_stream,
+    stop_reason_of,
 )
 from agentverify.models import TokenUsage, token_count
 
@@ -208,6 +209,10 @@ def normalize_response(raw_response: Any) -> NormalizedResponse:
         tool_calls=tool_calls or None,
         token_usage=token_usage,
         raw_metadata={"model": getattr(raw_response, "model", "") or ""},
+        # An incomplete response says why (max_output_tokens, content_filter); a completed one has nothing to keep.
+        stop_reason=stop_reason_of(getattr(getattr(raw_response, "incomplete_details", None), "reason", None))
+        if getattr(raw_response, "status", None) == "incomplete"
+        else None,
     )
 
 
@@ -251,8 +256,17 @@ def _output_items(normalized: NormalizedResponse) -> list[dict[str, Any]]:
     return output
 
 
-def _response_dict(normalized: NormalizedResponse, output: list[dict[str, Any]], status: str = "completed") -> dict[str, Any]:
-    return {
+_INCOMPLETE_REASONS = ("max_output_tokens", "content_filter")
+
+
+def _final_status(normalized: NormalizedResponse) -> str:
+    """``incomplete`` for a response recorded as cut off, else ``completed``."""
+    return "incomplete" if normalized.stop_reason in _INCOMPLETE_REASONS else "completed"
+
+
+def _response_dict(normalized: NormalizedResponse, output: list[dict[str, Any]], status: str | None = None) -> dict[str, Any]:
+    status = status or _final_status(normalized)
+    data: dict[str, Any] = {
         "id": "resp_replayed",
         "object": "response",
         "created_at": 0,
@@ -263,6 +277,9 @@ def _response_dict(normalized: NormalizedResponse, output: list[dict[str, Any]],
         "tool_choice": "auto",
         "tools": [],
     }
+    if status == "incomplete":
+        data["incomplete_details"] = {"reason": normalized.stop_reason}
+    return data
 
 
 def denormalize_response(normalized: NormalizedResponse) -> Any:
@@ -353,7 +370,7 @@ def response_events(normalized: NormalizedResponse) -> list[dict[str, Any]]:
             emit("response.function_call_arguments.done", item_id=item["id"], output_index=index, name=item["name"], arguments=item["arguments"])
         emit("response.output_item.done", output_index=index, item=item)
     completed = _build_response(normalized, output)
-    emit("response.completed", response=completed.model_dump(mode="json", exclude_none=True))
+    emit(f"response.{_final_status(normalized)}", response=completed.model_dump(mode="json", exclude_none=True))
     return events
 
 

@@ -24,6 +24,7 @@ from agentverify.cassette.adapters.base import (
     patch_scope,
     redispatch,
     replayed_sdk_stream,
+    stop_reason_of,
     LLMProviderAdapter,
     NormalizedRequest,
     NormalizedResponse,
@@ -69,52 +70,6 @@ def _ensure_anthropic_installed() -> None:
 # can access ``response.content``, ``response.usage``, etc. without needing a
 # real ``anthropic.types.Message`` instance.
 # ---------------------------------------------------------------------------
-
-
-class _Usage:
-    """Minimal stand-in for ``anthropic.types.Usage``."""
-
-    def __init__(self, input_tokens: int, output_tokens: int, cache_read_input_tokens: int = 0, cache_creation_input_tokens: int = 0) -> None:
-        self.input_tokens = input_tokens
-        self.output_tokens = output_tokens
-        self.cache_read_input_tokens = cache_read_input_tokens
-        self.cache_creation_input_tokens = cache_creation_input_tokens
-
-
-class _TextBlock:
-    """Minimal stand-in for ``anthropic.types.TextBlock``."""
-
-    def __init__(self, text: str) -> None:
-        self.type = "text"
-        self.text = text
-
-
-class _ToolUseBlock:
-    """Minimal stand-in for ``anthropic.types.ToolUseBlock``."""
-
-    def __init__(self, id: str, name: str, input: dict[str, Any]) -> None:
-        self.type = "tool_use"
-        self.id = id
-        self.name = name
-        self.input = input
-
-
-class _Message:
-    """Minimal stand-in for ``anthropic.types.Message``."""
-
-    def __init__(
-        self,
-        content: list[_TextBlock | _ToolUseBlock],
-        usage: _Usage | None,
-        stop_reason: str = "end_turn",
-        model: str = "",
-        id: str = "",
-    ) -> None:
-        self.content = content
-        self.usage = usage
-        self.stop_reason = stop_reason
-        self.model = model
-        self.id = id
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +136,7 @@ class MessageEventAccumulator(StreamAccumulator):
         self._cache_read = 0
         self._cache_write = 0
         self._model = ""
+        self._stop_reason: str | None = None
 
     def add(self, event: Any) -> None:
         kind = getattr(event, "type", None)
@@ -206,6 +162,7 @@ class MessageEventAccumulator(StreamAccumulator):
             elif delta.type == "input_json_delta":
                 entry["json"] += delta.partial_json
         elif kind == "message_delta":
+            self._stop_reason = stop_reason_of(getattr(getattr(event, "delta", None), "stop_reason", None)) or self._stop_reason
             usage = getattr(event, "usage", None)
             if usage is not None and getattr(usage, "output_tokens", None) is not None:
                 self._output_tokens = usage.output_tokens
@@ -227,7 +184,13 @@ class MessageEventAccumulator(StreamAccumulator):
             tool_calls=tool_calls or None,
             token_usage=usage,
             raw_metadata={"model": self._model} if self._model else {},
+            stop_reason=self._stop_reason,
         )
+
+
+def _stop_reason(normalized: NormalizedResponse) -> str:
+    """The recorded stop reason; for an older cassette without one, inferred from whether there were tool calls."""
+    return normalized.stop_reason or ("tool_use" if normalized.tool_calls else "end_turn")
 
 
 def _anthropic_usage(usage: Any) -> TokenUsage:
@@ -283,7 +246,7 @@ def message_events(normalized: NormalizedResponse) -> list[dict[str, Any]]:
     events.append(
         {
             "type": "message_delta",
-            "delta": {"stop_reason": "tool_use" if normalized.tool_calls else "end_turn", "stop_sequence": None},
+            "delta": {"stop_reason": _stop_reason(normalized), "stop_sequence": None},
             "usage": {"output_tokens": tokens.output_tokens if tokens else 0},
         }
     )
@@ -372,48 +335,38 @@ class AnthropicAdapter(LLMProviderAdapter, StreamingWire):
             tool_calls=tool_calls,
             token_usage=token_usage,
             raw_metadata=response_model(getattr(raw_response, "model", None)),
+            stop_reason=stop_reason_of(getattr(raw_response, "stop_reason", None)),
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> Any:
-        """Build a lightweight object that mimics an Anthropic ``Message``."""
-        content_blocks: list[_TextBlock | _ToolUseBlock] = []
+        """An ``anthropic.types.Message``, as the SDK would return it: content blocks of the SDK's own types, ``role``, and the recorded stop reason."""
+        from anthropic._models import construct_type
+        from anthropic.types import Message
 
+        content: list[dict[str, Any]] = []
         if normalized.content is not None:
-            content_blocks.append(_TextBlock(text=normalized.content))
-
-        if normalized.tool_calls:
-            for i, tc in enumerate(normalized.tool_calls):
-                arguments = tc["arguments"]
-                if isinstance(arguments, str):
-                    try:
-                        arguments = json.loads(arguments)
-                    except (json.JSONDecodeError, ValueError):
-                        arguments = {}
-                content_blocks.append(
-                    _ToolUseBlock(
-                        id=tc.get("id") or fallback_call_id("toolu"),
-                        name=tc["name"],
-                        input=arguments,
-                    )
-                )
-
-        stop_reason = "tool_use" if normalized.tool_calls else "end_turn"
-
-        usage: _Usage | None = None
-        if normalized.token_usage is not None:
-            fields = _anthropic_usage_fields(normalized.token_usage)  # Anthropic's split: the cache apart from input_tokens
-            usage = _Usage(output_tokens=normalized.token_usage.output_tokens, **fields)
-
-        model = normalized.raw_metadata.get("model", "")
-        message_id = normalized.raw_metadata.get("id", "")
-
-        return _Message(
-            content=content_blocks,
-            usage=usage,
-            stop_reason=stop_reason,
-            model=model,
-            id=message_id,
-        )
+            content.append({"type": "text", "text": normalized.content})
+        for tc in normalized.tool_calls or []:
+            arguments = tc["arguments"]
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except (json.JSONDecodeError, ValueError):
+                    arguments = {}
+            content.append({"type": "tool_use", "id": tc.get("id") or fallback_call_id("toolu"), "name": tc["name"], "input": arguments})
+        # No usage recorded (an older cassette, a mock): none replayed either, rather than a count of zero.
+        usage = None if normalized.token_usage is None else {**_anthropic_usage_fields(normalized.token_usage), "output_tokens": normalized.token_usage.output_tokens}
+        message = {
+            "id": normalized.raw_metadata.get("id", "") or "msg_replayed",
+            "type": "message",
+            "role": "assistant",
+            "content": content,
+            "model": normalized.raw_metadata.get("model", "") or "claude-replayed",
+            "stop_reason": _stop_reason(normalized),
+            "stop_sequence": None,
+            "usage": usage,
+        }
+        return construct_type(type_=Message, value=message)
 
     # -- streaming -------------------------------------------------------------
 

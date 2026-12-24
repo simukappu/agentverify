@@ -20,6 +20,7 @@ from agentverify.cassette.adapters.base import (
     call_sync,
     patch_scope,
     redispatch,
+    stop_reason_of,
     LLMProviderAdapter,
     NormalizedRequest,
     NormalizedResponse,
@@ -51,84 +52,37 @@ def _ensure_genai_installed() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Lightweight response objects used by denormalize_response so that callers
-# can access ``response.candidates[0].content.parts`` etc. without needing a
-# real Gemini SDK response instance.
-# ---------------------------------------------------------------------------
-
-
-class _UsageMetadata:
-    """Minimal stand-in for Gemini ``UsageMetadata``."""
-
-    def __init__(self, prompt_token_count: int, candidates_token_count: int) -> None:
-        self.prompt_token_count = prompt_token_count
-        self.candidates_token_count = candidates_token_count
-
-
-class _FunctionCall:
-    """Minimal stand-in for Gemini ``FunctionCall``."""
-
-    def __init__(self, name: str, args: dict[str, Any]) -> None:
-        self.name = name
-        self.args = args
-
-
-class _Part:
-    """Minimal stand-in for Gemini ``Part``.
-
-    A part has either ``text`` or ``function_call``, but not both.
-    """
-
-    def __init__(
-        self,
-        text: str | None = None,
-        function_call: _FunctionCall | None = None,
-    ) -> None:
-        self.text = text
-        self.function_call = function_call
-
-
-class _Content:
-    """Minimal stand-in for Gemini ``Content``."""
-
-    def __init__(self, parts: list[_Part], role: str = "model") -> None:
-        self.parts = parts
-        self.role = role
-
-
-class _Candidate:
-    """Minimal stand-in for Gemini ``Candidate``."""
-
-    def __init__(self, content: _Content, finish_reason: str = "STOP") -> None:
-        self.content = content
-        self.finish_reason = finish_reason
-
-
-class _GenerateContentResponse:
-    """Minimal stand-in for Gemini ``GenerateContentResponse``."""
-
-    def __init__(
-        self,
-        candidates: list[_Candidate],
-        usage_metadata: _UsageMetadata | None = None,
-    ) -> None:
-        self.candidates = candidates
-        self.usage_metadata = usage_metadata
-
-    @property
-    def text(self) -> str | None:
-        """Return concatenated text from all text parts, or None."""
-        texts: list[str] = []
-        if self.candidates:
-            for part in self.candidates[0].content.parts:
-                if part.text is not None:
-                    texts.append(part.text)
-        return "".join(texts) if texts else None
-
-
-# ---------------------------------------------------------------------------
 # Adapter implementation
 # ---------------------------------------------------------------------------
+
+
+def _sdk_response(normalized: NormalizedResponse) -> Any:
+    """The recorded response as the SDK's ``GenerateContentResponse``: text, function calls with their ids, usage, and the finish reason
+    as recorded (``MAX_TOKENS``, ``SAFETY``, ...; ``STOP`` for an older cassette, as the API reports for a function call too)."""
+    from google.genai import types
+
+    parts = [] if normalized.content is None else [types.Part(text=normalized.content)]
+    for tc in normalized.tool_calls or []:
+        arguments = tc["arguments"]
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except ValueError:
+                arguments = {}
+        parts.append(types.Part(function_call=types.FunctionCall(name=tc["name"], args=arguments, id=tc.get("id"))))
+    usage = None
+    if normalized.token_usage is not None:
+        tokens = normalized.token_usage
+        usage = types.GenerateContentResponseUsageMetadata(
+            prompt_token_count=tokens.input_tokens,
+            candidates_token_count=tokens.output_tokens,
+            total_token_count=tokens.input_tokens + tokens.output_tokens,
+            cached_content_token_count=tokens.cache_read_tokens or None,
+        )
+    # The SDK keeps a reason it does not know (from a newer SDK), with a warning, so the recorded one always replays.
+    finish = types.FinishReason(normalized.stop_reason) if normalized.stop_reason else types.FinishReason.STOP
+    candidate = types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=finish)
+    return types.GenerateContentResponse(candidates=[candidate], usage_metadata=usage, model_version=normalized.raw_metadata.get("model") or None)
 
 
 class GeminiChunkAccumulator(StreamAccumulator):
@@ -139,6 +93,7 @@ class GeminiChunkAccumulator(StreamAccumulator):
         self._calls: list[dict[str, Any]] = []
         self._usage: TokenUsage | None = None
         self._model: dict[str, Any] = {}
+        self._stop_reason: str | None = None
 
     def add(self, chunk: Any) -> None:
         part = GeminiAdapter().normalize_response(chunk)
@@ -147,6 +102,7 @@ class GeminiChunkAccumulator(StreamAccumulator):
             self._text.append(part.content)
         self._calls.extend(part.tool_calls or [])
         self._usage = part.token_usage or self._usage  # each chunk reports the running total
+        self._stop_reason = part.stop_reason or self._stop_reason  # the last chunk says why it stopped
 
     def result(self) -> NormalizedResponse:
         return NormalizedResponse(
@@ -154,6 +110,7 @@ class GeminiChunkAccumulator(StreamAccumulator):
             tool_calls=self._calls or None,
             token_usage=self._usage,
             raw_metadata=self._model,
+            stop_reason=self._stop_reason,
         )
 
 
@@ -312,44 +269,12 @@ class GeminiAdapter(LLMProviderAdapter, StreamingWire):
             tool_calls=tool_calls,
             token_usage=token_usage,
             raw_metadata=response_model(getattr(raw_response, "model_version", None)),
+            stop_reason=stop_reason_of(getattr(raw_response.candidates[0], "finish_reason", None)) if raw_response.candidates else None,
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> Any:
-        """Build a lightweight object that mimics a Gemini ``GenerateContentResponse``."""
-        parts: list[_Part] = []
-
-        if normalized.content is not None:
-            parts.append(_Part(text=normalized.content))
-
-        if normalized.tool_calls:
-            for tc in normalized.tool_calls:
-                arguments = tc["arguments"]
-                if isinstance(arguments, str):
-                    try:
-                        arguments = json.loads(arguments)
-                    except (json.JSONDecodeError, ValueError):
-                        arguments = {}
-                parts.append(
-                    _Part(function_call=_FunctionCall(name=tc["name"], args=arguments))
-                )
-
-        finish_reason = "FUNCTION_CALL" if normalized.tool_calls else "STOP"
-        candidate = _Candidate(
-            content=_Content(parts=parts, role="model"),
-            finish_reason=finish_reason,
-        )
-
-        usage: _UsageMetadata | None = None
-        if normalized.token_usage is not None:
-            usage = _UsageMetadata(
-                prompt_token_count=normalized.token_usage.input_tokens,
-                candidates_token_count=normalized.token_usage.output_tokens,
-            )
-
-        return _GenerateContentResponse(
-            candidates=[candidate],
-            usage_metadata=usage,
-        )
+        """A ``google.genai.types.GenerateContentResponse``, as the SDK would return it, with the recorded finish reason."""
+        return _sdk_response(normalized)
 
     # -- streaming -------------------------------------------------------------
 
@@ -361,27 +286,7 @@ class GeminiAdapter(LLMProviderAdapter, StreamingWire):
 
         Streaming callers such as Strands' ``GeminiModel`` read SDK-only fields (``thought``, ``function_call.id``), so the chunk is a real SDK object.
         """
-        from google.genai import types
-
-        parts = [] if normalized.content is None else [types.Part(text=normalized.content)]
-        for tc in normalized.tool_calls or []:
-            arguments = tc["arguments"]
-            if isinstance(arguments, str):
-                try:
-                    arguments = json.loads(arguments)
-                except ValueError:
-                    arguments = {}
-            parts.append(types.Part(function_call=types.FunctionCall(name=tc["name"], args=arguments, id=tc.get("id"))))
-        usage = None
-        if normalized.token_usage is not None:
-            tokens = normalized.token_usage
-            usage = types.GenerateContentResponseUsageMetadata(
-                prompt_token_count=tokens.input_tokens,
-                candidates_token_count=tokens.output_tokens,
-                total_token_count=tokens.input_tokens + tokens.output_tokens,
-            )
-        candidate = types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=types.FinishReason.STOP)
-        response = types.GenerateContentResponse(candidates=[candidate], usage_metadata=usage)
+        response = _sdk_response(normalized)
         if is_async:
 
             async def chunks() -> Any:

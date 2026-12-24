@@ -44,6 +44,17 @@ class NormalizedResponse:
     raw_metadata: dict[str, Any] = field(default_factory=dict)
     #: How long the call took when recorded, in milliseconds (a stream: until the caller finished reading it); ``None`` in older cassettes.
     elapsed_ms: float | None = None
+    #: Why the model stopped, in the provider's own words (``max_tokens``, ``length``, ``MAX_TOKENS``, ...), so a replay
+    #: reports it as recorded; ``None`` in older cassettes, whose replay infers it from whether there were tool calls.
+    stop_reason: str | None = None
+
+
+def stop_reason_of(value: Any) -> str | None:
+    """A stop reason as plain text: an enum's value (Gemini's ``FinishReason``, a ``str`` enum), a string as it is, else ``None``."""
+    for candidate in (getattr(value, "value", None), value, getattr(value, "name", None)):
+        if isinstance(candidate, str) and candidate:
+            return str.__str__(candidate)  # a plain str, never the enum, so a cassette holds no Python object
+    return None
 
 
 # Fallback ids for tool calls recorded without one (cassettes from before ids were kept, MockLLM

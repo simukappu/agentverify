@@ -24,6 +24,7 @@ from agentverify.cassette.adapters.base import (
     redispatch,
     reject_streaming,
     replayed_sdk_stream,
+    stop_reason_of,
     LLMProviderAdapter,
     NormalizedRequest,
     NormalizedResponse,
@@ -105,6 +106,7 @@ class ChatChunkAccumulator(StreamAccumulator):
         self._calls: dict[int, dict[str, Any]] = {}
         self._usage: TokenUsage | None = None
         self._model = ""
+        self._finish_reason: str | None = None
 
     def add(self, chunk: Any) -> None:
         self._model = getattr(chunk, "model", None) or self._model
@@ -115,6 +117,7 @@ class ChatChunkAccumulator(StreamAccumulator):
             delta = getattr(choice, "delta", None)
             if delta is None or getattr(choice, "index", 0):
                 continue  # only the first choice is recorded, as for non-streamed responses
+            self._finish_reason = stop_reason_of(getattr(choice, "finish_reason", None)) or self._finish_reason
             if getattr(delta, "content", None):
                 self._text.append(delta.content)
             for tc in getattr(delta, "tool_calls", None) or []:
@@ -133,7 +136,18 @@ class ChatChunkAccumulator(StreamAccumulator):
             tool_calls=[self._calls[i] for i in sorted(self._calls)] or None,
             token_usage=self._usage,
             raw_metadata={"model": self._model} if self._model else {},
+            stop_reason=self._finish_reason,
         )
+
+
+_FINISH_REASONS = ("stop", "length", "tool_calls", "content_filter", "function_call")
+
+
+def finish_reason(normalized: NormalizedResponse) -> str:
+    """The recorded finish reason, if the SDK knows it; for an older cassette, inferred from whether there were tool calls."""
+    if normalized.stop_reason in _FINISH_REASONS:
+        return normalized.stop_reason
+    return "tool_calls" if normalized.tool_calls else "stop"
 
 
 def chat_chunks(normalized: NormalizedResponse, include_usage: bool, model_default: str = "gpt-4o-mini") -> list[dict[str, Any]]:
@@ -154,7 +168,7 @@ def chat_chunks(normalized: NormalizedResponse, include_usage: bool, model_defau
             args = json.dumps(args, ensure_ascii=False)
         call = {"index": i, "id": tc.get("id") or fallback_call_id(), "type": "function", "function": {"name": tc["name"], "arguments": args}}
         chunks.append(chunk({"tool_calls": [call]}))
-    chunks.append(chunk({}, "tool_calls" if normalized.tool_calls else "stop"))
+    chunks.append(chunk({}, finish_reason(normalized)))
     if include_usage and normalized.token_usage is not None:
         tokens = normalized.token_usage
         usage = {"prompt_tokens": tokens.input_tokens, "completion_tokens": tokens.output_tokens, "total_tokens": tokens.input_tokens + tokens.output_tokens}
@@ -271,6 +285,7 @@ class OpenAIAdapter(LLMProviderAdapter, StreamingWire):
             tool_calls=tool_calls,
             token_usage=token_usage,
             raw_metadata=response_model(getattr(raw_response, "model", None)),
+            stop_reason=stop_reason_of(getattr(choice, "finish_reason", None)),
         )
 
     def denormalize_response(self, normalized: NormalizedResponse) -> Any:
@@ -301,7 +316,6 @@ class OpenAIAdapter(LLMProviderAdapter, StreamingWire):
                     }
                 )
 
-        finish_reason = "tool_calls" if tool_calls_data else "stop"
 
         usage_data: dict[str, int] | None = None
         if normalized.token_usage is not None:
@@ -330,7 +344,7 @@ class OpenAIAdapter(LLMProviderAdapter, StreamingWire):
                         "content": normalized.content,
                         "tool_calls": tool_calls_data,
                     },
-                    "finish_reason": finish_reason,
+                    "finish_reason": finish_reason(normalized),
                 }
             ],
         }

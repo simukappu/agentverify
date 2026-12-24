@@ -58,6 +58,8 @@ def _serialize_response(response: NormalizedResponse) -> dict[str, Any]:
         data["model"] = response.raw_metadata["model"]
     if response.elapsed_ms is not None:
         data["elapsed_ms"] = response.elapsed_ms
+    if response.stop_reason is not None:
+        data["stop_reason"] = response.stop_reason
     return data
 
 
@@ -83,6 +85,7 @@ def _deserialize_response(data: dict[str, Any]) -> NormalizedResponse:
         token_usage=token_usage,
         raw_metadata={"model": data["model"]} if isinstance(data.get("model"), str) and data["model"] else {},
         elapsed_ms=float(data["elapsed_ms"]) if isinstance(data.get("elapsed_ms"), (int, float)) and not isinstance(data.get("elapsed_ms"), bool) else None,
+        stop_reason=data["stop_reason"] if isinstance(data.get("stop_reason"), str) and data["stop_reason"] else None,
     )
 
 

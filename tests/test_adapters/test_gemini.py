@@ -415,7 +415,7 @@ class TestDenormalizeResponse:
             token_usage=TokenUsage(input_tokens=20, output_tokens=10),
         )
         result = adapter.denormalize_response(normalized)
-        assert result.candidates[0].finish_reason == "FUNCTION_CALL"
+        assert result.candidates[0].finish_reason == "STOP"  # as the API reports it for a function call
         parts = result.candidates[0].content.parts
         assert len(parts) == 1
         assert parts[0].function_call.name == "get_weather"
@@ -461,13 +461,6 @@ class TestDenormalizeResponse:
         )
         result = adapter.denormalize_response(normalized)
         assert result.text is None
-
-    def test_text_property_empty_candidates(self, adapter: GeminiAdapter) -> None:
-        """The .text property returns None when candidates list is empty."""
-        from agentverify.cassette.adapters.gemini import _GenerateContentResponse
-
-        resp = _GenerateContentResponse(candidates=[])
-        assert resp.text is None
 
 
 # ---------------------------------------------------------------------------

@@ -195,6 +195,7 @@ def _sanitize_response(
         token_usage=resp.token_usage,
         raw_metadata=_redact_value(resp.raw_metadata, compiled),
         elapsed_ms=resp.elapsed_ms,
+        stop_reason=resp.stop_reason,
     )
 
 
