@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc6
-  recorded_at: '2026-12-22T09:15:44.855302+00:00'
+  agentverify_version: 1.0.0rc7
+  recorded_at: '2026-12-24T13:37:11.207984+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -53,12 +53,13 @@ interactions:
     tool_calls:
     - name: list_issues
       arguments: '{"repo":"simukappu/agentverify"}'
-      id: call_3FGKe6NXT7ZYjN1GVNfRNWCq
+      id: call_riPFwAwde3l1MpAnlTZNHYqG
     token_usage:
       input_tokens: 184
       output_tokens: 21
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 1344.0
+    elapsed_ms: 1772.6
+    stop_reason: tool_calls
 - request:
     messages:
     - content: You are a GitHub Issue triage assistant. Analyze the issues in the
@@ -72,7 +73,7 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_3FGKe6NXT7ZYjN1GVNfRNWCq
+        id: call_riPFwAwde3l1MpAnlTZNHYqG
         function:
           name: list_issues
           arguments: '{"repo": "simukappu/agentverify"}'
@@ -102,7 +103,7 @@ interactions:
           \n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"\
           created_at\": \"2025-01-17T09:15:00Z\"\n}"
       role: tool
-      tool_call_id: call_3FGKe6NXT7ZYjN1GVNfRNWCq
+      tool_call_id: call_riPFwAwde3l1MpAnlTZNHYqG
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -143,21 +144,22 @@ interactions:
     tool_calls:
     - name: list_labels
       arguments: '{"repo": "simukappu/agentverify"}'
-      id: call_KAmUBjtWxabv9g9jSzfC7mMM
+      id: call_LJsGfbLRQ4fj2UEUYMtQQvHB
     - name: get_issue
       arguments: '{"repo": "simukappu/agentverify", "issue_number": 1}'
-      id: call_QxIhBJrk69h1bhfTuRkDDXd3
+      id: call_6ZyyfHWREytkmgNuqShXBbLv
     - name: get_issue
       arguments: '{"repo": "simukappu/agentverify", "issue_number": 2}'
-      id: call_wmQhXUDlpivgQIn7vbUi5xRS
+      id: call_ecxfjlv5uB5NdYeomzUwVU7f
     - name: get_issue
       arguments: '{"repo": "simukappu/agentverify", "issue_number": 3}'
-      id: call_PxWDubN2BipbD8dHiUHZvKQt
+      id: call_4qZdLLObmbkG1OBAIzPKqQ72
     token_usage:
       input_tokens: 585
       output_tokens: 111
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 2541.7
+    elapsed_ms: 2624.8
+    stop_reason: tool_calls
 - request:
     messages:
     - content: You are a GitHub Issue triage assistant. Analyze the issues in the
@@ -171,7 +173,7 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_3FGKe6NXT7ZYjN1GVNfRNWCq
+        id: call_riPFwAwde3l1MpAnlTZNHYqG
         function:
           name: list_issues
           arguments: '{"repo": "simukappu/agentverify"}'
@@ -201,27 +203,27 @@ interactions:
           \n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"\
           created_at\": \"2025-01-17T09:15:00Z\"\n}"
       role: tool
-      tool_call_id: call_3FGKe6NXT7ZYjN1GVNfRNWCq
+      tool_call_id: call_riPFwAwde3l1MpAnlTZNHYqG
     - content: null
       role: assistant
       tool_calls:
       - type: function
-        id: call_KAmUBjtWxabv9g9jSzfC7mMM
+        id: call_LJsGfbLRQ4fj2UEUYMtQQvHB
         function:
           name: list_labels
           arguments: '{"repo": "simukappu/agentverify"}'
       - type: function
-        id: call_QxIhBJrk69h1bhfTuRkDDXd3
+        id: call_6ZyyfHWREytkmgNuqShXBbLv
         function:
           name: get_issue
           arguments: '{"repo": "simukappu/agentverify", "issue_number": 1}'
       - type: function
-        id: call_wmQhXUDlpivgQIn7vbUi5xRS
+        id: call_ecxfjlv5uB5NdYeomzUwVU7f
         function:
           name: get_issue
           arguments: '{"repo": "simukappu/agentverify", "issue_number": 2}'
       - type: function
-        id: call_PxWDubN2BipbD8dHiUHZvKQt
+        id: call_4qZdLLObmbkG1OBAIzPKqQ72
         function:
           name: get_issue
           arguments: '{"repo": "simukappu/agentverify", "issue_number": 3}'
@@ -242,7 +244,7 @@ interactions:
         text: "{\n  \"name\": \"priority:low\",\n  \"description\": \"Low priority\"\
           \n}"
       role: tool
-      tool_call_id: call_KAmUBjtWxabv9g9jSzfC7mMM
+      tool_call_id: call_LJsGfbLRQ4fj2UEUYMtQQvHB
     - content:
       - type: text
         text: "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette\
@@ -253,7 +255,7 @@ interactions:
           \  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\"\
           : \"2025-01-15T10:00:00Z\"\n}"
       role: tool
-      tool_call_id: call_QxIhBJrk69h1bhfTuRkDDXd3
+      tool_call_id: call_6ZyyfHWREytkmgNuqShXBbLv
     - content:
       - type: text
         text: "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args\
@@ -264,7 +266,7 @@ interactions:
           \   {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\"\
           : \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}"
       role: tool
-      tool_call_id: call_wmQhXUDlpivgQIn7vbUi5xRS
+      tool_call_id: call_ecxfjlv5uB5NdYeomzUwVU7f
     - content:
       - type: text
         text: "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with\
@@ -275,7 +277,7 @@ interactions:
           \n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"\
           created_at\": \"2025-01-17T09:15:00Z\"\n}"
       role: tool
-      tool_call_id: call_PxWDubN2BipbD8dHiUHZvKQt
+      tool_call_id: call_4qZdLLObmbkG1OBAIzPKqQ72
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -313,36 +315,39 @@ interactions:
       temperature: 0.0
   response:
     content: "# Issue Triage Results\n\n## Issue #1: Add async support for cassette\
-      \ recorder\n- **Description**: The LLMCassetteRecorder currently only supports\
-      \ synchronous usage. It would be great to have native async support for testing\
-      \ async agents and tools that use asyncio.\n- **Labels**: enhancement\n- **Priority**:\
-      \ Low (enhancements typically have lower urgency)\n- **Assignee**: contributor1\n\
-      \n---\n\n## Issue #2: assert_tool_calls fails with partial_args and nested dicts\n\
-      - **Description**: When using partial_args=True with nested dictionary arguments,\
-      \ the assertion incorrectly fails even though the expected keys match. Reproduction:\
-      \ use ToolCall with nested dict arguments and partial_args=True.\n- **Labels**:\
-      \ bug\n- **Priority**: High (bugs that affect functionality should be prioritized)\n\
-      - **Assignee**: contributor2\n\n---\n\n## Issue #3: Question: How to test agents\
-      \ with streaming responses?\n- **Description**: I'm trying to test an agent\
-      \ that uses streaming responses from the LLM. How should I structure the ExecutionResult\
-      \ when the response is streamed? Is there a recommended pattern for this?\n\
-      - **Labels**: question\n- **Priority**: Low (questions typically do not require\
-      \ immediate action)\n- **Assignee**: contributor3\n\n--- \n\n### Summary\n-\
-      \ **Total Issues**: 3\n- **High Priority**: 1 (Issue #2)\n- **Low Priority**:\
-      \ 2 (Issues #1 and #3)"
+      \ recorder\n- **Title:** Add async support for cassette recorder\n- **Description:**\
+      \ The LLMCassetteRecorder currently only supports synchronous usage. It would\
+      \ be great to have native async support for testing async agents and tools that\
+      \ use asyncio.\n- **Labels:** enhancement\n- **Priority:** Low (enhancements\
+      \ typically have lower urgency)\n- **Assignee:** contributor1\n\n---\n\n## Issue\
+      \ #2: assert_tool_calls fails with partial_args and nested dicts\n- **Title:**\
+      \ assert_tool_calls fails with partial_args and nested dicts\n- **Description:**\
+      \ When using partial_args=True with nested dictionary arguments, the assertion\
+      \ incorrectly fails even though the expected keys match. Reproduction: use ToolCall\
+      \ with nested dict arguments and partial_args=True.\n- **Labels:** bug\n- **Priority:**\
+      \ High (bugs that affect functionality should be prioritized)\n- **Assignee:**\
+      \ contributor2\n\n---\n\n## Issue #3: Question: How to test agents with streaming\
+      \ responses?\n- **Title:** Question: How to test agents with streaming responses?\n\
+      - **Description:** I'm trying to test an agent that uses streaming responses\
+      \ from the LLM. How should I structure the ExecutionResult when the response\
+      \ is streamed? Is there a recommended pattern for this?\n- **Labels:** question\n\
+      - **Priority:** Low (questions typically have lower urgency)\n- **Assignee:**\
+      \ contributor3\n\n--- \n\nThis triage categorizes the issues based on their\
+      \ nature and urgency, providing a clear path for contributors to address them."
     tool_calls: null
     token_usage:
       input_tokens: 1131
-      output_tokens: 306
+      output_tokens: 316
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 6353.5
+    elapsed_ms: 5590.9
+    stop_reason: stop
 tool_executions:
 - name: list_issues
   arguments:
     repo: simukappu/agentverify
   step: 0
-  at: '2026-12-22T09:15:35.450Z'
-  elapsed_ms: 226.3
+  at: '2026-12-24T13:37:02.503Z'
+  elapsed_ms: 211.0
   result:
     tool_message:
       content:
@@ -354,7 +359,7 @@ tool_executions:
           ,\n  \"labels\": [\n    {\n      \"name\": \"enhancement\"\n    }\n  ],\n\
           \  \"user\": {\n    \"login\": \"contributor1\"\n  },\n  \"created_at\"\
           : \"2025-01-15T10:00:00Z\"\n}"
-        id: lc_190a1b49-83c4-4f66-a53b-02c352a5b2ce
+        id: lc_a10f7d0a-1705-4fdd-8ca3-e1849e4b26bd
       - type: text
         text: "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args\
           \ and nested dicts\",\n  \"body\": \"When using partial_args=True with nested\
@@ -363,7 +368,7 @@ tool_executions:
           \ and partial_args=True.\",\n  \"state\": \"open\",\n  \"labels\": [\n \
           \   {\n      \"name\": \"bug\"\n    }\n  ],\n  \"user\": {\n    \"login\"\
           : \"contributor2\"\n  },\n  \"created_at\": \"2025-01-16T14:30:00Z\"\n}"
-        id: lc_1d03bcec-9e7f-41c8-839c-af0b14e84519
+        id: lc_47a3caaa-2e51-47e6-90ca-9af2cf0f647f
       - type: text
         text: "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with\
           \ streaming responses?\",\n  \"body\": \"I'm trying to test an agent that\
@@ -372,7 +377,7 @@ tool_executions:
           ,\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\
           \n    }\n  ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"\
           created_at\": \"2025-01-17T09:15:00Z\"\n}"
-        id: lc_e80908f8-5319-4f55-bf07-f34cf68a686c
+        id: lc_18c4ca67-1847-492e-a02d-c2b7bac10bd3
       artifact:
         structured_content:
           result:
@@ -412,27 +417,10 @@ tool_executions:
 - name: get_issue
   arguments:
     repo: simukappu/agentverify
-    issue_number: 3
-  step: 1
-  at: '2026-12-22T09:15:38.226Z'
-  elapsed_ms: 263.5
-  result:
-  - type: text
-    text: "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming\
-      \ responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming\
-      \ responses from the LLM. How should I structure the ExecutionResult when the\
-      \ response is streamed? Is there a recommended pattern for this?\",\n  \"state\"\
-      : \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n \
-      \ ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\"\
-      : \"2025-01-17T09:15:00Z\"\n}"
-    id: lc_b2973ab5-0a76-4402-93e2-0c91cb6d4ddb
-- name: get_issue
-  arguments:
-    repo: simukappu/agentverify
     issue_number: 2
   step: 1
-  at: '2026-12-22T09:15:38.226Z'
-  elapsed_ms: 263.8
+  at: '2026-12-24T13:37:05.347Z'
+  elapsed_ms: 261.9
   result:
   - type: text
     text: "{\n  \"number\": 2,\n  \"title\": \"assert_tool_calls fails with partial_args\
@@ -442,36 +430,36 @@ tool_executions:
       ,\n  \"state\": \"open\",\n  \"labels\": [\n    {\n      \"name\": \"bug\"\n\
       \    }\n  ],\n  \"user\": {\n    \"login\": \"contributor2\"\n  },\n  \"created_at\"\
       : \"2025-01-16T14:30:00Z\"\n}"
-    id: lc_c3ff9f35-6117-4e72-a3b7-a3f243b1643c
+    id: lc_4bd78ff0-b11a-49af-a51b-60aca32535ee
 - name: list_labels
   arguments:
     repo: simukappu/agentverify
   step: 1
-  at: '2026-12-22T09:15:38.224Z'
-  elapsed_ms: 269.0
+  at: '2026-12-24T13:37:05.346Z'
+  elapsed_ms: 263.4
   result:
     tool_message:
       content:
       - type: text
         text: "{\n  \"name\": \"bug\",\n  \"description\": \"Something isn't working\"\
           \n}"
-        id: lc_08fca6ff-7bba-4eea-890a-0e24b7b134c1
+        id: lc_247bb84d-e318-44b2-9e0d-357157776544
       - type: text
         text: "{\n  \"name\": \"enhancement\",\n  \"description\": \"New feature or\
           \ request\"\n}"
-        id: lc_f9298f8e-f39f-4238-b6ee-b1863919a1cb
+        id: lc_e4a46ab3-4c09-487d-82fd-f4eaa3853525
       - type: text
         text: "{\n  \"name\": \"question\",\n  \"description\": \"Further information\
           \ is requested\"\n}"
-        id: lc_aab6c0e3-0f22-486e-b2e6-f3ae828c3a42
+        id: lc_72beb45b-5649-4b6b-8463-c328381d073a
       - type: text
         text: "{\n  \"name\": \"priority:high\",\n  \"description\": \"High priority\"\
           \n}"
-        id: lc_12cee039-3fe2-4ac8-ae63-5582768426a4
+        id: lc_736d6064-60b9-4101-b723-3b205a2cf037
       - type: text
         text: "{\n  \"name\": \"priority:low\",\n  \"description\": \"Low priority\"\
           \n}"
-        id: lc_b34b0eba-385b-4ca0-947c-42777e4c71ee
+        id: lc_724a0229-d5aa-4b48-a1ee-a29424b8dc1a
       artifact:
         structured_content:
           result:
@@ -490,8 +478,8 @@ tool_executions:
     repo: simukappu/agentverify
     issue_number: 1
   step: 1
-  at: '2026-12-22T09:15:38.225Z'
-  elapsed_ms: 268.4
+  at: '2026-12-24T13:37:05.347Z'
+  elapsed_ms: 262.4
   result:
   - type: text
     text: "{\n  \"number\": 1,\n  \"title\": \"Add async support for cassette recorder\"\
@@ -501,4 +489,21 @@ tool_executions:
       \    {\n      \"name\": \"enhancement\"\n    }\n  ],\n  \"user\": {\n    \"\
       login\": \"contributor1\"\n  },\n  \"created_at\": \"2025-01-15T10:00:00Z\"\n\
       }"
-    id: lc_42616305-e256-462a-bb0d-af08d77350dd
+    id: lc_e5b0592b-7ab0-4415-bbe4-a74b606bce1b
+- name: get_issue
+  arguments:
+    repo: simukappu/agentverify
+    issue_number: 3
+  step: 1
+  at: '2026-12-24T13:37:05.347Z'
+  elapsed_ms: 262.4
+  result:
+  - type: text
+    text: "{\n  \"number\": 3,\n  \"title\": \"Question: How to test agents with streaming\
+      \ responses?\",\n  \"body\": \"I'm trying to test an agent that uses streaming\
+      \ responses from the LLM. How should I structure the ExecutionResult when the\
+      \ response is streamed? Is there a recommended pattern for this?\",\n  \"state\"\
+      : \"open\",\n  \"labels\": [\n    {\n      \"name\": \"question\"\n    }\n \
+      \ ],\n  \"user\": {\n    \"login\": \"contributor3\"\n  },\n  \"created_at\"\
+      : \"2025-01-17T09:15:00Z\"\n}"
+    id: lc_e3ab5221-9135-4b0c-bbb0-7126503984ad

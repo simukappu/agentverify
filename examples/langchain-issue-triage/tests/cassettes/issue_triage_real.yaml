@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc6
-  recorded_at: '2026-12-22T09:16:01.910677+00:00'
+  agentverify_version: 1.0.0rc7
+  recorded_at: '2026-12-24T13:37:28.699436+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -115,12 +115,13 @@ interactions:
     tool_calls:
     - name: list_issues
       arguments: '{"owner":"simukappu","repo":"agentverify","state":"open"}'
-      id: call_hxOcInKEF61fDMER260PQO80
+      id: call_wGGurnYmtGw0koObUsN6mbkP
     token_usage:
       input_tokens: 350
       output_tokens: 27
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 1495.0
+    elapsed_ms: 1529.8
+    stop_reason: tool_calls
 - request:
     messages:
     - content: You are a GitHub Issue triage assistant. Analyze the issues in the
@@ -134,7 +135,7 @@ interactions:
       role: assistant
       tool_calls:
       - type: function
-        id: call_hxOcInKEF61fDMER260PQO80
+        id: call_wGGurnYmtGw0koObUsN6mbkP
         function:
           name: list_issues
           arguments: '{"owner": "simukappu", "repo": "agentverify", "state": "open"}'
@@ -170,8 +171,8 @@ interactions:
           \     \"default\": true,\n        \"description\": \"Further information\
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
-          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 1,\n\
-          \    \"created_at\": \"2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-22T06:29:31Z\"\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 3,\n\
+          \    \"created_at\": \"2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-24T13:10:12Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
@@ -287,8 +288,8 @@ interactions:
           \     \"default\": true,\n        \"description\": \"Further information\
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
-          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 5,\n\
-          \    \"created_at\": \"2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T06:29:30Z\"\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 6,\n\
+          \    \"created_at\": \"2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T14:30:00Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"\
@@ -400,8 +401,8 @@ interactions:
           \     \"default\": true,\n        \"description\": \"Further information\
           \ is requested\",\n        \"archived_at\": null,\n        \"archived_by\"\
           : null\n      }\n    ],\n    \"state\": \"open\",\n    \"locked\": false,\n\
-          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 1,\n\
-          \    \"created_at\": \"2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-22T03:07:29Z\"\
+          \    \"assignees\": [],\n    \"milestone\": null,\n    \"comments\": 2,\n\
+          \    \"created_at\": \"2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-24T13:10:14Z\"\
           ,\n    \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
           : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n   \
           \ \"status\": null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\"\
@@ -535,7 +536,7 @@ interactions:
           ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n\
           \    \"pinned_comment\": null\n  }\n]"
       role: tool
-      tool_call_id: call_hxOcInKEF61fDMER260PQO80
+      tool_call_id: call_wGGurnYmtGw0koObUsN6mbkP
     model: gpt-4o-mini
     tools:
     - name: list_issues
@@ -637,83 +638,86 @@ interactions:
     content: '# Issue Triage Results
 
 
-      Here are the suggested labels, priorities, and assignees for the open issues
-      in the `simukappu/agentverify` repository:
+      Here are the triaged issues from the `simukappu/agentverify` repository:
 
 
       ### 1. [Feedback wanted before 1.0: is anything in the stable API in your way?](https://github.com/simukappu/agentverify/issues/23)
 
-      - **Labels**: `question`, `feedback`
+      - **Labels:** question
 
-      - **Priority**: High (due to the upcoming 1.0 release)
+      - **Priority:** High (Feedback needed before the 1.0 release)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 2. [Feedback wanted: which rules must your agent''s runs keep?](https://github.com/simukappu/agentverify/issues/20)
 
-      - **Labels**: `question`, `feedback`
+      - **Labels:** question
 
-      - **Priority**: High (important for agent functionality)
+      - **Priority:** High (Feedback needed for agent rules)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 3. [Feedback wanted: measuring a live model with the tests you already have](https://github.com/simukappu/agentverify/issues/15)
 
-      - **Labels**: `question`, `feedback`
+      - **Labels:** question
 
-      - **Priority**: Medium (important for testing but not urgent)
+      - **Priority:** Medium (Feedback on measuring live models)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 4. [Which agent framework or LLM provider should agentverify support next?](https://github.com/simukappu/agentverify/issues/9)
 
-      - **Labels**: `question`, `discussion`
+      - **Labels:** question
 
-      - **Priority**: Medium (strategic decision for future development)
+      - **Priority:** Medium (Gathering information for future support)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 5. [Share a trace that `from_otel` does not convert well](https://github.com/simukappu/agentverify/issues/7)
 
-      - **Labels**: `question`, `bug`
+      - **Labels:** question
 
-      - **Priority**: Medium (important for improving functionality)
+      - **Priority:** Medium (Feedback on trace conversion)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 6. [Feedback wanted: is stale cassette detection too strict, or not strict
       enough?](https://github.com/simukappu/agentverify/issues/6)
 
-      - **Labels**: `question`, `feedback`
+      - **Labels:** question
 
-      - **Priority**: Medium (important for user experience)
+      - **Priority:** Medium (Feedback on cassette detection)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
       ### 7. [Feedback wanted: which tool calls must run for real when a cassette
       replays?](https://github.com/simukappu/agentverify/issues/5)
 
-      - **Labels**: `question`, `feedback`
+      - **Labels:** question
 
-      - **Priority**: Medium (important for functionality)
+      - **Priority:** Medium (Feedback on tool calls during replay)
 
-      - **Assignee**: `simukappu` (issue author)
+      - **Assignee:** simukappu
 
 
-      These suggestions aim to categorize the issues effectively and prioritize them
-      based on their urgency and importance to the project.'
+      ### Summary
+
+      All issues are currently labeled as "question" and are assigned to the repository
+      owner, `simukappu`. The priorities vary based on the urgency of feedback needed
+      for upcoming releases and features.'
     tool_calls: null
     token_usage:
       input_tokens: 8905
-      output_tokens: 592
+      output_tokens: 522
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 9773.2
+    elapsed_ms: 10387.4
+    stop_reason: stop
 tool_executions:
 - name: list_issues
   arguments:
@@ -721,8 +725,8 @@ tool_executions:
     repo: agentverify
     state: open
   step: 0
-  at: '2026-12-22T09:15:51.192Z'
-  elapsed_ms: 933.5
+  at: '2026-12-24T13:37:17.407Z'
+  elapsed_ms: 894.6
   result:
   - type: text
     text: "[\n  {\n    \"url\": \"https://api.github.com/repos/simukappu/agentverify/issues/23\"\
@@ -754,8 +758,8 @@ tool_executions:
       \ \"default\": true,\n        \"description\": \"Further information is requested\"\
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
-      : [],\n    \"milestone\": null,\n    \"comments\": 1,\n    \"created_at\": \"\
-      2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-22T06:29:31Z\",\n   \
+      : [],\n    \"milestone\": null,\n    \"comments\": 3,\n    \"created_at\": \"\
+      2026-12-12T03:05:03Z\",\n    \"updated_at\": \"2026-12-24T13:10:12Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
@@ -864,8 +868,8 @@ tool_executions:
       \ \"default\": true,\n        \"description\": \"Further information is requested\"\
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
-      : [],\n    \"milestone\": null,\n    \"comments\": 5,\n    \"created_at\": \"\
-      2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T06:29:30Z\",\n   \
+      : [],\n    \"milestone\": null,\n    \"comments\": 6,\n    \"created_at\": \"\
+      2026-12-07T09:18:17Z\",\n    \"updated_at\": \"2026-12-22T14:30:00Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : {\n      \"id\": 2,\n      \"name\": \"Backlog\",\n      \"category\": \"\
@@ -969,8 +973,8 @@ tool_executions:
       \ \"default\": true,\n        \"description\": \"Further information is requested\"\
       ,\n        \"archived_at\": null,\n        \"archived_by\": null\n      }\n\
       \    ],\n    \"state\": \"open\",\n    \"locked\": false,\n    \"assignees\"\
-      : [],\n    \"milestone\": null,\n    \"comments\": 1,\n    \"created_at\": \"\
-      2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-22T03:07:29Z\",\n   \
+      : [],\n    \"milestone\": null,\n    \"comments\": 2,\n    \"created_at\": \"\
+      2026-10-22T08:23:44Z\",\n    \"updated_at\": \"2026-12-24T13:10:14Z\",\n   \
       \ \"closed_at\": null,\n    \"assignee\": null,\n    \"author_association\"\
       : \"OWNER\",\n    \"issue_field_values\": [],\n    \"type\": null,\n    \"status\"\
       : null,\n    \"active_lock_reason\": null,\n    \"sub_issues_summary\": {\n\
@@ -1097,4 +1101,4 @@ tool_executions:
       \    \"rocket\": 0,\n      \"eyes\": 0\n    },\n    \"timeline_url\": \"https://api.github.com/repos/simukappu/agentverify/issues/5/timeline\"\
       ,\n    \"performed_via_github_app\": null,\n    \"state_reason\": null,\n  \
       \  \"pinned_comment\": null\n  }\n]"
-    id: lc_ae72a7ed-159c-4178-80a5-69f3d45a42e6
+    id: lc_6a5509c1-b99d-435f-ab68-86594bbf6994

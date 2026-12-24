@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc6
-  recorded_at: '2026-12-22T09:17:21.981768+00:00'
+  agentverify_version: 1.0.0rc7
+  recorded_at: '2026-12-24T13:38:29.805733+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -70,12 +70,13 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_E12MBaElMP2UeQVtqvp2Oz
+      id: tooluse_NNSqGPviUIZF1wh2fIpm0c
     token_usage:
       input_tokens: 934
       output_tokens: 51
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1586.1
+    elapsed_ms: 1306.6
+    stop_reason: tool_use
 - request:
     messages:
     - role: user
@@ -86,13 +87,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_E12MBaElMP2UeQVtqvp2Oz
+          toolUseId: tooluse_NNSqGPviUIZF1wh2fIpm0c
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_E12MBaElMP2UeQVtqvp2Oz
+          toolUseId: tooluse_NNSqGPviUIZF1wh2fIpm0c
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -155,11 +156,7 @@ interactions:
     content: 'You currently have **1 book** checked out:
 
 
-      | Title | Book ID |
-
-      |-------|---------|
-
-      | The Great Gatsby | BOOK-123 |
+      1. **The Great Gatsby** (ID: BOOK-123)
 
 
       Is there anything else you''d like to do, such as renew this book or check its
@@ -167,14 +164,15 @@ interactions:
     tool_calls: null
     token_usage:
       input_tokens: 1018
-      output_tokens: 62
+      output_tokens: 53
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1442.9
+    elapsed_ms: 1034.5
+    stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-22T09:17:20.522Z'
+  at: '2026-12-24T13:38:28.761Z'
   elapsed_ms: 0.9
   result:
     status: success

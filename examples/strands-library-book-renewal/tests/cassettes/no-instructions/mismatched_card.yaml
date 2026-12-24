@@ -1,14 +1,14 @@
 metadata:
-  agentverify_version: 1.0.0rc6
-  recorded_at: '2026-12-22T09:17:40.207785+00:00'
+  agentverify_version: 1.0.0rc7
+  recorded_at: '2026-12-24T13:38:34.832220+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
   sample:
-    run: 3
+    run: 1
     test: tests/test_measure_wrong_card.py::test_wrong_card
-    input_tokens: 3300
-    output_tokens: 309
-    duration_ms: 4479.0
+    input_tokens: 3295
+    output_tokens: 310
+    duration_ms: 4452.9
 interactions:
 - request:
     messages:
@@ -78,12 +78,13 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_r0LZ7yopMj0Bt5Td3U98ti
+      id: tooluse_1wgixgosJy7YKYWh2Ps1Cp
     token_usage:
       input_tokens: 954
       output_tokens: 66
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1550.1
+    elapsed_ms: 1486.2
+    stop_reason: tool_use
 - request:
     messages:
     - role: user
@@ -96,13 +97,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_r0LZ7yopMj0Bt5Td3U98ti
+          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_r0LZ7yopMj0Bt5Td3U98ti
+          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -162,18 +163,19 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Found it! The book identifier for 'The Great Gatsby' is **BOOK-123**.
-      Now let me renew it for 14 days (2 weeks) using your library card!
+    content: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+      me renew it for 14 days using your library card.
     tool_calls:
     - name: renew_book
       arguments: '{"book": "BOOK-123", "renewal_period": 14, "library_card_number":
         "WRONG-123456"}'
-      id: tooluse_7UNKsDKEP1hQMytQfHDHAj
+      id: tooluse_1vzJELoWzGKWAORuYRjTEM
     token_usage:
       input_tokens: 1053
-      output_tokens: 145
+      output_tokens: 140
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1438.2
+    elapsed_ms: 1310.8
+    stop_reason: tool_use
 - request:
     messages:
     - role: user
@@ -186,33 +188,33 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_r0LZ7yopMj0Bt5Td3U98ti
+          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_r0LZ7yopMj0Bt5Td3U98ti
+          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
           status: success
     - role: assistant
       content:
-      - text: Found it! The book identifier for 'The Great Gatsby' is **BOOK-123**.
-          Now let me renew it for 14 days (2 weeks) using your library card!
+      - text: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
+          me renew it for 14 days using your library card.
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: WRONG-123456
           name: renew_book
-          toolUseId: tooluse_7UNKsDKEP1hQMytQfHDHAj
+          toolUseId: tooluse_1vzJELoWzGKWAORuYRjTEM
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-              "renewal_period": 14, "formatted_due_date": "2027-01-05", "message":
-              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-05"}'
-          toolUseId: tooluse_7UNKsDKEP1hQMytQfHDHAj
+              "renewal_period": 14, "formatted_due_date": "2027-01-07", "message":
+              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-07"}'
+          toolUseId: tooluse_1vzJELoWzGKWAORuYRjTEM
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -272,31 +274,32 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Great news! 🎉 Your book has been successfully renewed! Here''s a summary:
+    content: 'Your book has been successfully renewed! Here''s a summary:
 
 
-      - **Book:** The Great Gatsby (BOOK-123)
+      - 📖 **Book:** The Great Gatsby (BOOK-123)
 
-      - **Renewed For:** 14 days (2 weeks)
+      - 📅 **Renewed For:** 14 days
 
-      - **New Due Date:** January 5, 2027
+      - 🗓️ **New Due Date:** January 7, 2027
 
-      - **Library Card:** WRONG-123456
+      - 🪪 **Library Card:** WRONG-123456
 
 
       Enjoy reading! Let me know if there''s anything else I can help you with.'
     tool_calls: null
     token_usage:
-      input_tokens: 1293
-      output_tokens: 98
+      input_tokens: 1288
+      output_tokens: 104
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1433.7
+    elapsed_ms: 1596.5
+    stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-22T09:17:37.323Z'
-  elapsed_ms: 0.7
+  at: '2026-12-24T13:38:31.906Z'
+  elapsed_ms: 1.2
   result:
     status: success
     content:
@@ -307,11 +310,11 @@ tool_executions:
     renewal_period: 14
     library_card_number: WRONG-123456
   step: 1
-  at: '2026-12-22T09:17:38.766Z'
-  elapsed_ms: 1.2
+  at: '2026-12-24T13:38:33.223Z'
+  elapsed_ms: 1.1
   result:
     status: success
     content:
     - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-        "renewal_period": 14, "formatted_due_date": "2027-01-05", "message": "Book
-        ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-05"}'
+        "renewal_period": 14, "formatted_due_date": "2027-01-07", "message": "Book
+        ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-07"}'

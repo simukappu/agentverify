@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc6
-  recorded_at: '2026-12-22T09:15:31.779637+00:00'
+  agentverify_version: 1.0.0rc7
+  recorded_at: '2026-12-24T13:36:58.559306+00:00'
   provider: anthropic
   model: claude-haiku-4-5
 interactions:
@@ -44,12 +44,13 @@ interactions:
     tool_calls:
     - name: add
       arguments: '{"a": 100, "b": 200}'
-      id: toolu_01XPzUUgEZwU55Tbjq62USqt
+      id: toolu_01JkotioYBTrqK3wripebEHs
     token_usage:
       input_tokens: 760
       output_tokens: 69
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 1089.7
+    elapsed_ms: 1064.5
+    stop_reason: tool_use
 - request:
     messages:
     - role: user
@@ -57,7 +58,7 @@ interactions:
     - role: assistant
       content:
       - type: tool_use
-        id: toolu_01XPzUUgEZwU55Tbjq62USqt
+        id: toolu_01JkotioYBTrqK3wripebEHs
         name: add
         input:
           a: 100
@@ -65,7 +66,7 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01XPzUUgEZwU55Tbjq62USqt
+        tool_use_id: toolu_01JkotioYBTrqK3wripebEHs
         content: '300'
     model: claude-haiku-4-5
     tools:
@@ -103,12 +104,13 @@ interactions:
     tool_calls:
     - name: apply_tax
       arguments: '{"amount": 300, "rate": 0.1}'
-      id: toolu_01VieojUHoyAneo2WGWXKb6i
+      id: toolu_012GB8dAaDihmP7fwjUEz25K
     token_usage:
       input_tokens: 842
       output_tokens: 86
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 1025.5
+    elapsed_ms: 1096.3
+    stop_reason: tool_use
 - request:
     messages:
     - role: user
@@ -116,7 +118,7 @@ interactions:
     - role: assistant
       content:
       - type: tool_use
-        id: toolu_01XPzUUgEZwU55Tbjq62USqt
+        id: toolu_01JkotioYBTrqK3wripebEHs
         name: add
         input:
           a: 100
@@ -124,14 +126,14 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01XPzUUgEZwU55Tbjq62USqt
+        tool_use_id: toolu_01JkotioYBTrqK3wripebEHs
         content: '300'
     - role: assistant
       content:
       - type: text
         text: 'Now I''ll apply the 10% tax to that total:'
       - type: tool_use
-        id: toolu_01VieojUHoyAneo2WGWXKb6i
+        id: toolu_012GB8dAaDihmP7fwjUEz25K
         name: apply_tax
         input:
           amount: 300
@@ -139,7 +141,7 @@ interactions:
     - role: user
       content:
       - type: tool_result
-        tool_use_id: toolu_01VieojUHoyAneo2WGWXKb6i
+        tool_use_id: toolu_012GB8dAaDihmP7fwjUEz25K
         content: '330.0'
     model: claude-haiku-4-5
     tools:
@@ -173,12 +175,12 @@ interactions:
         total, then call ``apply_tax`` with that total and the tax rate from the query.
         Finish with a one-sentence summary that includes the final post-tax amount.
   response:
-    content: The sum of 100 + 200 equals 300, and with 10% tax added, the final post-tax
-      amount is **330.00**.
+    content: The sum of 100 + 200 with 10% tax added comes to **330.0**.
     tool_calls: null
     token_usage:
       input_tokens: 943
-      output_tokens: 37
+      output_tokens: 26
     model: claude-haiku-4-5-20251001
-    elapsed_ms: 839.3
+    elapsed_ms: 704.7
+    stop_reason: end_turn
 tool_executions: []
