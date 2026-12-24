@@ -409,6 +409,8 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
             tool_calls.append(ToolCall(_tool_name(tool_span), _arguments(arguments), call_id=call_id_or_none(_attribute(tool_span, "gen_ai.tool.call.id"))))
             results.append(_tool_result(tool_span))
             meta.append(_tool_meta(tool_span))
+        # Each call carries its own result too (ToolCall.result), as in a cassette's run, not only the step's tool_results.
+        tool_calls = [replace(call, result=result) if result is not None and call.result is None else call for call, result in zip(tool_calls, results)]
         steps.append(
             Step(
                 index=index,

@@ -1151,3 +1151,14 @@ def test_a_mode_given_as_its_value_is_the_mode(tmp_path):
         LLMCassetteRecorder(path, on_missing="falback", provider="openai")
     with pytest.raises(TypeError):
         LLMCassetteRecorder(path, on_missing=True, provider="openai")
+
+
+def test_replay_of_a_missing_cassette_names_it(tmp_path):
+    """Replay mode with no cassette file: an agentverify error that names it, still a FileNotFoundError."""
+    from agentverify import CassetteNotFoundError
+
+    missing = tmp_path / "nowhere.yaml"
+    with pytest.raises(CassetteNotFoundError) as error:
+        LLMCassetteRecorder(cassette_path=missing, mode=CassetteMode.REPLAY, provider="openai").__enter__()
+    assert isinstance(error.value, FileNotFoundError) and error.value.path == str(missing)
+    assert "cassette not found" in str(error.value) and "--cassette-mode=record" in str(error.value)

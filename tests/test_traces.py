@@ -52,6 +52,7 @@ class TestConventions:
         [result] = from_otel(_latest_trace())
         assert_tool_calls(result, expected=[ToolCall("get_weather", {"city": "Tokyo"})])
         assert result.steps[0].tool_results == ["sunny 22C"] and result.steps[0].agent == "forecaster"
+        assert result.tool_calls[0].result == "sunny 22C"  # the call carries its result, as in a cassette's run
         assert_step_uses_result_from(result, step=1, depends_on=0, via="tool_result")
         assert result.final_output == "Sunny, 22C." and result.token_usage.input_tokens == 30
         assert result.duration_ms == pytest.approx(4000)

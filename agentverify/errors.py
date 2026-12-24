@@ -163,6 +163,17 @@ class CassetteMissingRequestError(AgentVerifyError):
     pass
 
 
+class CassetteNotFoundError(FileNotFoundError):
+    """Raised in replay mode when the cassette file does not exist. A ``FileNotFoundError``, so code that catches one still does; ``path`` is the cassette's."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        super().__init__(
+            f"cassette not found: {path}\n"
+            "Replay mode needs the recording. Record it with --cassette-mode=record (or record-missing to record only the missing ones)."
+        )
+
+
 class CassetteExpiredError(AgentVerifyError):
     """Raised when replaying a cassette older than its ``max_age``."""
 

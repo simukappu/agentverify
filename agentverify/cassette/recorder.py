@@ -257,6 +257,10 @@ class LLMCassetteRecorder:
         # The start times a replay_tools=False recording kept (name, step, at; no arguments).
         self._tool_times: list[ToolExecution] = []
         if self.mode == CassetteMode.REPLAY:
+            if not self.cassette_path.exists():
+                from agentverify.errors import CassetteNotFoundError
+
+                raise CassetteNotFoundError(str(self.cassette_path))
             document = load_document(self.cassette_path)
             if self.tool_mutations:  # as mutate_cassette() would write it
                 from agentverify.cassette.mutate import mutate_document

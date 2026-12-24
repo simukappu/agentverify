@@ -25,9 +25,10 @@ Framework adapters::
 
 Traces from any framework that exports OpenTelemetry spans::
 
-    from agentverify.traces import from_otel
+    from agentverify import from_otel  # also agentverify.traces.from_otel
 """
 
+from agentverify.traces import from_otel
 from agentverify.assertions import (
     assert_all,
     assert_cost,
@@ -68,6 +69,7 @@ from agentverify.errors import (
     ToolAuthorizationError,
     CassetteDriftError,
     CassetteExpiredError,
+    CassetteNotFoundError,
     CassetteMissingRequestError,
     CassetteRequestMismatchError,
     CassetteToolMismatchError,
@@ -173,6 +175,8 @@ __all__ = [
     "CassetteMode",
     "CassetteDriftError",
     "CassetteExpiredError",
+    "CassetteNotFoundError",
+    "from_otel",
     "CassetteMissingRequestError",
     "CassetteRequestMismatchError",
     "CassetteUnsupportedCallError",
