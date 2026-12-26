@@ -394,7 +394,11 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
         unmatched = list(assigned[index])
         for (call, call_id) in calls:
             tool_span = next((t for t in unmatched if call_id and t.attributes.get("gen_ai.tool.call.id") == call_id), None)
-            tool_span = tool_span or next((t for t in unmatched if _tool_name(t) == call.name), None)
+            # A name match must not take a later call's exact ID match.
+            tool_span = tool_span or next(
+                (t for t in unmatched if _tool_name(t) == call.name and t.attributes.get("gen_ai.tool.call.id") not in owner_by_id),
+                None,
+            )
             if tool_span is None:
                 # A call without a tool span (a handoff, a structured-output call) keeps its place.
                 results.append(None)

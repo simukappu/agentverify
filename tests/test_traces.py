@@ -187,6 +187,24 @@ class TestConventions:
         assert [(c.name, c.arguments) for c in result.steps[0].tool_calls] == [("f", {"input": "not json"}), ("g", {})]
         assert result.steps[0].tool_results == [{"ok": True}, None]  # g has no tool span
 
+    @pytest.mark.parametrize("first_result", [None, "snow"])
+    def test_name_fallback_preserves_later_id_matches(self, first_result):
+        calls = [
+            {"type": "tool_call", "name": "forecast", "id": "a", "arguments": {"city": "Oslo"}},
+            {"type": "tool_call", "name": "forecast", "id": "b", "arguments": {"city": "Kyoto"}},
+        ]
+        spans = [
+            _span("chat", "c", attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": json.dumps([{"parts": calls}])}),
+            _span("execute_tool forecast", "x", start=1, end=2, error=True, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.call.id": "b", "gen_ai.tool.call.result": "unavailable"}),
+        ]
+        if first_result is not None:
+            spans.append(_span("execute_tool forecast", "y", start=2, end=3, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.call.result": first_result}))
+
+        [result] = from_otel(spans)
+        assert [(call.call_id, call.result) for call in result.tool_calls] == [("a", first_result), ("b", "unavailable")]
+        assert result.steps[0].tool_results == [first_result, "unavailable"]
+        assert result.steps[0].tool_results_meta == [{}, {"is_error": True}]
+
     def test_handoffs_from_agent_changes(self):
         def agent(name, span_id, start):
             return [
