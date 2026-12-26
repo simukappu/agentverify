@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **`from_otel`** keeps results and errors with the matching call ID when the same tool is called more than once and an earlier span or ID is missing.
+
 ## 1.0.0rc7 (2026-12-25)
 
 ### Bug Fixes
