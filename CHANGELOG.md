@@ -6,6 +6,10 @@
 
 - **`from_otel` keeps each tool result and error with the call whose ID it carries**, when the same tool is called more than once and an earlier span or ID is missing. Thanks to @DX39062 ([#30](https://github.com/simukappu/agentverify/pull/30)).
 
+### Documentation
+
+- **docs/runtime-verification.md says rules read a trace as complete**: a trace cut before a deadline fails `after`, `eventually`, or `exclusive(require_end=True)`. A pending result is planned for 1.1.
+
 ## 1.0.0rc7 (2026-12-25)
 
 ### Bug Fixes

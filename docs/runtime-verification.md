@@ -79,6 +79,7 @@ The comparisons and `ONE_OF` / `NONE_OF` also work in `ToolCall` arguments (`Too
 - `same={first's key: then's key}` requires the two events' attributes to be equal (the same confirmation id, the same arguments). In `never_between`, it ties `open` to both `close` and `pattern`: only the same door's confirmation closes that door's window.
 - `within=timedelta(...)` requires the second event no later than that after the first; both events need an `at`, or `ValueError`.
 - A rule with no event to check passes: `before(call("store_presence_now"), event("final_output"))` holds on a trace with no final output at all. To make sure the rule had something to check, add `eventually(event("final_output"))`, count with `trace.matching(pattern)` (`len(trace.matching(event("final_output"))) == 1`), or list the rules that checked nothing: `[c.rule for c in rule_coverage(trace, *RULES) if c.vacuous]`.
+- Rules read a trace as complete: a trace cut before a deadline fails `after(..., within=...)`, as one cut before the event `eventually` or `exclusive(require_end=True)` waits for does; a pending result is planned for 1.1 ([#20](https://github.com/simukappu/agentverify/issues/20)).
 - `name=` names a rule in the failure message; otherwise the title shows the patterns with their conditions (`call pay(decision='denied')`).
 - A rule over the whole trace can say what must happen later (`after`, `eventually`), which a policy decided at each call cannot.
 
