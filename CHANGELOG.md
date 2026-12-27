@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-27)
+
+The first stable release: what [docs/compatibility.md](docs/compatibility.md) lists as stable follows semantic versioning across 1.x.
 
 ### Bug Fixes
 
