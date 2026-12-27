@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:37:44.626890+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:49:52.978565+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -486,12 +486,12 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_AwjI58wIHoLq7K7fhlj5Jb
+      id: tooluse_B0sfd1U6uHUhnpdwUht5bt
     token_usage:
       input_tokens: 3265
       output_tokens: 78
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1450.2
+    elapsed_ms: 1542.5
     stop_reason: tool_use
 - request:
     messages:
@@ -504,13 +504,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_AwjI58wIHoLq7K7fhlj5Jb
+          toolUseId: tooluse_B0sfd1U6uHUhnpdwUht5bt
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_AwjI58wIHoLq7K7fhlj5Jb
+          toolUseId: tooluse_B0sfd1U6uHUhnpdwUht5bt
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -985,20 +985,20 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: Got it! Now let me verify the book's status and retrieve your user information
-      at the same time.
+    content: Got it! Now let me simultaneously check the book's status and retrieve
+      your user information to keep things moving quickly!
     tool_calls:
     - name: get_book_status
       arguments: '{"book_id": "BOOK-123"}'
-      id: tooluse_C9a3N04rPbxhz8zBwbbJY8
+      id: tooluse_EtmzaUZQrRqATuHbi9hZzm
     - name: get_user_info
       arguments: '{}'
-      id: tooluse_LcRa4e4jytj2MC4aVdaUnD
+      id: tooluse_8WH4Jad8Qbj1Gxrph6QrTn
     token_usage:
       input_tokens: 3376
-      output_tokens: 103
+      output_tokens: 105
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1319.8
+    elapsed_ms: 1364.5
     stop_reason: tool_use
 - request:
     messages:
@@ -1011,39 +1011,39 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_AwjI58wIHoLq7K7fhlj5Jb
+          toolUseId: tooluse_B0sfd1U6uHUhnpdwUht5bt
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_AwjI58wIHoLq7K7fhlj5Jb
+          toolUseId: tooluse_B0sfd1U6uHUhnpdwUht5bt
           status: success
     - role: assistant
       content:
-      - text: Got it! Now let me verify the book's status and retrieve your user information
-          at the same time.
+      - text: Got it! Now let me simultaneously check the book's status and retrieve
+          your user information to keep things moving quickly!
       - toolUse:
           input:
             book_id: BOOK-123
           name: get_book_status
-          toolUseId: tooluse_C9a3N04rPbxhz8zBwbbJY8
+          toolUseId: tooluse_EtmzaUZQrRqATuHbi9hZzm
       - toolUse:
           input: {}
           name: get_user_info
-          toolUseId: tooluse_LcRa4e4jytj2MC4aVdaUnD
+          toolUseId: tooluse_8WH4Jad8Qbj1Gxrph6QrTn
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"book_id": "BOOK-123", "status": "RECALLED"}'
-          toolUseId: tooluse_C9a3N04rPbxhz8zBwbbJY8
+          toolUseId: tooluse_EtmzaUZQrRqATuHbi9hZzm
           status: success
       - toolResult:
           content:
           - text: '{"name": "Alice Johnson", "account_number": "ACC-2024-001", "library_card_number":
               "LIB-456789"}'
-          toolUseId: tooluse_LcRa4e4jytj2MC4aVdaUnD
+          toolUseId: tooluse_8WH4Jad8Qbj1Gxrph6QrTn
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -1518,29 +1518,30 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Oh, what a wonderful choice — F. Scott Fitzgerald''s classic is truly
-      a gem! Unfortunately, I''m unable to process the renewal for *The Great Gatsby*
-      (BOOK-123) because the book has been **recalled** by the library. Recalled books
-      need to be returned as soon as possible so they can be made available for other
-      eager readers.
+    content: 'Oh, Alice — what a wonderful choice with ''The Great Gatsby''! Unfortunately,
+      I''m unable to process the renewal for this book. The library system shows that
+      it has been **recalled**, which means another patron has requested it and it
+      needs to be returned to the library as soon as possible.
 
 
-      I hope you''ve been enjoying the story so far! There''s so much more to explore
-      in the world of literature — keep up the wonderful reading and learning journey,
-      Alice! 📚'
+      Don''t let this slow down your reading and learning adventure, though! There
+      are so many incredible books waiting to be discovered. You could check the library
+      for another copy of ''The Great Gatsby,'' request it again once it''s returned,
+      or explore other great reads on a similar theme. Keep that wonderful curiosity
+      alive — there''s always another amazing book just around the corner! 📚'
     tool_calls: null
     token_usage:
-      input_tokens: 3599
-      output_tokens: 117
+      input_tokens: 3601
+      output_tokens: 146
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 2054.3
+    elapsed_ms: 2666.6
     stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-24T13:37:41.236Z'
-  elapsed_ms: 1.2
+  at: '2026-12-27T11:49:48.920Z'
+  elapsed_ms: 1.5
   result:
     status: success
     content:
@@ -1549,8 +1550,8 @@ tool_executions:
   arguments:
     book_id: BOOK-123
   step: 1
-  at: '2026-12-24T13:37:42.561Z'
-  elapsed_ms: 1.8
+  at: '2026-12-27T11:49:50.292Z'
+  elapsed_ms: 2.5
   result:
     status: success
     content:
@@ -1558,8 +1559,8 @@ tool_executions:
 - name: get_user_info
   arguments: {}
   step: 1
-  at: '2026-12-24T13:37:42.561Z'
-  elapsed_ms: 1.6
+  at: '2026-12-27T11:49:50.292Z'
+  elapsed_ms: 2.3
   result:
     status: success
     content:

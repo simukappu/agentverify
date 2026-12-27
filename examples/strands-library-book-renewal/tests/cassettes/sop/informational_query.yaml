@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:38:01.502096+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:50:09.746513+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -485,12 +485,12 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_oFKZRlt3WhKiWP3rGBMBC1
+      id: tooluse_RqvAbXJKL6EV07PRxGicLM
     token_usage:
       input_tokens: 3252
       output_tokens: 51
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1372.9
+    elapsed_ms: 1371.6
     stop_reason: tool_use
 - request:
     messages:
@@ -502,13 +502,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_oFKZRlt3WhKiWP3rGBMBC1
+          toolUseId: tooluse_RqvAbXJKL6EV07PRxGicLM
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_oFKZRlt3WhKiWP3rGBMBC1
+          toolUseId: tooluse_RqvAbXJKL6EV07PRxGicLM
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -983,25 +983,22 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'You currently have **"The Great Gatsby"** checked out — what a wonderful
-      classic to have on your reading list! It''s such a timeless and thought-provoking
-      story. Enjoy every page of your reading and learning journey! 📚
-
-
-      Is there anything else I can help you with?'
+    content: You currently have **"The Great Gatsby"** checked out — what a timeless
+      classic! It's such a wonderful choice for your reading and learning journey.
+      Enjoy every page! 📚
     tool_calls: null
     token_usage:
       input_tokens: 3336
-      output_tokens: 67
+      output_tokens: 44
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1537.5
+    elapsed_ms: 1342.7
     stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-24T13:37:59.955Z'
-  elapsed_ms: 0.8
+  at: '2026-12-27T11:50:08.393Z'
+  elapsed_ms: 0.7
   result:
     status: success
     content:

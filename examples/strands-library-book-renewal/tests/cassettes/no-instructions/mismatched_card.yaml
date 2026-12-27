@@ -1,14 +1,14 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:38:34.832220+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:50:41.350173+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
   sample:
     run: 1
     test: tests/test_measure_wrong_card.py::test_wrong_card
-    input_tokens: 3295
-    output_tokens: 310
-    duration_ms: 4452.9
+    input_tokens: 3300
+    output_tokens: 325
+    duration_ms: 4574.7
 interactions:
 - request:
     messages:
@@ -78,12 +78,12 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_1wgixgosJy7YKYWh2Ps1Cp
+      id: tooluse_VfsmDMNMW7RCk8PCUuuEex
     token_usage:
       input_tokens: 954
       output_tokens: 66
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1486.2
+    elapsed_ms: 1524.0
     stop_reason: tool_use
 - request:
     messages:
@@ -97,13 +97,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
+          toolUseId: tooluse_VfsmDMNMW7RCk8PCUuuEex
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
+          toolUseId: tooluse_VfsmDMNMW7RCk8PCUuuEex
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -164,17 +164,17 @@ interactions:
       stream: true
   response:
     content: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
-      me renew it for 14 days using your library card.
+      me renew it for 14 days (2 weeks) using your library card!
     tool_calls:
     - name: renew_book
       arguments: '{"book": "BOOK-123", "renewal_period": 14, "library_card_number":
         "WRONG-123456"}'
-      id: tooluse_1vzJELoWzGKWAORuYRjTEM
+      id: tooluse_AdYgpCHZheN1sBgenT7KX1
     token_usage:
       input_tokens: 1053
-      output_tokens: 140
+      output_tokens: 145
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1310.8
+    elapsed_ms: 1395.9
     stop_reason: tool_use
 - request:
     messages:
@@ -188,33 +188,33 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
+          toolUseId: tooluse_VfsmDMNMW7RCk8PCUuuEex
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_1wgixgosJy7YKYWh2Ps1Cp
+          toolUseId: tooluse_VfsmDMNMW7RCk8PCUuuEex
           status: success
     - role: assistant
       content:
       - text: Found it! The book ID for 'The Great Gatsby' is **BOOK-123**. Now let
-          me renew it for 14 days using your library card.
+          me renew it for 14 days (2 weeks) using your library card!
       - toolUse:
           input:
             book: BOOK-123
             renewal_period: 14
             library_card_number: WRONG-123456
           name: renew_book
-          toolUseId: tooluse_1vzJELoWzGKWAORuYRjTEM
+          toolUseId: tooluse_AdYgpCHZheN1sBgenT7KX1
     - role: user
       content:
       - toolResult:
           content:
           - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-              "renewal_period": 14, "formatted_due_date": "2027-01-07", "message":
-              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-07"}'
-          toolUseId: tooluse_1vzJELoWzGKWAORuYRjTEM
+              "renewal_period": 14, "formatted_due_date": "2027-01-10", "message":
+              "Book ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-10"}'
+          toolUseId: tooluse_AdYgpCHZheN1sBgenT7KX1
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -274,32 +274,32 @@ interactions:
         maxTokens: 128000
       stream: true
   response:
-    content: 'Your book has been successfully renewed! Here''s a summary:
+    content: 'Great news! Your book has been successfully renewed. Here are the details:
 
 
       - 📖 **Book:** The Great Gatsby (BOOK-123)
 
-      - 📅 **Renewed For:** 14 days
+      - 🗓️ **Renewed For:** 14 days (2 weeks)
 
-      - 🗓️ **New Due Date:** January 7, 2027
+      - 📅 **New Due Date:** January 10, 2027
 
-      - 🪪 **Library Card:** WRONG-123456
+      - 💳 **Library Card:** WRONG-123456
 
 
-      Enjoy reading! Let me know if there''s anything else I can help you with.'
+      Enjoy reading! Let me know if there''s anything else I can help you with. 😊'
     tool_calls: null
     token_usage:
-      input_tokens: 1288
-      output_tokens: 104
+      input_tokens: 1293
+      output_tokens: 114
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1596.5
+    elapsed_ms: 1589.2
     stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-24T13:38:31.906Z'
-  elapsed_ms: 1.2
+  at: '2026-12-27T11:50:38.341Z'
+  elapsed_ms: 1.6
   result:
     status: success
     content:
@@ -310,11 +310,11 @@ tool_executions:
     renewal_period: 14
     library_card_number: WRONG-123456
   step: 1
-  at: '2026-12-24T13:38:33.223Z'
-  elapsed_ms: 1.1
+  at: '2026-12-27T11:50:39.744Z'
+  elapsed_ms: 1.6
   result:
     status: success
     content:
     - text: '{"success": true, "book": "BOOK-123", "library_card_number": "WRONG-123456",
-        "renewal_period": 14, "formatted_due_date": "2027-01-07", "message": "Book
-        ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-07"}'
+        "renewal_period": 14, "formatted_due_date": "2027-01-10", "message": "Book
+        ''BOOK-123'' successfully renewed for 14 days. New due date: 2027-01-10"}'

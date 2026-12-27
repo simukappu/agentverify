@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:38:29.805733+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:50:36.055012+00:00'
   provider: bedrock
   model: us.anthropic.claude-sonnet-4-6
 interactions:
@@ -70,12 +70,12 @@ interactions:
     tool_calls:
     - name: get_checked_out_books
       arguments: '{}'
-      id: tooluse_NNSqGPviUIZF1wh2fIpm0c
+      id: tooluse_SjkGODMQBJziDdLPWXxTBF
     token_usage:
       input_tokens: 934
       output_tokens: 51
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1306.6
+    elapsed_ms: 1466.8
     stop_reason: tool_use
 - request:
     messages:
@@ -87,13 +87,13 @@ interactions:
       - toolUse:
           input: {}
           name: get_checked_out_books
-          toolUseId: tooluse_NNSqGPviUIZF1wh2fIpm0c
+          toolUseId: tooluse_SjkGODMQBJziDdLPWXxTBF
     - role: user
       content:
       - toolResult:
           content:
           - text: '[{"book_id": "BOOK-123", "title": "The Great Gatsby"}]'
-          toolUseId: tooluse_NNSqGPviUIZF1wh2fIpm0c
+          toolUseId: tooluse_SjkGODMQBJziDdLPWXxTBF
           status: success
     model: us.anthropic.claude-sonnet-4-6
     tools:
@@ -166,14 +166,14 @@ interactions:
       input_tokens: 1018
       output_tokens: 53
     model: us.anthropic.claude-sonnet-4-6
-    elapsed_ms: 1034.5
+    elapsed_ms: 1008.8
     stop_reason: end_turn
 tool_executions:
 - name: get_checked_out_books
   arguments: {}
   step: 0
-  at: '2026-12-24T13:38:28.761Z'
-  elapsed_ms: 0.9
+  at: '2026-12-27T11:50:34.959Z'
+  elapsed_ms: 1.6
   result:
     status: success
     content:

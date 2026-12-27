@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:35:18.830702+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:47:34.328901+00:00'
   provider: litellm
   model: bedrock/global.anthropic.claude-haiku-5-5
 interactions:
@@ -46,12 +46,12 @@ interactions:
     tool_calls:
     - name: get_weather
       arguments: '{"city": "Tokyo"}'
-      id: tooluse_UilHAXCjm0PJyka6Ua73lo
+      id: tooluse_6DBhvCEIwtjqcgFyyaOy9L
     token_usage:
       input_tokens: 388
       output_tokens: 52
     model: global.anthropic.claude-haiku-5-5
-    elapsed_ms: 1395.7
+    elapsed_ms: 1417.3
     stop_reason: tool_calls
 - request:
     messages:
@@ -62,13 +62,13 @@ interactions:
     - role: assistant
       content: null
       tool_calls:
-      - id: tooluse_UilHAXCjm0PJyka6Ua73lo
+      - id: tooluse_6DBhvCEIwtjqcgFyyaOy9L
         type: function
         function:
           name: get_weather
           arguments: '{"city": "Tokyo"}'
     - role: tool
-      tool_call_id: tooluse_UilHAXCjm0PJyka6Ua73lo
+      tool_call_id: tooluse_6DBhvCEIwtjqcgFyyaOy9L
       content: The weather in Tokyo is sunny.
     model: bedrock/global.anthropic.claude-haiku-5-5
     tools:
@@ -106,20 +106,20 @@ interactions:
 
       Sunshine warms the city streets,
 
-      Clear blue overhead.'
+      A clear day awaits.'
     tool_calls: null
     token_usage:
       input_tokens: 459
-      output_tokens: 36
+      output_tokens: 35
     model: global.anthropic.claude-haiku-5-5
-    elapsed_ms: 1011.4
+    elapsed_ms: 955.1
     stop_reason: stop
 tool_executions:
 - name: get_weather
   arguments:
     city: Tokyo
   step: 0
-  at: '2026-12-24T13:35:17.811Z'
+  at: '2026-12-27T11:47:33.361Z'
   elapsed_ms: 0.3
   result:
     output: The weather in Tokyo is sunny.

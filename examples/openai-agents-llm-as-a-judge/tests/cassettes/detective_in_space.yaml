@@ -1,6 +1,6 @@
 metadata:
-  agentverify_version: 1.0.0rc7
-  recorded_at: '2026-12-24T13:36:53.536310+00:00'
+  agentverify_version: 1.0.0
+  recorded_at: '2026-12-27T11:49:08.777726+00:00'
   provider: openai
   model: gpt-4o-mini
 interactions:
@@ -18,70 +18,32 @@ interactions:
       extra_headers:
         User-Agent: Agents/Python 0.30.0
   response:
-    content: '### Title: "Starlight Shadows"
-
-
-      #### Setting:
-
-      A bustling space station orbiting a distant planet, vibrant with diverse alien
-      cultures and technologies.
-
-
-      #### Main Character:
-
-      Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-      methods and deep intuition.
-
-
-      #### Plot Outline:
-
-      1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-      his lab under mysterious circumstances, just days before unveiling a revolutionary
-      technology that could change interstellar travel.
-
-
-      2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-      a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy involving
-      powerful corporations.
-
-
-      3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-      corporate executives, and an unexpected alien informant—she uncovers a web of
-      secrets, lies, and rivalries.
-
-
-      4. **Twist**: Just when she thinks she has the killer''s identity figured out,
-      she discovers that Dr. Kato had been working on a top-secret project that could
-      expose government corruption, making the case even more dangerous.
-
-
-      5. **Climax**: Lyra races against time to stop an impending sabotage that could
-      lead to chaos on the space station and beyond, using her detective skills to
-      outsmart the real culprits.
-
-
-      6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-      revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-      legacy lives on.
-
-
-      #### Themes:
-
-      - The intersection of technology and morality
-
-      - The complexities of trust and betrayal in a multicultural environment
-
-      - The quest for truth in the shadows of space
-
-
-      This outline can be adjusted based on specific character dynamics or thematic
-      elements you''d like to explore further!'
+    content: "**Title:** *Nebula Noir*\n\n**Outline:**\n\n1. **Setting:** A futuristic\
+      \ space station orbiting a distant planet, rife with various alien species and\
+      \ advanced technology.\n\n2. **Protagonist:** Detective Aria Voss, a human with\
+      \ a talent for decoding alien languages and a sharp instinct for solving mysteries.\n\
+      \n3. **Inciting Incident:** The station's leading scientist is found dead in\
+      \ the lab, with crucial research data missing. Aria is called to investigate.\n\
+      \n4. **Key Characters:**\n   - **Dr. Zorok:** The lead scientist’s alien colleague\
+      \ who has a mysterious past.\n   - **Captain Elara:** The no-nonsense head of\
+      \ security who distrusts Aria’s methods.\n   - **Rinn:** A street-smart alien\
+      \ informant with connections to the underbelly of the space station.\n\n5. **Conflict:**\
+      \ As Aria investigates, she uncovers a web of corporate espionage, alien rivalries,\
+      \ and hidden agendas that lead her to question who she can trust.\n\n6. **Climax:**\
+      \ Aria discovers that the murder was part of a larger plan to steal groundbreaking\
+      \ technology that could upset the balance of power in the galaxy.\n\n7. **Resolution:**\
+      \ Using her linguistic skills, Aria deciphers a hidden message left by the victim,\
+      \ implicating the true mastermind. She apprehends the suspect, ensuring justice\
+      \ and restoring peace to the station.\n\n8. **Theme:** The complexities of trust\
+      \ and betrayal in a diverse, interconnected universe. \n\n9. **Ending Hook:**\
+      \ Just as peace returns, Aria receives a mysterious message hinting at another\
+      \ impending crisis in a distant star system, setting up for a potential sequel."
     tool_calls: null
     token_usage:
       input_tokens: 44
-      output_tokens: 368
+      output_tokens: 341
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 9547.7
+    elapsed_ms: 4482.1
 - request:
     messages:
     - role: system
@@ -93,64 +55,28 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: '### Title: "Starlight Shadows"
-
-
-        #### Setting:
-
-        A bustling space station orbiting a distant planet, vibrant with diverse alien
-        cultures and technologies.
-
-
-        #### Main Character:
-
-        Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-        methods and deep intuition.
-
-
-        #### Plot Outline:
-
-        1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-        his lab under mysterious circumstances, just days before unveiling a revolutionary
-        technology that could change interstellar travel.
-
-
-        2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-        a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy
-        involving powerful corporations.
-
-
-        3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-        corporate executives, and an unexpected alien informant—she uncovers a web
-        of secrets, lies, and rivalries.
-
-
-        4. **Twist**: Just when she thinks she has the killer''s identity figured
-        out, she discovers that Dr. Kato had been working on a top-secret project
-        that could expose government corruption, making the case even more dangerous.
-
-
-        5. **Climax**: Lyra races against time to stop an impending sabotage that
-        could lead to chaos on the space station and beyond, using her detective skills
-        to outsmart the real culprits.
-
-
-        6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-        revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-        legacy lives on.
-
-
-        #### Themes:
-
-        - The intersection of technology and morality
-
-        - The complexities of trust and betrayal in a multicultural environment
-
-        - The quest for truth in the shadows of space
-
-
-        This outline can be adjusted based on specific character dynamics or thematic
-        elements you''d like to explore further!'
+      content: "**Title:** *Nebula Noir*\n\n**Outline:**\n\n1. **Setting:** A futuristic\
+        \ space station orbiting a distant planet, rife with various alien species\
+        \ and advanced technology.\n\n2. **Protagonist:** Detective Aria Voss, a human\
+        \ with a talent for decoding alien languages and a sharp instinct for solving\
+        \ mysteries.\n\n3. **Inciting Incident:** The station's leading scientist\
+        \ is found dead in the lab, with crucial research data missing. Aria is called\
+        \ to investigate.\n\n4. **Key Characters:**\n   - **Dr. Zorok:** The lead\
+        \ scientist’s alien colleague who has a mysterious past.\n   - **Captain Elara:**\
+        \ The no-nonsense head of security who distrusts Aria’s methods.\n   - **Rinn:**\
+        \ A street-smart alien informant with connections to the underbelly of the\
+        \ space station.\n\n5. **Conflict:** As Aria investigates, she uncovers a\
+        \ web of corporate espionage, alien rivalries, and hidden agendas that lead\
+        \ her to question who she can trust.\n\n6. **Climax:** Aria discovers that\
+        \ the murder was part of a larger plan to steal groundbreaking technology\
+        \ that could upset the balance of power in the galaxy.\n\n7. **Resolution:**\
+        \ Using her linguistic skills, Aria deciphers a hidden message left by the\
+        \ victim, implicating the true mastermind. She apprehends the suspect, ensuring\
+        \ justice and restoring peace to the station.\n\n8. **Theme:** The complexities\
+        \ of trust and betrayal in a diverse, interconnected universe. \n\n9. **Ending\
+        \ Hook:** Just as peace returns, Aria receives a mysterious message hinting\
+        \ at another impending crisis in a distant star system, setting up for a potential\
+        \ sequel."
     model: gpt-4o-mini
     tools: []
     parameters:
@@ -191,28 +117,27 @@ interactions:
             additionalProperties: false
           strict: true
   response:
-    content: '{"response":{"feedback":"The outline presents a solid premise, but it
-      lacks depth in character development and conflict. To improve it, consider the
-      following actionable feedback:\n1. **Character Background**: Provide more background
-      for Detective Lyra Quinn. What are her personal stakes in this case? Does she
-      have any past traumas or motivations that influence her investigative approach?\n2.
-      **Antagonist Development**: Flesh out the motivations of the suspects and the
-      ultimate antagonist. What drives them to commit murder? Adding layers to their
-      characters can enhance the overall tension.\n3. **World-building**: Expand on
-      the space station’s environment. What specific cultures or technologies are
-      present? How do they influence the narrative and the investigation?\n4. **Conflict**:
-      Introduce internal conflict for Lyra. Perhaps she faces doubt from her peers
-      or struggles with her own beliefs about justice.\n5. **Climax Details**: The
-      climax could benefit from more specificity—whatexactly is the impending sabotage?
-      How does it tie back to the central mystery?\n\nAddressing these points will
-      create a more compelling and engaging story. Once revised, resubmit the outline
-      for further evaluation.","score":"needs_improvement"}}'
+    content: '{"response":{"feedback":"The outline offers an interesting premise with
+      a setting and characters that have potential. However, there are several areas
+      that need improvement:\n\n1. **Character Development:** Provide more background
+      on Aria Voss and her motivations. What personal stakes does she have in solving
+      the case?  \n2. **Conflict Clarity:** Clarify the specific stakes involved in
+      the corporate espionage and how they directly affect the wider galaxy. This
+      will help in ramping up the tension throughout the story.  \n3. **Supporting
+      Characters:** Expand on the roles and motivations of supporting characters,
+      especially Dr. Zorok and Captain Elara. How do their pasts influence the investigation?  \n4.
+      **Thematic Depth:** The theme should be more deeply woven into the plot. Consider
+      exploring how trust is specifically challenged by the cultural differences on
+      the station. \n5. **Ending Hook:** The hook feels a bit generic. Try to make
+      it more specific to Aria''s character or the consequences of her actions in
+      this case. \n\nIncorporating these elements will strengthen your outline and
+      improve the overall narrative.","score":"needs_improvement"}}'
     tool_calls: null
     token_usage:
-      input_tokens: 549
-      output_tokens: 246
+      input_tokens: 522
+      output_tokens: 240
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 5467.6
+    elapsed_ms: 3555.9
 - request:
     messages:
     - role: system
@@ -221,90 +146,44 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: '### Title: "Starlight Shadows"
-
-
-        #### Setting:
-
-        A bustling space station orbiting a distant planet, vibrant with diverse alien
-        cultures and technologies.
-
-
-        #### Main Character:
-
-        Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-        methods and deep intuition.
-
-
-        #### Plot Outline:
-
-        1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-        his lab under mysterious circumstances, just days before unveiling a revolutionary
-        technology that could change interstellar travel.
-
-
-        2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-        a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy
-        involving powerful corporations.
-
-
-        3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-        corporate executives, and an unexpected alien informant—she uncovers a web
-        of secrets, lies, and rivalries.
-
-
-        4. **Twist**: Just when she thinks she has the killer''s identity figured
-        out, she discovers that Dr. Kato had been working on a top-secret project
-        that could expose government corruption, making the case even more dangerous.
-
-
-        5. **Climax**: Lyra races against time to stop an impending sabotage that
-        could lead to chaos on the space station and beyond, using her detective skills
-        to outsmart the real culprits.
-
-
-        6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-        revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-        legacy lives on.
-
-
-        #### Themes:
-
-        - The intersection of technology and morality
-
-        - The complexities of trust and betrayal in a multicultural environment
-
-        - The quest for truth in the shadows of space
-
-
-        This outline can be adjusted based on specific character dynamics or thematic
-        elements you''d like to explore further!'
+      content: "**Title:** *Nebula Noir*\n\n**Outline:**\n\n1. **Setting:** A futuristic\
+        \ space station orbiting a distant planet, rife with various alien species\
+        \ and advanced technology.\n\n2. **Protagonist:** Detective Aria Voss, a human\
+        \ with a talent for decoding alien languages and a sharp instinct for solving\
+        \ mysteries.\n\n3. **Inciting Incident:** The station's leading scientist\
+        \ is found dead in the lab, with crucial research data missing. Aria is called\
+        \ to investigate.\n\n4. **Key Characters:**\n   - **Dr. Zorok:** The lead\
+        \ scientist’s alien colleague who has a mysterious past.\n   - **Captain Elara:**\
+        \ The no-nonsense head of security who distrusts Aria’s methods.\n   - **Rinn:**\
+        \ A street-smart alien informant with connections to the underbelly of the\
+        \ space station.\n\n5. **Conflict:** As Aria investigates, she uncovers a\
+        \ web of corporate espionage, alien rivalries, and hidden agendas that lead\
+        \ her to question who she can trust.\n\n6. **Climax:** Aria discovers that\
+        \ the murder was part of a larger plan to steal groundbreaking technology\
+        \ that could upset the balance of power in the galaxy.\n\n7. **Resolution:**\
+        \ Using her linguistic skills, Aria deciphers a hidden message left by the\
+        \ victim, implicating the true mastermind. She apprehends the suspect, ensuring\
+        \ justice and restoring peace to the station.\n\n8. **Theme:** The complexities\
+        \ of trust and betrayal in a diverse, interconnected universe. \n\n9. **Ending\
+        \ Hook:** Just as peace returns, Aria receives a mysterious message hinting\
+        \ at another impending crisis in a distant star system, setting up for a potential\
+        \ sequel."
     - role: user
-      content: 'Feedback: The outline presents a solid premise, but it lacks depth
-        in character development and conflict. To improve it, consider the following
-        actionable feedback:
-
-        1. **Character Background**: Provide more background for Detective Lyra Quinn.
-        What are her personal stakes in this case? Does she have any past traumas
-        or motivations that influence her investigative approach?
-
-        2. **Antagonist Development**: Flesh out the motivations of the suspects and
-        the ultimate antagonist. What drives them to commit murder? Adding layers
-        to their characters can enhance the overall tension.
-
-        3. **World-building**: Expand on the space station’s environment. What specific
-        cultures or technologies are present? How do they influence the narrative
-        and the investigation?
-
-        4. **Conflict**: Introduce internal conflict for Lyra. Perhaps she faces doubt
-        from her peers or struggles with her own beliefs about justice.
-
-        5. **Climax Details**: The climax could benefit from more specificity—whatexactly
-        is the impending sabotage? How does it tie back to the central mystery?
-
-
-        Addressing these points will create a more compelling and engaging story.
-        Once revised, resubmit the outline for further evaluation.'
+      content: "Feedback: The outline offers an interesting premise with a setting\
+        \ and characters that have potential. However, there are several areas that\
+        \ need improvement:\n\n1. **Character Development:** Provide more background\
+        \ on Aria Voss and her motivations. What personal stakes does she have in\
+        \ solving the case?  \n2. **Conflict Clarity:** Clarify the specific stakes\
+        \ involved in the corporate espionage and how they directly affect the wider\
+        \ galaxy. This will help in ramping up the tension throughout the story. \
+        \ \n3. **Supporting Characters:** Expand on the roles and motivations of supporting\
+        \ characters, especially Dr. Zorok and Captain Elara. How do their pasts influence\
+        \ the investigation?  \n4. **Thematic Depth:** The theme should be more deeply\
+        \ woven into the plot. Consider exploring how trust is specifically challenged\
+        \ by the cultural differences on the station. \n5. **Ending Hook:** The hook\
+        \ feels a bit generic. Try to make it more specific to Aria's character or\
+        \ the consequences of her actions in this case. \n\nIncorporating these elements\
+        \ will strengthen your outline and improve the overall narrative."
     model: gpt-4o-mini
     tools: []
     parameters:
@@ -312,60 +191,48 @@ interactions:
       extra_headers:
         User-Agent: Agents/Python 0.30.0
   response:
-    content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space station,\
-      \ *Nova Haven*, bustling with various alien cultures, featuring bioluminescent\
-      \ gardens, bustling marketplaces filled with interstellar goods, and advanced\
-      \ technologies such as teleportation devices and sentient AI assistants.\n\n\
-      #### Main Character:\n**Detective Lyra Quinn**  \n- **Background**: A former\
-      \ space pilot turned detective after a tragic accident claimed the lives of\
-      \ her squad during a botched mission. Haunted by guilt, Lyra seeks justice not\
-      \ just for others but as a way to absolve her past mistakes. She struggles with\
-      \ self-doubt, often questioning her instincts, which fuels her determination\
-      \ to prove herself in a male-dominated field.\n  \n#### Plot Outline:\n1. **Inciting\
-      \ Incident**: Dr. Kato, the leading scientist, is found dead in his lab before\
-      \ a significant unveiling of technology designed to enhance interstellar travel\
-      \ speed, potentially changing the future of space exploration.\n\n2. **Investigation\
-      \ Begins**: Detective Lyra is assigned to the case. As she examines Dr. Kato's\
-      \ lab, she discovers a hidden message suggesting he was close to uncovering\
-      \ a corporate embezzlement scheme that could threaten powerful entities. The\
-      \ potential implications resonate with her personal quest for justice.\n\n3.\
-      \ **Interrogating Suspects**:\n   - **Rival Scientist**: Dr. Verona, envious\
-      \ and ambitious, believes her work was overshadowed by Dr. Kato's innovations.\
-      \ Her motivations include a desperate desire for recognition and revenge.  \n\
-      \   - **Corporate Executive**: Kael Tharn, representing a conglomerate invested\
-      \ in Dr. Kato's technology, seeks to control the narrative and profits behind\
-      \ the invention. He harbors a deep-seated fear of exposure as his company’s\
-      \ illegal activities come to light.\n   - **Alien Informant**: Zax, a street-smart\
-      \ informant from an oppressed alien culture, has information on the corporate\
-      \ cover-up but struggles with loyalty to his people versus his need to survive.\n\
-      \n4. **Conflict**:\n   - **Internal Conflict for Lyra**: As she navigates the\
-      \ web of deceit, Lyra grapples with self-doubt and the memories of her past\
-      \ failure. This conflict intensifies when peers question her capabilities. A\
-      \ mentor’s skepticism forces her to confront her insecurities and ultimately\
-      \ drives her to trust her instincts more.\n\n5. **Twist**: Lyra uncovers that\
-      \ Dr. Kato was on the verge of creating a device to expose corporate corruption\
-      \ that could lead to a public outcry. The murder is not just about silence but\
-      \ about stopping the technology from falling into the hands of those who would\
-      \ abuse it.\n\n6. **Climax**: The impending sabotage involves sabotaging the\
-      \ station's core energy processor during Dr. Kato's memorial launch event, which\
-      \ would trigger a catastrophic chain reaction. Lyra races against time, coordinating\
-      \ with Zax and other allies to thwart the saboteurs in a thrilling showdown\
-      \ amidst the event, where trust becomes a matter of survival.\n\n7. **Resolution**:\
-      \ After a tense confrontation, Lyra successfully reveals the culprits. She presents\
-      \ evidence of the cover-up to the station’s council, ensuring justice for Dr.\
-      \ Kato and reclaiming her sense of purpose. The resolution allows her to begin\
-      \ healing from her past, finally embracing her role as a detective while acknowledging\
-      \ her personal journey.\n\n#### Themes:\n- Redemption and the quest for justice\n\
-      - The impact of guilt and trauma on self-identity\n- The intricacies of morality\
-      \ in a multicultural universe\n\nThis refined outline integrates character development\
-      \ and conflict, offering a deeper and more engaging narrative. Any additional\
-      \ feedback or specific elements you'd like to explore further?"
+    content: "**Title:** *Nebula Noir*\n\n**Revised Outline:**\n\n1. **Setting:**\
+      \ A sprawling, futuristic space station orbiting the vibrant, resource-rich\
+      \ planet of Xylaris—home to various alien species and technological marvels.\n\
+      \n2. **Protagonist:** Detective Aria Voss, a human known for her unique skill\
+      \ in decoding alien languages. Haunted by the mysterious disappearance of her\
+      \ sister, a former scientist on Xylaris, Aria is driven to prove her worth and\
+      \ ensure justice prevails in her sister’s honor.\n\n3. **Inciting Incident:**\
+      \ The leading scientist of the space station is found dead in his lab, crucial\
+      \ data regarding a groundbreaking energy source is missing, and Aria is tasked\
+      \ with solving the case.\n\n4. **Key Characters:**\n   - **Dr. Zorok:** An ambitious\
+      \ alien biochemist with a hidden agenda. He once worked with Aria’s sister and\
+      \ possesses a deep-seated guilt over her disappearance, which drives his actions.\n\
+      \   - **Captain Elara:** The head of security, who experienced betrayal in her\
+      \ past. Initially skeptical of Aria, she sees her own struggles mirrored in\
+      \ Aria’s quest for justice and slowly comes to trust her instincts.\n   - **Rinn:**\
+      \ A street-smart alien informant who trades secrets for protection. Rinn’s desperate\
+      \ circumstances motivate him to help Aria uncover the truth about the energy\
+      \ technology and the web of deceit surrounding it.\n\n5. **Conflict:** The stakes\
+      \ rise as Aria uncovers that the stolen technology poses a catastrophic risk—capable\
+      \ of creating energy weapons that could spark intergalactic war. This revelation\
+      \ heightens the tension as various factions on the station scramble for power.\n\
+      \n6. **Climax:** Aria decodes a hidden message from the dead scientist that\
+      \ uncovers a conspiracy involving multiple parties. Just as she prepares to\
+      \ confront the culprit, she learns that her sister's disappearance is interconnected\
+      \ with the conspiracy, intensifying her resolve to resolve both mysteries.\n\
+      \n7. **Resolution:** After a fierce confrontation, Aria uses her relationship\
+      \ with Captain Elara to secure a united front against the conspirators. They\
+      \ manage to prevent the technology’s misuse, restoring peace to the station,\
+      \ but the shadows of betrayal linger.\n\n8. **Theme:** The story explores trust\
+      \ across cultures—how cultural differences create barriers, yet shared trauma\
+      \ can unite. Aria’s journey reflects the idea that true understanding and trust\
+      \ come from vulnerability and confronting the past.\n\n9. **Ending Hook:** As\
+      \ Aria receives an encrypted message from an unknown source alluding to deeper\
+      \ conspiracies involving her sister's research, she realizes her fight for justice\
+      \ is far from over. This personal connection deepens her resolve and sets the\
+      \ stage for her next adventure."
     tool_calls: null
     token_usage:
-      input_tokens: 649
-      output_tokens: 749
+      input_tokens: 611
+      output_tokens: 554
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 14213.7
+    elapsed_ms: 6109.6
 - request:
     messages:
     - role: system
@@ -377,140 +244,81 @@ interactions:
     - role: user
       content: A detective story in space.
     - role: assistant
-      content: '### Title: "Starlight Shadows"
-
-
-        #### Setting:
-
-        A bustling space station orbiting a distant planet, vibrant with diverse alien
-        cultures and technologies.
-
-
-        #### Main Character:
-
-        Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-        methods and deep intuition.
-
-
-        #### Plot Outline:
-
-        1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-        his lab under mysterious circumstances, just days before unveiling a revolutionary
-        technology that could change interstellar travel.
-
-
-        2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-        a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy
-        involving powerful corporations.
-
-
-        3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-        corporate executives, and an unexpected alien informant—she uncovers a web
-        of secrets, lies, and rivalries.
-
-
-        4. **Twist**: Just when she thinks she has the killer''s identity figured
-        out, she discovers that Dr. Kato had been working on a top-secret project
-        that could expose government corruption, making the case even more dangerous.
-
-
-        5. **Climax**: Lyra races against time to stop an impending sabotage that
-        could lead to chaos on the space station and beyond, using her detective skills
-        to outsmart the real culprits.
-
-
-        6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-        revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-        legacy lives on.
-
-
-        #### Themes:
-
-        - The intersection of technology and morality
-
-        - The complexities of trust and betrayal in a multicultural environment
-
-        - The quest for truth in the shadows of space
-
-
-        This outline can be adjusted based on specific character dynamics or thematic
-        elements you''d like to explore further!'
+      content: "**Title:** *Nebula Noir*\n\n**Outline:**\n\n1. **Setting:** A futuristic\
+        \ space station orbiting a distant planet, rife with various alien species\
+        \ and advanced technology.\n\n2. **Protagonist:** Detective Aria Voss, a human\
+        \ with a talent for decoding alien languages and a sharp instinct for solving\
+        \ mysteries.\n\n3. **Inciting Incident:** The station's leading scientist\
+        \ is found dead in the lab, with crucial research data missing. Aria is called\
+        \ to investigate.\n\n4. **Key Characters:**\n   - **Dr. Zorok:** The lead\
+        \ scientist’s alien colleague who has a mysterious past.\n   - **Captain Elara:**\
+        \ The no-nonsense head of security who distrusts Aria’s methods.\n   - **Rinn:**\
+        \ A street-smart alien informant with connections to the underbelly of the\
+        \ space station.\n\n5. **Conflict:** As Aria investigates, she uncovers a\
+        \ web of corporate espionage, alien rivalries, and hidden agendas that lead\
+        \ her to question who she can trust.\n\n6. **Climax:** Aria discovers that\
+        \ the murder was part of a larger plan to steal groundbreaking technology\
+        \ that could upset the balance of power in the galaxy.\n\n7. **Resolution:**\
+        \ Using her linguistic skills, Aria deciphers a hidden message left by the\
+        \ victim, implicating the true mastermind. She apprehends the suspect, ensuring\
+        \ justice and restoring peace to the station.\n\n8. **Theme:** The complexities\
+        \ of trust and betrayal in a diverse, interconnected universe. \n\n9. **Ending\
+        \ Hook:** Just as peace returns, Aria receives a mysterious message hinting\
+        \ at another impending crisis in a distant star system, setting up for a potential\
+        \ sequel."
     - role: user
-      content: 'Feedback: The outline presents a solid premise, but it lacks depth
-        in character development and conflict. To improve it, consider the following
-        actionable feedback:
-
-        1. **Character Background**: Provide more background for Detective Lyra Quinn.
-        What are her personal stakes in this case? Does she have any past traumas
-        or motivations that influence her investigative approach?
-
-        2. **Antagonist Development**: Flesh out the motivations of the suspects and
-        the ultimate antagonist. What drives them to commit murder? Adding layers
-        to their characters can enhance the overall tension.
-
-        3. **World-building**: Expand on the space station’s environment. What specific
-        cultures or technologies are present? How do they influence the narrative
-        and the investigation?
-
-        4. **Conflict**: Introduce internal conflict for Lyra. Perhaps she faces doubt
-        from her peers or struggles with her own beliefs about justice.
-
-        5. **Climax Details**: The climax could benefit from more specificity—whatexactly
-        is the impending sabotage? How does it tie back to the central mystery?
-
-
-        Addressing these points will create a more compelling and engaging story.
-        Once revised, resubmit the outline for further evaluation.'
+      content: "Feedback: The outline offers an interesting premise with a setting\
+        \ and characters that have potential. However, there are several areas that\
+        \ need improvement:\n\n1. **Character Development:** Provide more background\
+        \ on Aria Voss and her motivations. What personal stakes does she have in\
+        \ solving the case?  \n2. **Conflict Clarity:** Clarify the specific stakes\
+        \ involved in the corporate espionage and how they directly affect the wider\
+        \ galaxy. This will help in ramping up the tension throughout the story. \
+        \ \n3. **Supporting Characters:** Expand on the roles and motivations of supporting\
+        \ characters, especially Dr. Zorok and Captain Elara. How do their pasts influence\
+        \ the investigation?  \n4. **Thematic Depth:** The theme should be more deeply\
+        \ woven into the plot. Consider exploring how trust is specifically challenged\
+        \ by the cultural differences on the station. \n5. **Ending Hook:** The hook\
+        \ feels a bit generic. Try to make it more specific to Aria's character or\
+        \ the consequences of her actions in this case. \n\nIncorporating these elements\
+        \ will strengthen your outline and improve the overall narrative."
     - role: assistant
-      content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space\
-        \ station, *Nova Haven*, bustling with various alien cultures, featuring bioluminescent\
-        \ gardens, bustling marketplaces filled with interstellar goods, and advanced\
-        \ technologies such as teleportation devices and sentient AI assistants.\n\
-        \n#### Main Character:\n**Detective Lyra Quinn**  \n- **Background**: A former\
-        \ space pilot turned detective after a tragic accident claimed the lives of\
-        \ her squad during a botched mission. Haunted by guilt, Lyra seeks justice\
-        \ not just for others but as a way to absolve her past mistakes. She struggles\
-        \ with self-doubt, often questioning her instincts, which fuels her determination\
-        \ to prove herself in a male-dominated field.\n  \n#### Plot Outline:\n1.\
-        \ **Inciting Incident**: Dr. Kato, the leading scientist, is found dead in\
-        \ his lab before a significant unveiling of technology designed to enhance\
-        \ interstellar travel speed, potentially changing the future of space exploration.\n\
-        \n2. **Investigation Begins**: Detective Lyra is assigned to the case. As\
-        \ she examines Dr. Kato's lab, she discovers a hidden message suggesting he\
-        \ was close to uncovering a corporate embezzlement scheme that could threaten\
-        \ powerful entities. The potential implications resonate with her personal\
-        \ quest for justice.\n\n3. **Interrogating Suspects**:\n   - **Rival Scientist**:\
-        \ Dr. Verona, envious and ambitious, believes her work was overshadowed by\
-        \ Dr. Kato's innovations. Her motivations include a desperate desire for recognition\
-        \ and revenge.  \n   - **Corporate Executive**: Kael Tharn, representing a\
-        \ conglomerate invested in Dr. Kato's technology, seeks to control the narrative\
-        \ and profits behind the invention. He harbors a deep-seated fear of exposure\
-        \ as his company’s illegal activities come to light.\n   - **Alien Informant**:\
-        \ Zax, a street-smart informant from an oppressed alien culture, has information\
-        \ on the corporate cover-up but struggles with loyalty to his people versus\
-        \ his need to survive.\n\n4. **Conflict**:\n   - **Internal Conflict for Lyra**:\
-        \ As she navigates the web of deceit, Lyra grapples with self-doubt and the\
-        \ memories of her past failure. This conflict intensifies when peers question\
-        \ her capabilities. A mentor’s skepticism forces her to confront her insecurities\
-        \ and ultimately drives her to trust her instincts more.\n\n5. **Twist**:\
-        \ Lyra uncovers that Dr. Kato was on the verge of creating a device to expose\
-        \ corporate corruption that could lead to a public outcry. The murder is not\
-        \ just about silence but about stopping the technology from falling into the\
-        \ hands of those who would abuse it.\n\n6. **Climax**: The impending sabotage\
-        \ involves sabotaging the station's core energy processor during Dr. Kato's\
-        \ memorial launch event, which would trigger a catastrophic chain reaction.\
-        \ Lyra races against time, coordinating with Zax and other allies to thwart\
-        \ the saboteurs in a thrilling showdown amidst the event, where trust becomes\
-        \ a matter of survival.\n\n7. **Resolution**: After a tense confrontation,\
-        \ Lyra successfully reveals the culprits. She presents evidence of the cover-up\
-        \ to the station’s council, ensuring justice for Dr. Kato and reclaiming her\
-        \ sense of purpose. The resolution allows her to begin healing from her past,\
-        \ finally embracing her role as a detective while acknowledging her personal\
-        \ journey.\n\n#### Themes:\n- Redemption and the quest for justice\n- The\
-        \ impact of guilt and trauma on self-identity\n- The intricacies of morality\
-        \ in a multicultural universe\n\nThis refined outline integrates character\
-        \ development and conflict, offering a deeper and more engaging narrative.\
-        \ Any additional feedback or specific elements you'd like to explore further?"
+      content: "**Title:** *Nebula Noir*\n\n**Revised Outline:**\n\n1. **Setting:**\
+        \ A sprawling, futuristic space station orbiting the vibrant, resource-rich\
+        \ planet of Xylaris—home to various alien species and technological marvels.\n\
+        \n2. **Protagonist:** Detective Aria Voss, a human known for her unique skill\
+        \ in decoding alien languages. Haunted by the mysterious disappearance of\
+        \ her sister, a former scientist on Xylaris, Aria is driven to prove her worth\
+        \ and ensure justice prevails in her sister’s honor.\n\n3. **Inciting Incident:**\
+        \ The leading scientist of the space station is found dead in his lab, crucial\
+        \ data regarding a groundbreaking energy source is missing, and Aria is tasked\
+        \ with solving the case.\n\n4. **Key Characters:**\n   - **Dr. Zorok:** An\
+        \ ambitious alien biochemist with a hidden agenda. He once worked with Aria’s\
+        \ sister and possesses a deep-seated guilt over her disappearance, which drives\
+        \ his actions.\n   - **Captain Elara:** The head of security, who experienced\
+        \ betrayal in her past. Initially skeptical of Aria, she sees her own struggles\
+        \ mirrored in Aria’s quest for justice and slowly comes to trust her instincts.\n\
+        \   - **Rinn:** A street-smart alien informant who trades secrets for protection.\
+        \ Rinn’s desperate circumstances motivate him to help Aria uncover the truth\
+        \ about the energy technology and the web of deceit surrounding it.\n\n5.\
+        \ **Conflict:** The stakes rise as Aria uncovers that the stolen technology\
+        \ poses a catastrophic risk—capable of creating energy weapons that could\
+        \ spark intergalactic war. This revelation heightens the tension as various\
+        \ factions on the station scramble for power.\n\n6. **Climax:** Aria decodes\
+        \ a hidden message from the dead scientist that uncovers a conspiracy involving\
+        \ multiple parties. Just as she prepares to confront the culprit, she learns\
+        \ that her sister's disappearance is interconnected with the conspiracy, intensifying\
+        \ her resolve to resolve both mysteries.\n\n7. **Resolution:** After a fierce\
+        \ confrontation, Aria uses her relationship with Captain Elara to secure a\
+        \ united front against the conspirators. They manage to prevent the technology’s\
+        \ misuse, restoring peace to the station, but the shadows of betrayal linger.\n\
+        \n8. **Theme:** The story explores trust across cultures—how cultural differences\
+        \ create barriers, yet shared trauma can unite. Aria’s journey reflects the\
+        \ idea that true understanding and trust come from vulnerability and confronting\
+        \ the past.\n\n9. **Ending Hook:** As Aria receives an encrypted message from\
+        \ an unknown source alluding to deeper conspiracies involving her sister's\
+        \ research, she realizes her fight for justice is far from over. This personal\
+        \ connection deepens her resolve and sets the stage for her next adventure."
     model: gpt-4o-mini
     tools: []
     parameters:
@@ -551,538 +359,18 @@ interactions:
             additionalProperties: false
           strict: true
   response:
-    content: '{"response":{"feedback":"The revised outline shows significant improvement
-      in character depth and conflict. Detective Lyra Quinn has a rich backstory that
-      enhances her motivation and connection to the case. The motivations of the antagonists
-      are more nuanced, adding tension to the narrative. The world-building elements
-      are vivid, and the specific details about the impending sabotage make the climax
-      clearer and more impactful. However, to further improve it, consider the following:
-      \n1. **Character Relationships**: Explore Lyra''s dynamics with her mentor or
-      colleagues. This will heighten the stakes and possibly add more layers to her
-      internal conflict. \n2. **Backstory Integration**: Weave Lyra''s past trauma
-      more seamlessly into the narrative, perhaps through flashbacks or present-day
-      challenges that echo her earlier failures. \n3. **Cultural Elements**: Provide
-      specific examples of how the alien cultures on the space station influence the
-      investigation or Lyra’s decisions. \n4. **Pacing**: Ensure the pacing allows
-      for tension buildup, especially during key moments leading up to the climax.
-      Consider how you might escalate conflicts or introduce new challenges as the
-      investigation unfolds. \nAddressing these aspects will further refine the outline.
-      Once revised, resubmit for final evaluation.","score":"needs_improvement"}}'
+    content: '{"response":{"feedback":"The revised outline significantly enhances
+      character development, conflict clarity, thematic depth, and the ending hook,
+      creating a more compelling narrative. The deeper motivation for Aria, along
+      with the complexities of her relationships with supporting characters, provides
+      a rich backdrop for the detective story. The stakes in the corporate espionage
+      plot are now clearer, adding tension throughout the outline. Overall, the revisions
+      effectively weave the theme of trust and betrayal into the fabric of the story,
+      providing a solid framework for the narrative. \n\nGreat job!","score":"pass"}}'
     tool_calls: null
     token_usage:
-      input_tokens: 1535
-      output_tokens: 260
+      input_tokens: 1302
+      output_tokens: 114
     model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 5940.7
-- request:
-    messages:
-    - role: system
-      content: You generate a very short story outline based on the user's input.
-        If there is any feedback provided, use it to improve the outline.
-    - role: user
-      content: A detective story in space.
-    - role: assistant
-      content: '### Title: "Starlight Shadows"
-
-
-        #### Setting:
-
-        A bustling space station orbiting a distant planet, vibrant with diverse alien
-        cultures and technologies.
-
-
-        #### Main Character:
-
-        Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-        methods and deep intuition.
-
-
-        #### Plot Outline:
-
-        1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-        his lab under mysterious circumstances, just days before unveiling a revolutionary
-        technology that could change interstellar travel.
-
-
-        2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-        a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy
-        involving powerful corporations.
-
-
-        3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-        corporate executives, and an unexpected alien informant—she uncovers a web
-        of secrets, lies, and rivalries.
-
-
-        4. **Twist**: Just when she thinks she has the killer''s identity figured
-        out, she discovers that Dr. Kato had been working on a top-secret project
-        that could expose government corruption, making the case even more dangerous.
-
-
-        5. **Climax**: Lyra races against time to stop an impending sabotage that
-        could lead to chaos on the space station and beyond, using her detective skills
-        to outsmart the real culprits.
-
-
-        6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-        revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-        legacy lives on.
-
-
-        #### Themes:
-
-        - The intersection of technology and morality
-
-        - The complexities of trust and betrayal in a multicultural environment
-
-        - The quest for truth in the shadows of space
-
-
-        This outline can be adjusted based on specific character dynamics or thematic
-        elements you''d like to explore further!'
-    - role: user
-      content: 'Feedback: The outline presents a solid premise, but it lacks depth
-        in character development and conflict. To improve it, consider the following
-        actionable feedback:
-
-        1. **Character Background**: Provide more background for Detective Lyra Quinn.
-        What are her personal stakes in this case? Does she have any past traumas
-        or motivations that influence her investigative approach?
-
-        2. **Antagonist Development**: Flesh out the motivations of the suspects and
-        the ultimate antagonist. What drives them to commit murder? Adding layers
-        to their characters can enhance the overall tension.
-
-        3. **World-building**: Expand on the space station’s environment. What specific
-        cultures or technologies are present? How do they influence the narrative
-        and the investigation?
-
-        4. **Conflict**: Introduce internal conflict for Lyra. Perhaps she faces doubt
-        from her peers or struggles with her own beliefs about justice.
-
-        5. **Climax Details**: The climax could benefit from more specificity—whatexactly
-        is the impending sabotage? How does it tie back to the central mystery?
-
-
-        Addressing these points will create a more compelling and engaging story.
-        Once revised, resubmit the outline for further evaluation.'
-    - role: assistant
-      content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space\
-        \ station, *Nova Haven*, bustling with various alien cultures, featuring bioluminescent\
-        \ gardens, bustling marketplaces filled with interstellar goods, and advanced\
-        \ technologies such as teleportation devices and sentient AI assistants.\n\
-        \n#### Main Character:\n**Detective Lyra Quinn**  \n- **Background**: A former\
-        \ space pilot turned detective after a tragic accident claimed the lives of\
-        \ her squad during a botched mission. Haunted by guilt, Lyra seeks justice\
-        \ not just for others but as a way to absolve her past mistakes. She struggles\
-        \ with self-doubt, often questioning her instincts, which fuels her determination\
-        \ to prove herself in a male-dominated field.\n  \n#### Plot Outline:\n1.\
-        \ **Inciting Incident**: Dr. Kato, the leading scientist, is found dead in\
-        \ his lab before a significant unveiling of technology designed to enhance\
-        \ interstellar travel speed, potentially changing the future of space exploration.\n\
-        \n2. **Investigation Begins**: Detective Lyra is assigned to the case. As\
-        \ she examines Dr. Kato's lab, she discovers a hidden message suggesting he\
-        \ was close to uncovering a corporate embezzlement scheme that could threaten\
-        \ powerful entities. The potential implications resonate with her personal\
-        \ quest for justice.\n\n3. **Interrogating Suspects**:\n   - **Rival Scientist**:\
-        \ Dr. Verona, envious and ambitious, believes her work was overshadowed by\
-        \ Dr. Kato's innovations. Her motivations include a desperate desire for recognition\
-        \ and revenge.  \n   - **Corporate Executive**: Kael Tharn, representing a\
-        \ conglomerate invested in Dr. Kato's technology, seeks to control the narrative\
-        \ and profits behind the invention. He harbors a deep-seated fear of exposure\
-        \ as his company’s illegal activities come to light.\n   - **Alien Informant**:\
-        \ Zax, a street-smart informant from an oppressed alien culture, has information\
-        \ on the corporate cover-up but struggles with loyalty to his people versus\
-        \ his need to survive.\n\n4. **Conflict**:\n   - **Internal Conflict for Lyra**:\
-        \ As she navigates the web of deceit, Lyra grapples with self-doubt and the\
-        \ memories of her past failure. This conflict intensifies when peers question\
-        \ her capabilities. A mentor’s skepticism forces her to confront her insecurities\
-        \ and ultimately drives her to trust her instincts more.\n\n5. **Twist**:\
-        \ Lyra uncovers that Dr. Kato was on the verge of creating a device to expose\
-        \ corporate corruption that could lead to a public outcry. The murder is not\
-        \ just about silence but about stopping the technology from falling into the\
-        \ hands of those who would abuse it.\n\n6. **Climax**: The impending sabotage\
-        \ involves sabotaging the station's core energy processor during Dr. Kato's\
-        \ memorial launch event, which would trigger a catastrophic chain reaction.\
-        \ Lyra races against time, coordinating with Zax and other allies to thwart\
-        \ the saboteurs in a thrilling showdown amidst the event, where trust becomes\
-        \ a matter of survival.\n\n7. **Resolution**: After a tense confrontation,\
-        \ Lyra successfully reveals the culprits. She presents evidence of the cover-up\
-        \ to the station’s council, ensuring justice for Dr. Kato and reclaiming her\
-        \ sense of purpose. The resolution allows her to begin healing from her past,\
-        \ finally embracing her role as a detective while acknowledging her personal\
-        \ journey.\n\n#### Themes:\n- Redemption and the quest for justice\n- The\
-        \ impact of guilt and trauma on self-identity\n- The intricacies of morality\
-        \ in a multicultural universe\n\nThis refined outline integrates character\
-        \ development and conflict, offering a deeper and more engaging narrative.\
-        \ Any additional feedback or specific elements you'd like to explore further?"
-    - role: user
-      content: "Feedback: The revised outline shows significant improvement in character\
-        \ depth and conflict. Detective Lyra Quinn has a rich backstory that enhances\
-        \ her motivation and connection to the case. The motivations of the antagonists\
-        \ are more nuanced, adding tension to the narrative. The world-building elements\
-        \ are vivid, and the specific details about the impending sabotage make the\
-        \ climax clearer and more impactful. However, to further improve it, consider\
-        \ the following: \n1. **Character Relationships**: Explore Lyra's dynamics\
-        \ with her mentor or colleagues. This will heighten the stakes and possibly\
-        \ add more layers to her internal conflict. \n2. **Backstory Integration**:\
-        \ Weave Lyra's past trauma more seamlessly into the narrative, perhaps through\
-        \ flashbacks or present-day challenges that echo her earlier failures. \n\
-        3. **Cultural Elements**: Provide specific examples of how the alien cultures\
-        \ on the space station influence the investigation or Lyra’s decisions. \n\
-        4. **Pacing**: Ensure the pacing allows for tension buildup, especially during\
-        \ key moments leading up to the climax. Consider how you might escalate conflicts\
-        \ or introduce new challenges as the investigation unfolds. \nAddressing these\
-        \ aspects will further refine the outline. Once revised, resubmit for final\
-        \ evaluation."
-    model: gpt-4o-mini
-    tools: []
-    parameters:
-      include: []
-      extra_headers:
-        User-Agent: Agents/Python 0.30.0
-  response:
-    content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space station,\
-      \ *Nova Haven*, known for its diverse alien cultures and advanced technologies.\
-      \ Features include bioluminescent gardens from the *Lunari*, bustling marketplaces\
-      \ showcasing rare goods from the *Nephari*, and the incorporation of virtual\
-      \ reality interfaces used by various species for communication and trade.\n\n\
-      #### Main Character:\n**Detective Lyra Quinn**  \n- **Background**: Once a promising\
-      \ space pilot, Lyra's career derailed after losing her squad during a mission.\
-      \ The guilt lingers, especially when she looks at her mentor, **Captain Joren**,\
-      \ a former investigator who sees potential in her but struggles with his own\
-      \ disappointment in her past. This relationship compounds her need to prove\
-      \ herself.\n\n#### Plot Outline:\n1. **Inciting Incident**: Renowned scientist\
-      \ Dr. Kato is found dead in his lab just before unveiling a groundbreaking technology\
-      \ that could revolutionize interstellar travel.\n\n2. **Investigation Begins**:\
-      \ Detective Lyra arrives at the scene, haunted by images of her past failures.\
-      \ As she examines Dr. Kato's lab, she finds a hidden message outlining corporate\
-      \ embezzlement. The stakes rise when she realizes that this invention could\
-      \ expose corruption she personally knows too well.\n\n3. **Character Relationships**:\n\
-      \   - **Mentor Dynamic**: Captain Joren’s disapproval adds pressure as he questions\
-      \ Lyra’s approach. Their tense conversations serve as a constant reminder of\
-      \ her past and compel her to confront her insecurities. His belief in her ultimately\
-      \ becomes a pivotal factor in her journey.\n   - **Colleague Conflict**: A fellow\
-      \ detective, Enzo, constantly undermines her findings due to her past, forcing\
-      \ Lyra to fight for her ideas. Their rivalry pushes her to dig deeper, escalating\
-      \ her need for redemption.\n\n4. **Cultural Elements**: Various alien cultures\
-      \ contribute to the investigation:\n   - The **Lunari**’s bioluminescent flora\
-      \ reveals hidden messages when struck by specific frequencies, aiding Lyra in\
-      \ decoding Dr. Kato’s notes.\n   - **Nephari traders**, known for their bargaining\
-      \ tactics, provide intel on corporate dealings outside of formal records, highlighting\
-      \ the complex web of underhanded negotiations.\n\n5. **Weaving Backstory**:\
-      \ Lyra faces frequent flashbacks during her investigation—images of her squad's\
-      \ final moments—and her interactions with Captain Joren echo these feelings\
-      \ of inadequacy. In challenging situations, she draws strength from her memories,\
-      \ reaffirming her commitment to justice.\n\n6. **Conflict**:\n   - **Internal\
-      \ Conflict for Lyra**: As she faces skepticism from colleagues and struggles\
-      \ with her self-doubt, Lyra’s determination is tested. A moment of crisis arises\
-      \ when she second-guesses her instincts in a crucial lead, triggering a flashback\
-      \ to her failed mission, making her question her ability to lead in high-pressure\
-      \ situations.\n\n7. **Climax**: Lyra discovers that sabotage of the core energy\
-      \ processor is set to occur during Dr. Kato’s memorial unveiling, orchestrated\
-      \ by Kael Tharn to suppress the new technology. The showdown unfolds in real-time\
-      \ as tensions rise: Lyra must balance defusing the sabotage while confronting\
-      \ Enzo, who has personal stakes tied to the corporate powers controlling the\
-      \ station.\n\n8. **Resolution**: Lyra successfully thwarts the sabotage after\
-      \ an intense confrontation, bringing the conspirators to justice. She exposes\
-      \ everything to the station's council, allowing Dr. Kato's legacy to influence\
-      \ future accountability. Their mentor-mentee dynamic evolves, as Joren acknowledges\
-      \ her growth, and she begins to reconcile her past while embracing her new role\
-      \ and future.\n\n#### Themes:\n- Redemption and the quest for justice\n- Processing\
-      \ trauma and learning to trust oneself\n- The complexities of personal and cultural\
-      \ identity in collaborative environments\n\nThis revision integrates character\
-      \ relationships, backstory, and cultural elements to heighten emotional stakes\
-      \ while ensuring a well-paced narrative. Let me know if you'd like further adjustments\
-      \ or additional aspects explored!"
-    tool_calls: null
-    token_usage:
-      input_tokens: 1650
-      output_tokens: 816
-    model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 13383.9
-- request:
-    messages:
-    - role: system
-      content: You evaluate a story outline and decide if it's good enough. If it's
-        not good enough, you provide feedback on what needs to be improved. Never
-        give it a pass on the first try; return ``needs_improvement`` with concrete,
-        actionable feedback. On the second attempt, if the outline has clearly incorporated
-        your earlier feedback, return ``pass`` — do not go for perfection.
-    - role: user
-      content: A detective story in space.
-    - role: assistant
-      content: '### Title: "Starlight Shadows"
-
-
-        #### Setting:
-
-        A bustling space station orbiting a distant planet, vibrant with diverse alien
-        cultures and technologies.
-
-
-        #### Main Character:
-
-        Detective Lyra Quinn, a sharp-witted human detective known for her unconventional
-        methods and deep intuition.
-
-
-        #### Plot Outline:
-
-        1. **Inciting Incident**: A prominent scientist, Dr. Kato, is found dead in
-        his lab under mysterious circumstances, just days before unveiling a revolutionary
-        technology that could change interstellar travel.
-
-
-        2. **Investigation Begins**: Detective Lyra is called to the scene. She discovers
-        a hidden message in Dr. Kato''s notebook that hints at a deeper conspiracy
-        involving powerful corporations.
-
-
-        3. **Interrogating Suspects**: As Lyra interviews various suspects—rival scientists,
-        corporate executives, and an unexpected alien informant—she uncovers a web
-        of secrets, lies, and rivalries.
-
-
-        4. **Twist**: Just when she thinks she has the killer''s identity figured
-        out, she discovers that Dr. Kato had been working on a top-secret project
-        that could expose government corruption, making the case even more dangerous.
-
-
-        5. **Climax**: Lyra races against time to stop an impending sabotage that
-        could lead to chaos on the space station and beyond, using her detective skills
-        to outsmart the real culprits.
-
-
-        6. **Resolution**: With the aid of newfound allies, Lyra confronts the conspirators,
-        revealing their motives and safely exposing the truth, ensuring that Dr. Kato''s
-        legacy lives on.
-
-
-        #### Themes:
-
-        - The intersection of technology and morality
-
-        - The complexities of trust and betrayal in a multicultural environment
-
-        - The quest for truth in the shadows of space
-
-
-        This outline can be adjusted based on specific character dynamics or thematic
-        elements you''d like to explore further!'
-    - role: user
-      content: 'Feedback: The outline presents a solid premise, but it lacks depth
-        in character development and conflict. To improve it, consider the following
-        actionable feedback:
-
-        1. **Character Background**: Provide more background for Detective Lyra Quinn.
-        What are her personal stakes in this case? Does she have any past traumas
-        or motivations that influence her investigative approach?
-
-        2. **Antagonist Development**: Flesh out the motivations of the suspects and
-        the ultimate antagonist. What drives them to commit murder? Adding layers
-        to their characters can enhance the overall tension.
-
-        3. **World-building**: Expand on the space station’s environment. What specific
-        cultures or technologies are present? How do they influence the narrative
-        and the investigation?
-
-        4. **Conflict**: Introduce internal conflict for Lyra. Perhaps she faces doubt
-        from her peers or struggles with her own beliefs about justice.
-
-        5. **Climax Details**: The climax could benefit from more specificity—whatexactly
-        is the impending sabotage? How does it tie back to the central mystery?
-
-
-        Addressing these points will create a more compelling and engaging story.
-        Once revised, resubmit the outline for further evaluation.'
-    - role: assistant
-      content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space\
-        \ station, *Nova Haven*, bustling with various alien cultures, featuring bioluminescent\
-        \ gardens, bustling marketplaces filled with interstellar goods, and advanced\
-        \ technologies such as teleportation devices and sentient AI assistants.\n\
-        \n#### Main Character:\n**Detective Lyra Quinn**  \n- **Background**: A former\
-        \ space pilot turned detective after a tragic accident claimed the lives of\
-        \ her squad during a botched mission. Haunted by guilt, Lyra seeks justice\
-        \ not just for others but as a way to absolve her past mistakes. She struggles\
-        \ with self-doubt, often questioning her instincts, which fuels her determination\
-        \ to prove herself in a male-dominated field.\n  \n#### Plot Outline:\n1.\
-        \ **Inciting Incident**: Dr. Kato, the leading scientist, is found dead in\
-        \ his lab before a significant unveiling of technology designed to enhance\
-        \ interstellar travel speed, potentially changing the future of space exploration.\n\
-        \n2. **Investigation Begins**: Detective Lyra is assigned to the case. As\
-        \ she examines Dr. Kato's lab, she discovers a hidden message suggesting he\
-        \ was close to uncovering a corporate embezzlement scheme that could threaten\
-        \ powerful entities. The potential implications resonate with her personal\
-        \ quest for justice.\n\n3. **Interrogating Suspects**:\n   - **Rival Scientist**:\
-        \ Dr. Verona, envious and ambitious, believes her work was overshadowed by\
-        \ Dr. Kato's innovations. Her motivations include a desperate desire for recognition\
-        \ and revenge.  \n   - **Corporate Executive**: Kael Tharn, representing a\
-        \ conglomerate invested in Dr. Kato's technology, seeks to control the narrative\
-        \ and profits behind the invention. He harbors a deep-seated fear of exposure\
-        \ as his company’s illegal activities come to light.\n   - **Alien Informant**:\
-        \ Zax, a street-smart informant from an oppressed alien culture, has information\
-        \ on the corporate cover-up but struggles with loyalty to his people versus\
-        \ his need to survive.\n\n4. **Conflict**:\n   - **Internal Conflict for Lyra**:\
-        \ As she navigates the web of deceit, Lyra grapples with self-doubt and the\
-        \ memories of her past failure. This conflict intensifies when peers question\
-        \ her capabilities. A mentor’s skepticism forces her to confront her insecurities\
-        \ and ultimately drives her to trust her instincts more.\n\n5. **Twist**:\
-        \ Lyra uncovers that Dr. Kato was on the verge of creating a device to expose\
-        \ corporate corruption that could lead to a public outcry. The murder is not\
-        \ just about silence but about stopping the technology from falling into the\
-        \ hands of those who would abuse it.\n\n6. **Climax**: The impending sabotage\
-        \ involves sabotaging the station's core energy processor during Dr. Kato's\
-        \ memorial launch event, which would trigger a catastrophic chain reaction.\
-        \ Lyra races against time, coordinating with Zax and other allies to thwart\
-        \ the saboteurs in a thrilling showdown amidst the event, where trust becomes\
-        \ a matter of survival.\n\n7. **Resolution**: After a tense confrontation,\
-        \ Lyra successfully reveals the culprits. She presents evidence of the cover-up\
-        \ to the station’s council, ensuring justice for Dr. Kato and reclaiming her\
-        \ sense of purpose. The resolution allows her to begin healing from her past,\
-        \ finally embracing her role as a detective while acknowledging her personal\
-        \ journey.\n\n#### Themes:\n- Redemption and the quest for justice\n- The\
-        \ impact of guilt and trauma on self-identity\n- The intricacies of morality\
-        \ in a multicultural universe\n\nThis refined outline integrates character\
-        \ development and conflict, offering a deeper and more engaging narrative.\
-        \ Any additional feedback or specific elements you'd like to explore further?"
-    - role: user
-      content: "Feedback: The revised outline shows significant improvement in character\
-        \ depth and conflict. Detective Lyra Quinn has a rich backstory that enhances\
-        \ her motivation and connection to the case. The motivations of the antagonists\
-        \ are more nuanced, adding tension to the narrative. The world-building elements\
-        \ are vivid, and the specific details about the impending sabotage make the\
-        \ climax clearer and more impactful. However, to further improve it, consider\
-        \ the following: \n1. **Character Relationships**: Explore Lyra's dynamics\
-        \ with her mentor or colleagues. This will heighten the stakes and possibly\
-        \ add more layers to her internal conflict. \n2. **Backstory Integration**:\
-        \ Weave Lyra's past trauma more seamlessly into the narrative, perhaps through\
-        \ flashbacks or present-day challenges that echo her earlier failures. \n\
-        3. **Cultural Elements**: Provide specific examples of how the alien cultures\
-        \ on the space station influence the investigation or Lyra’s decisions. \n\
-        4. **Pacing**: Ensure the pacing allows for tension buildup, especially during\
-        \ key moments leading up to the climax. Consider how you might escalate conflicts\
-        \ or introduce new challenges as the investigation unfolds. \nAddressing these\
-        \ aspects will further refine the outline. Once revised, resubmit for final\
-        \ evaluation."
-    - role: assistant
-      content: "### Title: \"Starlight Shadows\"\n\n#### Setting:\nA vibrant space\
-        \ station, *Nova Haven*, known for its diverse alien cultures and advanced\
-        \ technologies. Features include bioluminescent gardens from the *Lunari*,\
-        \ bustling marketplaces showcasing rare goods from the *Nephari*, and the\
-        \ incorporation of virtual reality interfaces used by various species for\
-        \ communication and trade.\n\n#### Main Character:\n**Detective Lyra Quinn**\
-        \  \n- **Background**: Once a promising space pilot, Lyra's career derailed\
-        \ after losing her squad during a mission. The guilt lingers, especially when\
-        \ she looks at her mentor, **Captain Joren**, a former investigator who sees\
-        \ potential in her but struggles with his own disappointment in her past.\
-        \ This relationship compounds her need to prove herself.\n\n#### Plot Outline:\n\
-        1. **Inciting Incident**: Renowned scientist Dr. Kato is found dead in his\
-        \ lab just before unveiling a groundbreaking technology that could revolutionize\
-        \ interstellar travel.\n\n2. **Investigation Begins**: Detective Lyra arrives\
-        \ at the scene, haunted by images of her past failures. As she examines Dr.\
-        \ Kato's lab, she finds a hidden message outlining corporate embezzlement.\
-        \ The stakes rise when she realizes that this invention could expose corruption\
-        \ she personally knows too well.\n\n3. **Character Relationships**:\n   -\
-        \ **Mentor Dynamic**: Captain Joren’s disapproval adds pressure as he questions\
-        \ Lyra’s approach. Their tense conversations serve as a constant reminder\
-        \ of her past and compel her to confront her insecurities. His belief in her\
-        \ ultimately becomes a pivotal factor in her journey.\n   - **Colleague Conflict**:\
-        \ A fellow detective, Enzo, constantly undermines her findings due to her\
-        \ past, forcing Lyra to fight for her ideas. Their rivalry pushes her to dig\
-        \ deeper, escalating her need for redemption.\n\n4. **Cultural Elements**:\
-        \ Various alien cultures contribute to the investigation:\n   - The **Lunari**’s\
-        \ bioluminescent flora reveals hidden messages when struck by specific frequencies,\
-        \ aiding Lyra in decoding Dr. Kato’s notes.\n   - **Nephari traders**, known\
-        \ for their bargaining tactics, provide intel on corporate dealings outside\
-        \ of formal records, highlighting the complex web of underhanded negotiations.\n\
-        \n5. **Weaving Backstory**: Lyra faces frequent flashbacks during her investigation—images\
-        \ of her squad's final moments—and her interactions with Captain Joren echo\
-        \ these feelings of inadequacy. In challenging situations, she draws strength\
-        \ from her memories, reaffirming her commitment to justice.\n\n6. **Conflict**:\n\
-        \   - **Internal Conflict for Lyra**: As she faces skepticism from colleagues\
-        \ and struggles with her self-doubt, Lyra’s determination is tested. A moment\
-        \ of crisis arises when she second-guesses her instincts in a crucial lead,\
-        \ triggering a flashback to her failed mission, making her question her ability\
-        \ to lead in high-pressure situations.\n\n7. **Climax**: Lyra discovers that\
-        \ sabotage of the core energy processor is set to occur during Dr. Kato’s\
-        \ memorial unveiling, orchestrated by Kael Tharn to suppress the new technology.\
-        \ The showdown unfolds in real-time as tensions rise: Lyra must balance defusing\
-        \ the sabotage while confronting Enzo, who has personal stakes tied to the\
-        \ corporate powers controlling the station.\n\n8. **Resolution**: Lyra successfully\
-        \ thwarts the sabotage after an intense confrontation, bringing the conspirators\
-        \ to justice. She exposes everything to the station's council, allowing Dr.\
-        \ Kato's legacy to influence future accountability. Their mentor-mentee dynamic\
-        \ evolves, as Joren acknowledges her growth, and she begins to reconcile her\
-        \ past while embracing her new role and future.\n\n#### Themes:\n- Redemption\
-        \ and the quest for justice\n- Processing trauma and learning to trust oneself\n\
-        - The complexities of personal and cultural identity in collaborative environments\n\
-        \nThis revision integrates character relationships, backstory, and cultural\
-        \ elements to heighten emotional stakes while ensuring a well-paced narrative.\
-        \ Let me know if you'd like further adjustments or additional aspects explored!"
-    model: gpt-4o-mini
-    tools: []
-    parameters:
-      include: []
-      extra_headers:
-        User-Agent: Agents/Python 0.30.0
-      text:
-        format:
-          type: json_schema
-          name: final_output
-          schema:
-            $defs:
-              EvaluationFeedback:
-                properties:
-                  feedback:
-                    title: Feedback
-                    type: string
-                  score:
-                    enum:
-                    - pass
-                    - needs_improvement
-                    - fail
-                    title: Score
-                    type: string
-                required:
-                - feedback
-                - score
-                title: EvaluationFeedback
-                type: object
-                additionalProperties: false
-            properties:
-              response:
-                $ref: '#/$defs/EvaluationFeedback'
-            required:
-            - response
-            title: OutputType
-            type: object
-            additionalProperties: false
-          strict: true
-  response:
-    content: '{"response":{"feedback":"The revised outline demonstrates a strong understanding
-      of character dynamics, pacing, and thematic depth. Detective Lyra Quinn has
-      clear relationships that enhance her internal conflict, and her backstory is
-      integrated effectively throughout. The cultural elements contribute notably
-      to the narrative, influencing both the investigation and Lyra’s decisions. The
-      pacing surrounding the lead-up to the climax escalates tension appropriately,
-      providing a solid flow to the story.  \n\nHowever, there are still a few minor
-      points to consider for optimal engagement:\n1. **Supporting Characters**: While
-      Joren and Enzo are well-developed, consider adding a few minor characters to
-      enrich the support and tension. For example, allies who offer comic relief or
-      alternative perspectives might help balance the story''s heavier themes.  \n2.
-      **Foreshadowing**: To heighten the suspense, think about how to introduce elements
-      earlier in the narrative that foreshadow the conflict or sabotage. This could
-      create a stronger buildup as readers anticipate the climax.  \n3. **Emotional
-      Resolution**: While the resolution addresses the narrative''s main conflicts,
-      an emotional beat that consolidates Lyra''s growth—perhaps a symbolic reconciliation
-      with her past—could provide a satisfying closure. \n\nOverall, the outline is
-      strong and engaging. Addressing these points will refine it further, but it
-      shows excellent promise!","score":"pass"}}'
-    tool_calls: null
-    token_usage:
-      input_tokens: 2603
-      output_tokens: 283
-    model: gpt-4o-mini-2024-07-18
-    elapsed_ms: 5396.2
+    elapsed_ms: 2508.7
 tool_executions: []
