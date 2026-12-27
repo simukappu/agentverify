@@ -1,0 +1,11 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "agentverify",
+  "description": "pytest plugin for AI agents: test them deterministically in CI with recorded cassettes, measure them on the live model (pass rates, cost per task), and verify their runs against rules (temporal rules, Dogwood and Cedar policies).",
+  "excludeFolders": ["tests", "benchmarks", ".github"],
+  "excludeFiles": ["CHANGELOG.md", "CONTRIBUTING.md"],
+  "rules": [
+    "In CI, replay cassettes with pytest --cassette-mode=replay so a missing cassette fails instead of calling the API.",
+    "Measuring (live runs, cost per task, faults, judge calibration) and runtime verification are provisional until 1.1; the assertions, cassettes, ExecutionResult, adapters, and from_otel are stable in 1.x."
+  ]
+}
