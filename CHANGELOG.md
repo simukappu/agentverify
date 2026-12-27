@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
-- **`from_otel`** keeps results and errors with the matching call ID when the same tool is called more than once and an earlier span or ID is missing.
+- **`from_otel` keeps each tool result and error with the call whose ID it carries**, when the same tool is called more than once and an earlier span or ID is missing. Thanks to @DX39062 ([#30](https://github.com/simukappu/agentverify/pull/30)).
 
 ## 1.0.0rc7 (2026-12-25)
 
