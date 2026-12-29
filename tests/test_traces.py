@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -287,6 +288,57 @@ class TestFormats:
         lines = tmp_path / "traces.jsonl"
         lines.write_text(json.dumps(document) + "\n\n" + json.dumps({"resourceSpans": []}) + "\n")
         assert len(from_otel(single)) == len(from_otel(str(lines))) == 2
+
+    # A tool span and the next model call a few nanoseconds apart, as Microsoft Agent Framework writes them
+    # with message capture off (#7): no call ID links the tool to a chat, so the start times decide.
+    _BASE = 1_790_000_000_000_000_000  # Unix nanoseconds, where a float millisecond cannot tell 100 ns apart
+
+    @classmethod
+    def _ns_spans(cls, gap, form):
+        times = {"agent": (0, 60_000_000), "chat1": (10_000_000, 20_000_000), "tool": (30_000_000, 30_000_000), "chat2": (30_000_000 + gap, 50_000_000)}
+        attributes = {
+            "agent": {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "demo"},
+            "chat1": {"gen_ai.operation.name": "chat"},
+            "tool": {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "double", "gen_ai.tool.call.id": "call_1"},
+            "chat2": {"gen_ai.operation.name": "chat"},
+        }
+        ids = {"agent": 1, "chat1": 2, "tool": 3, "chat2": 4}
+        spans = []
+        for name, (start, end) in times.items():
+            start, end, parent = cls._BASE + start, cls._BASE + end, None if name == "agent" else 1
+            if form == "otlp":
+                spans.append({"traceId": "1" * 32, "spanId": f"{ids[name]:016x}", "parentSpanId": f"{parent:016x}" if parent else "", "name": name,
+                              "startTimeUnixNano": str(start), "endTimeUnixNano": str(end),
+                              "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in attributes[name].items()]})
+            elif form == "sdk":
+                spans.append(SimpleNamespace(name=name, context=SimpleNamespace(trace_id=1, span_id=ids[name]), parent=SimpleNamespace(span_id=parent) if parent else None,
+                                             status=None, start_time=start, end_time=end, attributes=attributes[name], events=[]))
+            else:
+                iso = lambda ns: datetime.fromtimestamp(ns // 1_000_000_000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{ns % 1_000_000_000:09d}Z"  # noqa: E731
+                spans.append({"name": name, "context": {"trace_id": "t", "span_id": str(ids[name])}, "parent_id": str(parent) if parent else None,
+                              "start_time": iso(start), "end_time": iso(end), "attributes": attributes[name]})
+        return {"resourceSpans": [{"scopeSpans": [{"spans": spans}]}]} if form == "otlp" else spans
+
+    @pytest.mark.parametrize("form", ["otlp", "sdk", "to_json"])
+    @pytest.mark.parametrize("gap", [1, 100])
+    def test_a_tool_stays_with_the_model_call_before_it_by_nanoseconds(self, form, gap):
+        [result] = from_otel(self._ns_spans(gap, form))
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [["double"], []]
+        assert [step.duration_ms for step in result.steps] == [10.0, pytest.approx(20.0 - gap / 1e6)]
+        assert result.duration_ms == 60.0
+
+    def test_iso_times_keep_every_fraction_digit(self):
+        from agentverify.traces import _iso_ns
+
+        whole = _iso_ns("2026-12-29T10:00:00Z")
+        assert _iso_ns("2026-12-29T10:00:00.000000001Z") - whole == 1
+        assert _iso_ns("2026-12-29T10:00:00,6Z") - whole == 600_000_000  # ISO 8601 allows a comma too
+        assert _iso_ns("2026-12-29T19:00:00.5+09:00") - whole == 500_000_000
+
+    @pytest.mark.parametrize("form", ["otlp", "sdk", "to_json"])
+    def test_a_tool_that_starts_with_a_model_call_goes_to_that_call(self, form):
+        [result] = from_otel(self._ns_spans(0, form))
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [[], ["double"]]
 
     def test_odd_inputs(self):
         assert from_otel([]) == []

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **`from_otel` orders spans by integer nanoseconds**, so a tool span less than a microsecond before the next model call stays with the step that called it. Float milliseconds made them equal. Thanks to @Neomundi-Labs for the reduced case ([#7](https://github.com/simukappu/agentverify/issues/7)).
+
 ## 1.0.0 (2026-12-27)
 
 The first stable release: what [docs/compatibility.md](docs/compatibility.md) lists as stable follows semantic versioning across 1.x.

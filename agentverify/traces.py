@@ -33,8 +33,9 @@ class _Span:
     span_id: str
     parent_id: str | None
     name: str
-    start: float
-    end: float
+    # Unix nanoseconds, kept as integers: a float millisecond at today's epoch cannot tell apart starts under ~0.24 µs apart.
+    start: int
+    end: int
     error: bool
     attributes: dict[str, Any] = field(default_factory=dict)
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
@@ -128,20 +129,22 @@ def _from_otlp(span: dict[str, Any]) -> _Span:
         span_id=span.get("spanId", ""),
         parent_id=span.get("parentSpanId") or None,
         name=span.get("name", ""),
-        start=int(span.get("startTimeUnixNano", 0)) / 1e6,
-        end=int(span.get("endTimeUnixNano") or span.get("startTimeUnixNano", 0)) / 1e6,
+        start=int(span.get("startTimeUnixNano", 0)),
+        end=int(span.get("endTimeUnixNano") or span.get("startTimeUnixNano", 0)),
         error=status.get("code") in (2, "STATUS_CODE_ERROR"),
         attributes=_otlp_attributes(span.get("attributes", [])),
         events=[(e.get("name", ""), _otlp_attributes(e.get("attributes", []))) for e in span.get("events", [])],
     )
 
 
-def _iso_ms(value: Any) -> float:
+def _iso_ns(value: Any) -> int:
+    """Unix nanoseconds from ISO 8601 text, with every fraction digit an exporter writes (up to 9)."""
     if isinstance(value, str):
-        # Python 3.10 reads only 3 or 6 fractional digits; exporters write up to 9.
-        value = re.sub(r"\.(\d+)", lambda m: "." + m.group(1)[:6].ljust(6, "0"), value.replace("Z", "+00:00"), count=1)
-        return datetime.fromisoformat(value).timestamp() * 1000
-    return 0.0
+        fraction = re.search(r"[.,](\d+)", value)
+        # Whole seconds are exact as a float timestamp; the fraction is added as an integer.
+        seconds = round(datetime.fromisoformat(re.sub(r"[.,]\d+", "", value.replace("Z", "+00:00"), count=1)).timestamp())
+        return seconds * 1_000_000_000 + (int(fraction.group(1)[:9].ljust(9, "0")) if fraction else 0)
+    return 0
 
 
 def _from_dict(span: dict[str, Any]) -> _Span:
@@ -153,8 +156,8 @@ def _from_dict(span: dict[str, Any]) -> _Span:
         span_id=str(context.get("span_id", "")),
         parent_id=span.get("parent_id") or None,
         name=span.get("name", ""),
-        start=_iso_ms(span.get("start_time")),
-        end=_iso_ms(span.get("end_time") or span.get("start_time")),
+        start=_iso_ns(span.get("start_time")),
+        end=_iso_ns(span.get("end_time") or span.get("start_time")),
         error=status.get("status_code") == "ERROR",
         attributes=dict(span.get("attributes") or {}),
         events=[(e.get("name", ""), dict(e.get("attributes") or {})) for e in span.get("events") or []],
@@ -170,8 +173,8 @@ def _from_sdk(span: Any) -> _Span:
         span_id=format(span.context.span_id, "016x"),
         parent_id=format(parent.span_id, "016x") if parent is not None else None,
         name=span.name,
-        start=(span.start_time or 0) / 1e6,
-        end=(span.end_time or span.start_time or 0) / 1e6,
+        start=int(span.start_time or 0),
+        end=int(span.end_time or span.start_time or 0),
         error=code == "ERROR",
         attributes=dict(span.attributes or {}),
         events=[(e.name, dict(e.attributes or {})) for e in span.events or []],
@@ -423,7 +426,7 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
                 tool_results=results,
                 tool_results_meta=meta or None,
                 output=output,
-                duration_ms=span.end - span.start,
+                duration_ms=(span.end - span.start) / 1e6,
                 token_usage=_usage(span),
                 input_context=_input_context(span),
                 model=_model(span),
@@ -439,7 +442,7 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
         for usage in usages:
             token_usage = usage if token_usage is None else token_usage + usage
     roots = [s for s in spans if s.parent_id is None or s.parent_id not in by_id]
-    duration = max(r.end for r in roots) - min(r.start for r in roots) if roots else None
+    duration = (max(r.end for r in roots) - min(r.start for r in roots)) / 1e6 if roots else None
     # The answer is the outer agent's: an agent called as a tool answers its caller, not the user.
     final_output = next((s.output for s, inner in zip(reversed(steps), reversed(nested)) if s.output and not inner), None)
     result = ExecutionResult(
