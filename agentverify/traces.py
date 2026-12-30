@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import warnings
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -70,7 +71,12 @@ def from_otel(source: Any) -> list[ExecutionResult]:
     for span in spans:
         traces.setdefault(span.trace_id, []).append(span)
     ordered = sorted(traces.values(), key=lambda group: min(s.start for s in group))
-    return [_trace_to_result(sorted(group, key=lambda s: s.start)) for group in ordered]
+    # Spans that start together keep the order they ended in, then the input's (the order SDK spans finished in).
+    # A loop, not a comprehension: on Python 3.11 a comprehension is a frame of its own, which would move the warnings' stacklevel.
+    results = []
+    for group in ordered:
+        results.append(_trace_to_result(sorted(group, key=lambda s: (s.start, s.end))))
+    return results
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +136,7 @@ def _from_otlp(span: dict[str, Any]) -> _Span:
         parent_id=span.get("parentSpanId") or None,
         name=span.get("name", ""),
         start=int(span.get("startTimeUnixNano", 0)),
-        end=int(span.get("endTimeUnixNano") or span.get("startTimeUnixNano", 0)),
+        end=int(span.get("endTimeUnixNano") or 0) or int(span.get("startTimeUnixNano", 0)),  # "0" is no end time
         error=status.get("code") in (2, "STATUS_CODE_ERROR"),
         attributes=_otlp_attributes(span.get("attributes", [])),
         events=[(e.get("name", ""), _otlp_attributes(e.get("attributes", []))) for e in span.get("events", [])],
@@ -371,6 +377,7 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
     # A model call wrapped in another inference span (Google ADK's call_llm around generate_content) is one call.
     inference = [s for s in spans if s.is_inference and not any(a.is_inference for a in _ancestors(s, by_id))]
     tools = [s for s in spans if s.is_tool]
+    tool_ids = {t.attributes.get("gen_ai.tool.call.id") for t in tools} - {None, ""}
     agent_spans = [_agent_span(s, by_id) for s in inference]
     outputs = [_output(s, by_id.get(s.parent_id or "")) for s in inference]
 
@@ -381,10 +388,7 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
     for tool_span in tools:
         index = owner_by_id.get(tool_span.attributes.get("gen_ai.tool.call.id"))
         if index is None and inference:
-            agent = _agent_span(tool_span, by_id)
-            earlier = [i for i, s in enumerate(inference) if s.start <= tool_span.start]
-            same_agent = [i for i in earlier if agent_spans[i] is agent]
-            index = (same_agent or earlier or [0])[-1]
+            index = _owner_by_time(tool_span, inference, agent_spans, _agent_span(tool_span, by_id), by_id, outputs, tool_ids, assigned, owner_by_id)
         if index is not None:
             assigned[index].append(tool_span)
 
@@ -455,6 +459,59 @@ def _trace_to_result(spans: list[_Span]) -> ExecutionResult:
     if token_usage is None and usages:
         result._reported_tokens = sum(u.total_tokens for u in usages)
     return result
+
+
+def _owner_by_time(
+    tool_span: _Span,
+    inference: list[_Span],
+    agent_spans: list[_Span | None],
+    agent: _Span | None,
+    by_id: dict[str, _Span],
+    outputs: list[tuple[Any, list[tuple[ToolCall, Any]]]],
+    tool_ids: set[Any],
+    assigned: dict[int, list[_Span]],
+    requested: dict[Any, int],
+) -> int:
+    """The model call a tool span with no matching call ID belongs to: the call it is nested in, or else by time.
+
+    A call cannot ask for a tool in the instant it starts, so the owner is the latest call that started before the
+    tool, and only if there is none, the first to end of the calls that started with it. The tool's own agent comes
+    first (parallel agents interleave in time). Where the times leave more than one call possible, it warns.
+    """
+    ancestors = {a.span_id for a in _ancestors(tool_span, by_id)}
+    nested = [i for i, s in enumerate(inference) if s.span_id in ancestors]
+    if nested:
+        return nested[-1]
+    mine = [i for i, s in enumerate(inference) if agent_spans[i] is agent]
+    for group in (mine, range(len(inference))):
+        before = [i for i in group if inference[i].start < tool_span.start]
+        tied = [i for i in group if inference[i].start == tool_span.start]
+        if not before and not tied:
+            continue
+        # Either could have asked for the tool: calls before it that started in the same tick, calls with it that
+        # also ended together, or a call that started and ended in the tool's own tick after an earlier one.
+        if before:
+            alike = [i for i in before if inference[i].start == inference[before[-1]].start]
+        else:
+            alike = [i for i in tied if inference[i].end == inference[tied[0]].end]
+        # A call whose output names the tool asked for it, even one that started with the tool; otherwise the first to end.
+        # The call's ID must not say otherwise: none, or, for a tool span without one, an ID no other tool span carries.
+        own_id = tool_span.attributes.get("gen_ai.tool.call.id")
+        fits = lambda call_id: not call_id or (not own_id and call_id not in tool_ids)  # noqa: E731
+        # A request another tool span already took is used up.
+        name = _tool_name(tool_span)
+        by_time = lambda t: t.attributes.get("gen_ai.tool.call.id") not in requested  # noqa: E731
+        names = lambda i: sum(call.name == name and fits(call_id) for call, call_id in outputs[i][1]) > sum(_tool_name(t) == name and by_time(t) for t in assigned[i])  # noqa: E731
+        others = [i for i in tied if i not in alike]
+        index = next((i for i in alike + others if names(i)), alike[0])
+        if len(alike) > 1 or index != alike[0] or (before and any(inference[i].end <= tool_span.start for i in tied)):
+            warnings.warn(
+                f"from_otel: the tool span {tool_span.name!r} could belong to more than one model call by their times, "
+                "so it was matched to the earliest that fits. A call ID on both the tool span and the model call matches it exactly.",
+                stacklevel=4,
+            )
+        return index
+    return 0
 
 
 def _handoffs(steps: list[Step], agent_spans: list[_Span | None], nested: list[bool], by_id: dict[str, _Span]) -> list[Any]:

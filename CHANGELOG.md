@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- **`from_otel` gives a tool span that starts with the next model call to the call before it**, or to a call whose output names the tool, and warns when the times leave more than one call possible ([#7](https://github.com/simukappu/agentverify/issues/7)).
+- **An OTLP end time of `"0"` counts as no end time** in `from_otel`, not as a negative duration.
+
 ## 1.0.1 (2026-12-29)
 
 ### Bug Fixes

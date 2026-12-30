@@ -336,9 +336,199 @@ class TestFormats:
         assert _iso_ns("2026-12-29T19:00:00.5+09:00") - whole == 500_000_000
 
     @pytest.mark.parametrize("form", ["otlp", "sdk", "to_json"])
-    def test_a_tool_that_starts_with_a_model_call_goes_to_that_call(self, form):
+    def test_a_tool_that_starts_with_the_next_model_call_goes_to_the_one_before(self, form):
+        # Microsoft Agent Framework on Windows often gives both the same integer nanosecond (#7).
         [result] = from_otel(self._ns_spans(0, form))
-        assert [[call.name for call in step.tool_calls] for step in result.steps] == [[], ["double"]]
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [["double"], []]
+
+    @staticmethod
+    def _tied(chat1_end, chat2_end):
+        """Both chats and the tool start in the same nanosecond; the agent span starts earlier."""
+        t = 1_790_000_000_030_000_000
+        def sdk(name, span_id, start, end, attributes, parent=1):
+            return SimpleNamespace(name=name, context=SimpleNamespace(trace_id=1, span_id=span_id), parent=SimpleNamespace(span_id=parent) if parent else None,
+                                   status=None, start_time=start, end_time=end, attributes=attributes, events=[])
+        return [
+            sdk("invoke_agent", 1, t - 50, t + 100, {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "demo"}, parent=None),
+            sdk("chat", 2, t, t + chat1_end, {"gen_ai.operation.name": "chat"}),
+            sdk("execute_tool", 3, t, t, {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "double", "gen_ai.tool.call.id": "call_1"}),
+            sdk("chat", 4, t, t + chat2_end, {"gen_ai.operation.name": "chat", "gen_ai.output.messages": json.dumps([{"parts": [{"type": "text", "content": "4"}]}])}),
+        ]
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_calls_that_start_together_keep_the_order_they_ended_in(self, reverse, recwarn):
+        spans = self._tied(0, 50)
+        [result] = from_otel(spans[::-1] if reverse else spans)
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [["double"], []]
+        assert result.final_output == "4" and not [w for w in recwarn if "from_otel" in str(w.message)]
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_calls_that_times_cannot_tell_apart_warn(self, reverse):
+        spans = self._tied(0, 0)
+        with pytest.warns(UserWarning, match="call ID on both") as caught:
+            [result] = from_otel(spans[::-1] if reverse else spans)
+        # Times cannot order them, so the input's order does (SDK spans come in the order they finished).
+        expected = [(["double"], "4"), ([], None)] if reverse else [(["double"], None), ([], "4")]
+        assert [([call.name for call in step.tool_calls], step.output) for step in result.steps] == expected
+        assert caught[0].filename == __file__  # the warning points at the caller
+
+    def test_a_tool_stays_with_its_own_agent_when_it_ties_with_that_agents_call(self):
+        # Agent B's call starts earlier; agent A's call and A's tool start in the same nanosecond.
+        t = 1_790_000_000_030_000_000
+        def sdk(name, span_id, start, end, attributes, parent):
+            return SimpleNamespace(name=name, context=SimpleNamespace(trace_id=1, span_id=span_id), parent=SimpleNamespace(span_id=parent) if parent else None,
+                                   status=None, start_time=start, end_time=end, attributes=attributes, events=[])
+        spans = [
+            sdk("invoke_agent a", 1, t - 100, t + 100, {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "a"}, None),
+            sdk("invoke_agent b", 2, t - 100, t + 100, {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "b"}, None),
+            sdk("chat", 3, t - 50, t + 50, {"gen_ai.operation.name": "chat"}, 2),
+            sdk("chat", 4, t, t + 10, {"gen_ai.operation.name": "chat"}, 1),
+            sdk("execute_tool", 5, t, t + 5, {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "look"}, 1),
+        ]
+        [result] = from_otel(spans)
+        assert [(step.agent, [call.name for call in step.tool_calls]) for step in result.steps] == [("b", []), ("a", ["look"])]
+
+    def test_a_tool_nested_in_a_model_call_stays_with_it(self):
+        # Google ADK puts execute_tool under call_llm; on a coarse clock both start in the same tick.
+        spans = [
+            _span("call_llm", "p1", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("call_llm", "p2", start=2, end=3, attributes={"gen_ai.operation.name": "chat"}),
+            _span("execute_tool add", "x", "p2", start=2, end=2.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "add"}),
+        ]
+        [result] = from_otel(spans)
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [[], ["add"]]
+
+    def test_a_call_that_starts_and_ends_in_the_tools_tick_is_ambiguous(self):
+        # A coarse clock: chat 2 starts and ends in the tick the tool starts in. Chat 2 may have asked for the tool,
+        # or be the next call that finished at once; times cannot tell, so the earlier call gets it, with a warning.
+        spans = [
+            _span("chat", "c1", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("execute_tool a", "x", start=2, end=2, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "a"}),
+            _span("chat", "c2", start=2, end=2, attributes={"gen_ai.operation.name": "chat"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [["a"], []]
+
+    def test_calls_that_start_in_the_same_tick_before_a_tool_are_ambiguous(self):
+        spans = [
+            _span("chat", "c1", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("chat", "c2", start=0, end=5, attributes={"gen_ai.operation.name": "chat"}),
+            _span("execute_tool a", "x", start=2, end=2.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "a"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans[::-1])
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [["a"], []]
+
+    def test_among_possible_calls_the_one_that_named_the_tool_gets_it(self):
+        named = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c1", start=0, end=1, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": json.dumps([{"parts": [{"type": "text", "content": "hi"}]}])}),
+            _span("chat", "c2", start=0, end=5, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": named}),
+            _span("execute_tool search", "x", start=2, end=2.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "found"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[(call.name, call.result) for call in step.tool_calls] for step in result.steps] == [[], [("search", "found")]]
+
+    @pytest.mark.parametrize("tied_end", [2, 5])
+    def test_a_call_that_starts_with_the_tool_and_names_it_gets_it(self, tied_end):
+        # A coarse clock: the call that asked for the tool starts in the tool's tick, ending there or still streaming.
+        named = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c0", start=0, end=1, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": json.dumps([{"parts": [{"type": "text", "content": "hi"}]}])}),
+            _span("chat", "c1", start=2, end=tied_end, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": named}),
+            _span("execute_tool search", "x", start=2, end=3, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "found"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[(call.name, call.result) for call in step.tool_calls] for step in result.steps] == [[], [("search", "found")]]
+
+    def test_with_no_earlier_call_the_tied_call_that_names_the_tool_gets_it(self):
+        named = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c1", start=2, end=2, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": json.dumps([{"parts": [{"type": "text", "content": "hi"}]}])}),
+            _span("chat", "c2", start=2, end=5, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": named}),
+            _span("execute_tool search", "x", start=2, end=3, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [[], ["search"]]
+
+    def test_a_call_whose_named_tool_has_another_id_does_not_take_it(self, recwarn):
+        # #7: the next call names the same tool with its own ID, so it is not the owner of this tool span.
+        other = json.dumps([{"parts": [{"type": "tool_call", "name": "double", "id": "call_2", "arguments": {}}]}])
+        spans = self._ns_spans(0, "to_json")
+        spans[3]["attributes"] = {**spans[3]["attributes"], "gen_ai.output.messages": other}
+        [result] = from_otel(spans)
+        assert [[call.call_id for call in step.tool_calls] for step in result.steps] == [["call_1"], ["call_2"]]
+        assert not [w for w in recwarn if "from_otel" in str(w.message)]
+
+    def test_a_tool_span_without_an_id_goes_to_the_call_that_named_it_with_one(self):
+        named = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "id": "c9", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c0", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("chat", "c1", start=2, end=5, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": named}),
+            _span("execute_tool search", "x", start=2, end=3, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "found"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[(call.name, call.result, call.call_id) for call in step.tool_calls] for step in result.steps] == [[], [("search", "found", "c9")]]
+
+    def test_a_request_another_tool_span_took_is_used_up(self):
+        # A coarse clock, no IDs: c1 asks for search once and gets tool A; c2, in tool B's tick, asks for it again.
+        asks = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c1", start=0, end=1, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": asks}),
+            _span("execute_tool search", "a", start=1.5, end=1.8, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "A"}),
+            _span("chat", "c2", start=2, end=2, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": asks}),
+            _span("execute_tool search", "b", start=2, end=2.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "B"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            [result] = from_otel(spans)
+        assert [[call.result for call in step.tool_calls] for step in result.steps] == [["A"], ["B"]]
+
+    def test_a_tool_span_matched_by_id_does_not_use_up_a_request_without_one(self):
+        both = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "id": "a", "arguments": {}}, {"type": "tool_call", "name": "search", "arguments": {}}]}])
+        asks = json.dumps([{"parts": [{"type": "tool_call", "name": "search", "arguments": {}}]}])
+        spans = [
+            _span("chat", "c1", start=0, end=1, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": both}),
+            _span("execute_tool search", "x1", start=1.5, end=1.8, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.id": "a", "gen_ai.tool.call.result": "A"}),
+            _span("execute_tool search", "x2", start=2, end=2.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "search", "gen_ai.tool.call.result": "B"}),
+            _span("chat", "c2", start=2, end=4, attributes={"gen_ai.operation.name": "chat", "gen_ai.output.messages": asks}),
+        ]
+        [result] = from_otel(spans)
+        assert [[call.result for call in step.tool_calls] for step in result.steps] == [["A", "B"], [None]]
+
+    def test_an_otlp_end_time_of_zero_is_no_end_time(self):
+        def otlp(span_id, start, end):
+            return {"traceId": "t", "spanId": span_id, "name": "chat", "startTimeUnixNano": str(start), "endTimeUnixNano": end,
+                    "attributes": [{"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}}]}
+        [result] = from_otel({"resourceSpans": [{"scopeSpans": [{"spans": [otlp("a", 1_000_000, "0"), otlp("b", 2_000_000, "3000000")]}]}]})
+        assert [step.duration_ms for step in result.steps] == [0.0, 1.0]
+
+    @pytest.mark.parametrize("earlier_end", [1, 2.5])
+    def test_a_tool_that_runs_while_its_call_streams_stays_with_it(self, earlier_end, recwarn):
+        # The latest call that started before the tool owns it, whether an earlier call has ended or is still running.
+        spans = [
+            _span("chat", "c0", start=0, end=earlier_end, attributes={"gen_ai.operation.name": "chat"}),
+            _span("chat", "c1", start=2, end=4, attributes={"gen_ai.operation.name": "chat"}),
+            _span("execute_tool a", "x1", start=3, end=3.5, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "a"}),
+            _span("chat", "c2", start=5, end=6, attributes={"gen_ai.operation.name": "chat"}),
+        ]
+        [result] = from_otel(spans)
+        assert [[call.name for call in step.tool_calls] for step in result.steps] == [[], ["a"], []]
+        assert not [w for w in recwarn if "from_otel" in str(w.message)]
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_earlier_calls_that_times_cannot_tell_apart_warn(self, reverse):
+        spans = [
+            _span("chat", "a", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("chat", "b", start=0, end=1, attributes={"gen_ai.operation.name": "chat"}),
+            _span("execute_tool t", "x", start=2, end=3, attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "t"}),
+        ]
+        with pytest.warns(UserWarning, match="more than one model call"):
+            from_otel(spans[::-1] if reverse else spans)
 
     def test_odd_inputs(self):
         assert from_otel([]) == []
