@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional, Sequence, Union
+from agentverify import _json as safe_json
 
 Token = Union[str, int]
 _TOKEN = re.compile(r"\[(\d+|\*)\]|\.?([^.\[\]]+)")
@@ -42,7 +43,7 @@ class _Json:
 def _decode(value: Any) -> Any:
     if isinstance(value, str) and value[:1] in ("{", "["):
         try:
-            return _Json(_decode(json.loads(value)), 2 if "\n" in value else None)
+            return _Json(_decode(safe_json.loads(value)), 2 if "\n" in value else None)
         except (ValueError, RecursionError):
             return value
     if isinstance(value, dict):

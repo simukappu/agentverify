@@ -31,6 +31,7 @@ from agentverify.errors import (
 )
 from agentverify.matchers import OrderMode
 from agentverify.models import ExecutionResult, Handoff, ToolCall, _same_agent
+from agentverify import _json as safe_json
 
 if TYPE_CHECKING:
     from agentverify.temporal import Rule, RuleCoverage, Violation
@@ -978,7 +979,7 @@ def _leaves(value, _seen: set[int] | None = None):
         stripped = value.strip()
         if stripped and stripped[0] in "[{":
             try:
-                parsed = json.loads(stripped)
+                parsed = safe_json.loads(stripped)
             except (ValueError, RecursionError):
                 parsed = None
             if isinstance(parsed, (dict, list)):

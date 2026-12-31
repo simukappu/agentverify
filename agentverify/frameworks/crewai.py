@@ -7,19 +7,19 @@ Step boundary: **each assistant message in a task's ``messages`` becomes one ste
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import replace
 from typing import Any
 
 from agentverify._step_builder import classify_tool_result_error
 from agentverify.models import ExecutionResult, Step, TokenUsage, ToolCall, handoffs_from_agents, call_id_or_none
+from agentverify import _json as safe_json
 
 
 def _arguments(raw: Any) -> dict[str, Any]:
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
+            raw = safe_json.loads(raw)
         except (ValueError, RecursionError):
             return {"input": raw}
     return dict(raw) if isinstance(raw, dict) else {}

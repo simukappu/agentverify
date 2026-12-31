@@ -5,11 +5,11 @@ Used by recorder, MockLLM, and framework adapters.  Not part of the public API.
 
 from __future__ import annotations
 
-import json
 import re
 from typing import Any, Optional
 
 from agentverify.models import Step, TokenUsage, ToolCall, call_id_or_none
+from agentverify import _json as safe_json
 
 
 # The OpenAI Agents SDK has no error flag on function tool outputs. A failed tool
@@ -41,7 +41,7 @@ def classify_tool_result_error(payload: Any) -> Optional[bool]:
         # (e.g. "sunny, 22C") stays unknown.
         if stripped[:1] == "{":
             try:
-                parsed = json.loads(stripped)
+                parsed = safe_json.loads(stripped)
             except (ValueError, RecursionError):  # not JSON, or nested too deep to parse
                 return None
             return classify_tool_result_error(parsed)
@@ -97,7 +97,7 @@ def parse_tool_call_arguments(raw: Any) -> dict[str, Any]:
         return raw
     if isinstance(raw, str):
         try:
-            parsed = json.loads(raw)
+            parsed = safe_json.loads(raw)
         except (ValueError, RecursionError):
             return {}
         return parsed if isinstance(parsed, dict) else {}

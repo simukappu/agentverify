@@ -239,3 +239,79 @@ class TestCassettesAreData:
         shared.write_text("metadata: {provider: openai}\ninteractions:\n- request: {messages: &h [{role: user, content: hi}], model: m}\n  response: {content: a}\n- request: {messages: *h, model: m}\n  response: {content: b}\n")
         document = load_document(shared)
         assert document["interactions"][1]["request"]["messages"] == [{"role": "user", "content": "hi"}]
+
+
+class TestReviewOfTheFixes:
+    def test_a_private_key_in_json_text_or_encrypted_is_redacted_once(self):
+        from agentverify.cassette.sanitize import DEFAULT_PATTERNS
+
+        encrypted = "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,AB\n\nMIIEplainbody\n-----END RSA PRIVATE KEY-----"
+        for text in (PEM, encrypted, json.dumps({"key": PEM})):
+            request = NormalizedRequest(messages=[{"role": "tool", "content": text}], model="m")
+            once = sanitize_interactions([(request, NormalizedResponse())])[0][0]
+            assert "plainkeybody" not in repr(once) and "plainbody" not in repr(once)
+            assert sanitize_interactions([(once, NormalizedResponse())], DEFAULT_PATTERNS)[0][0] == once
+
+    def test_an_older_cassette_does_not_drift_where_a_new_rule_redacts(self, tmp_path):
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+
+        # Saved by 1.0.2, which kept extra_query's sig as it was.
+        request = NormalizedRequest(messages=[{"role": "user", "content": "hi"}], model="m", parameters={"extra_query": {"sig": "plain-sig"}})
+        path = tmp_path / "old.yaml"
+        save_cassette(path, [(request, NormalizedResponse(content="ok"))], provider="openai")
+        rec = LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, drift="fail")
+        assert rec.lookup(request).content == "ok"
+        assert not rec._request_errors  # drift="fail" raised at lookup before
+
+    def test_an_alias_repeated_to_a_long_string_counts_its_length(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        long = tmp_path / "long.yaml"
+        long.write_text("metadata: {provider: openai}\ninteractions: []\ns: &s " + "x" * 1_000_000 + "\nr: [" + ", ".join(["*s"] * 200) + "]\n")
+        with pytest.raises(ValueError, match="expand to more than"):
+            load_document(long)
+
+    @pytest.mark.parametrize("suffix", [".yaml", ".json"])
+    def test_a_cassette_nested_too_deep_is_refused(self, tmp_path, suffix):
+        from agentverify.cassette.io import load_document
+
+        deep = tmp_path / f"deep{suffix}"
+        deep.write_text('{"metadata": {"provider": "openai"}, "interactions": [], "x": ' + "[" * 300 + "]" * 300 + "}")
+        with pytest.raises(ValueError, match="nests"):
+            load_document(deep)
+        deeper = tmp_path / f"deeper{suffix}"
+        deeper.write_text('{"x": ' + "[" * 200_000 + "]" * 200_000 + "}")
+        with pytest.raises(ValueError, match="too deep|nests"):
+            load_document(deeper)
+
+    def test_balanced_deep_json_in_a_tool_result_is_kept_as_text(self):
+        from agentverify.cassette.texts import iter_request_texts
+        from agentverify.traces import from_otel
+
+        text = "[" * 5000 + "]" * 5000
+        spans = [
+            {"name": "chat", "context": {"trace_id": "t", "span_id": "c"}, "start_time": "2026-12-31T00:00:00Z", "end_time": "2026-12-31T00:00:01Z", "attributes": {"gen_ai.operation.name": "chat"}},
+            {"name": "execute_tool f", "context": {"trace_id": "t", "span_id": "x"}, "start_time": "2026-12-31T00:00:02Z", "end_time": "2026-12-31T00:00:03Z",
+             "attributes": {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "f", "gen_ai.tool.call.result": text}},
+        ]
+        assert from_otel(spans)[0].steps[0].tool_results == [text]
+        request = NormalizedRequest(messages=[{"role": "tool", "tool_call_id": "c1", "content": text}], model="m")
+        assert any(found == text for _, found in iter_request_texts(request))
+
+    def test_a_trace_or_event_file_nested_too_deep_raises_value_error(self, tmp_path):
+        from agentverify.events import from_events
+        from agentverify.traces import from_otel
+
+        deep = tmp_path / "deep.json"
+        deep.write_text("[" * 200_000)
+        with pytest.raises(ValueError):
+            from_otel(deep)
+        lines = tmp_path / "deep.jsonl"
+        lines.write_text('{"kind": "x", "v": ' + "[" * 300 + "]" * 300 + "}\n")
+        with pytest.raises(ValueError):
+            from_events(lines)
+
+    def test_a_url_that_does_not_parse_and_has_no_path(self):
+        saved = _saved(api_base="https://[::1?sig=plain-sig#frag")
+        assert "plain-sig" not in saved and "#frag" in saved

@@ -543,8 +543,9 @@ class LLMCassetteRecorder:
             # The recording was sanitized when saved; compare like with like, both with this release's rules.
             actual = sanitize_interactions([(actual, NormalizedResponse())], self._sanitize_patterns)[0][0]
             again = sanitize_interactions([(recorded, NormalizedResponse())], self._sanitize_patterns)[0][0]
-            # The recording as saved, unless only this release's rules make the two agree (a rule added since it was recorded).
-            if self._key(again, sanitize=False) == self._key(actual, sanitize=False) and self._key(recorded, sanitize=False) != self._key(actual, sanitize=False):
+            # The recording with this release's rules applied, as the live request has them (a rule added since it was
+            # recorded), when the rules give the same text a second time; a custom pattern that does not is compared as saved.
+            if sanitize_interactions([(again, NormalizedResponse())], self._sanitize_patterns)[0][0] == again:
                 recorded = again
         if self.match_requests:
             try:

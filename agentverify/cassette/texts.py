@@ -5,13 +5,13 @@ For checks that must see all of it (personal data, secrets, credential URLs): th
 
 from __future__ import annotations
 
-import json
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Union
 
 from agentverify.cassette.adapters.base import NormalizedRequest
 from agentverify.cassette.sanitize import _as_plain
+from agentverify import _json as safe_json
 
 # Not text the agent sent: provider ids, reasoning signatures, encrypted reasoning, and binary payloads.
 _SKIP_KEYS = frozenset({"id", "toolUseId", "tool_use_id", "tool_call_id", "call_id", "signature", "encrypted_content", "redactedContent", "data", "bytes"})
@@ -39,7 +39,7 @@ def _parsed(value: Any) -> Any:
     """A JSON string as the value it holds (tool arguments and results often arrive encoded)."""
     if isinstance(value, str) and value[:1] in ("{", "["):
         try:
-            return json.loads(value)
+            return safe_json.loads(value)
         except (ValueError, RecursionError):
             return value
     return value

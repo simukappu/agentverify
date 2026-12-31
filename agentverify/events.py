@@ -6,7 +6,6 @@ A ``Trace`` comes from an ``ExecutionResult`` (a cassette, a framework adapter, 
 from __future__ import annotations
 
 import functools
-import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -14,6 +13,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Optional, Sequence, Union
 
 from agentverify.models import ExecutionResult
+from agentverify import _json as safe_json
 
 TOOL_CALL = "tool_call"
 
@@ -93,7 +93,7 @@ def _check_path(path: str) -> str:
 def _json_value(value: Any) -> Any:
     if isinstance(value, str) and value[:1] in ("{", "["):
         try:
-            return json.loads(value)
+            return safe_json.loads(value)
         except (ValueError, RecursionError):  # nesting too deep to parse: keep the text
             return value
     return value
@@ -253,7 +253,7 @@ def from_events(source: Union[str, Path, Iterable[Mapping[str, Any]]]) -> Trace:
         with Path(source).open(encoding="utf-8") as lines:
             for number, line in enumerate(lines, start=1):
                 if line.strip():
-                    events.append(_event(json.loads(line), f"{source}:{number}"))
+                    events.append(_event(safe_json.loads(line), f"{source}:{number}"))
         return Trace(events)
     return Trace(_event(data, f"event {index}") for index, data in enumerate(source))
 

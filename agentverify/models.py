@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Literal, Mapping, Optional
+from agentverify import _json as safe_json
 
 
 @dataclass(frozen=True)
@@ -142,7 +143,7 @@ def handoff_target(tool_name: str, arguments: Any = None) -> Optional[str]:
     if tool_name == "transfer_to_agent":
         if isinstance(arguments, str):
             try:
-                arguments = json.loads(arguments)
+                arguments = safe_json.loads(arguments)
             except (ValueError, RecursionError):
                 return None
         target = arguments.get("agent_name") if isinstance(arguments, dict) else None
@@ -465,7 +466,7 @@ class ExecutionResult:
     @classmethod
     def from_json(cls, json_str: str) -> ExecutionResult:
         """Build an ExecutionResult from a JSON string."""
-        return cls.from_dict(json.loads(json_str))
+        return cls.from_dict(safe_json.loads(json_str))
 
     def to_dict(self) -> dict[str, Any]:
         """Convert this ExecutionResult to a dictionary.

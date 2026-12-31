@@ -7,11 +7,11 @@ Step boundary: **each ``MessageOutputItem`` / ``ToolCallItem`` cluster that belo
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from agentverify._step_builder import classify_tool_result_error
 from agentverify.models import ExecutionResult, Step, TokenUsage, ToolCall, handoffs_from_agents, call_id_or_none
+from agentverify import _json as safe_json
 
 
 def _parse_arguments(raw: Any) -> dict[str, Any]:
@@ -19,7 +19,7 @@ def _parse_arguments(raw: Any) -> dict[str, Any]:
         return raw
     if isinstance(raw, str):
         try:
-            parsed = json.loads(raw)
+            parsed = safe_json.loads(raw)
         except (ValueError, RecursionError):
             return {}
         return parsed if isinstance(parsed, dict) else {}

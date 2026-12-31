@@ -28,6 +28,7 @@ from agentverify.cassette.adapters.base import (
     StreamingWire,
 )
 from agentverify.models import TokenUsage, token_count
+from agentverify import _json as safe_json
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -66,7 +67,7 @@ def _sdk_response(normalized: NormalizedResponse) -> Any:
         arguments = tc["arguments"]
         if isinstance(arguments, str):
             try:
-                arguments = json.loads(arguments)
+                arguments = safe_json.loads(arguments)
             except (ValueError, RecursionError):
                 arguments = {}
         parts.append(types.Part(function_call=types.FunctionCall(name=tc["name"], args=arguments, id=tc.get("id"))))

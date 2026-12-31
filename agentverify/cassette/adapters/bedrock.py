@@ -28,6 +28,7 @@ from agentverify.cassette.adapters.base import (
     StreamingWire,
 )
 from agentverify.models import TokenUsage, token_count
+from agentverify import _json as safe_json
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -123,7 +124,7 @@ class ConverseStreamAccumulator(StreamAccumulator):
             block = self._blocks[index]
             if "toolUse" in block:
                 try:
-                    arguments = json.loads(block["json"]) if block["json"] else {}
+                    arguments = safe_json.loads(block["json"]) if block["json"] else {}
                 except (ValueError, RecursionError):
                     arguments = {}
                 content.append({"toolUse": {**block["toolUse"], "input": arguments}})
@@ -254,7 +255,7 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
                 arguments = tc["arguments"]
                 if isinstance(arguments, str):
                     try:
-                        arguments = json.loads(arguments)
+                        arguments = safe_json.loads(arguments)
                     except (ValueError, RecursionError):
                         arguments = {}
                 content_blocks.append(

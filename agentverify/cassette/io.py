@@ -156,32 +156,44 @@ def load_cassette(
     return _parse_interactions(load_document(path))
 
 
-#: How many values a YAML cassette may hold once its aliases are expanded. A recording holds far fewer; a file of a
-#: few kilobytes that nests aliases (each a list of references to the level below) holds billions.
+#: How much a YAML cassette may hold once its aliases are expanded: one unit per value, and one per 16 characters of a
+#: string. A recording holds far less; a file of a few kilobytes that nests aliases (each a list of references to the
+#: level below), or repeats an alias to a long string, holds billions.
 MAX_EXPANDED_VALUES = 10_000_000
 
 
+def _units(value: Any) -> int:
+    return 1 + len(value) // 16 if isinstance(value, str) else 1
+
+
 def _check_expanded_size(document: Any, path: Path) -> None:
-    """Raise ``ValueError`` when *document* would hold more than :data:`MAX_EXPANDED_VALUES` values with its YAML
-    aliases expanded, or refers to itself; counted in time linear in the file, as each shared value is counted once."""
+    """Raise ``ValueError`` when *document* would hold more than :data:`MAX_EXPANDED_VALUES` units with its YAML
+    aliases expanded, nests deeper than agentverify can walk, or refers to itself; checked in time linear in the file,
+    as each shared value is counted once."""
+    from agentverify._json import MAX_DEPTH
+
     sizes: dict[int, int] = {}
     open_: set[int] = set()
-    stack: list[tuple[Any, bool]] = [(document, False)]
+    stack: list[tuple[Any, bool, int]] = [(document, False, 1)]
     while stack:
-        value, done = stack.pop()
+        value, done, depth = stack.pop()
         if not isinstance(value, (dict, list)) or (id(value) in sizes and not done):
             continue
-        children = [c for c in (value.values() if isinstance(value, dict) else value) if isinstance(c, (dict, list))]
+        items = list(value.items()) if isinstance(value, dict) else [(None, v) for v in value]
+        children = [c for _, c in items if isinstance(c, (dict, list))]
         if not done:
+            if depth > MAX_DEPTH:
+                raise ValueError(f"{path}: the cassette nests more than {MAX_DEPTH} deep")
             open_.add(id(value))
-            stack.append((value, True))
+            stack.append((value, True, depth))
             for child in children:
                 if id(child) in open_ and id(child) not in sizes:
                     raise ValueError(f"{path}: the cassette refers to itself through a YAML alias")
-                stack.append((child, False))
+                stack.append((child, False, depth + 1))
             continue
         open_.discard(id(value))
-        size = 1 + len(value) + sum(sizes[id(c)] - 1 for c in children)
+        scalars = sum(_units(k) for k, _ in items if k is not None) + sum(_units(v) for _, v in items if not isinstance(v, (dict, list)))
+        size = 1 + scalars + sum(sizes[id(c)] for c in children)
         if size > MAX_EXPANDED_VALUES:
             raise ValueError(f"{path}: the cassette's YAML aliases expand to more than {MAX_EXPANDED_VALUES:,} values")
         sizes[id(value)] = size
@@ -196,10 +208,17 @@ def load_document(path: Path | str) -> dict[str, Any]:
         if suffix in _YAML_EXTENSIONS:
             import yaml
 
-            raw = yaml.safe_load(fh) or {}
+            try:
+                raw = yaml.safe_load(fh) or {}
+            except RecursionError:
+                raise ValueError(f"{path}: the cassette nests too deep to read") from None
             _check_expanded_size(raw, path)
         elif suffix in _JSON_EXTENSIONS:
-            raw = json.load(fh)
+            try:
+                raw = json.load(fh)
+            except RecursionError:
+                raise ValueError(f"{path}: the cassette nests too deep to read") from None
+            _check_expanded_size(raw, path)
         else:
             raise ValueError(
                 f"Unsupported cassette file extension '{suffix}'. "

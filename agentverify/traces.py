@@ -13,7 +13,6 @@ Spans following the OpenTelemetry GenAI semantic conventions are read, in the cu
 
 from __future__ import annotations
 
-import json
 import math
 import re
 import warnings
@@ -24,6 +23,7 @@ from typing import Any, Iterable
 
 from agentverify._step_builder import classify_tool_result_error
 from agentverify.models import ExecutionResult, Step, TokenUsage, ToolCall, call_id_or_none, handoffs_from_agents
+from agentverify import _json as safe_json
 
 _INFERENCE_OPERATIONS = {"chat", "generate_content", "text_completion"}
 
@@ -88,9 +88,9 @@ def _load(source: Any) -> Iterable[_Span]:
     if isinstance(source, (str, Path)):
         text = Path(source).read_text(encoding="utf-8")
         try:
-            documents = [json.loads(text)]
+            documents = [safe_json.loads(text)]
         except ValueError:
-            documents = [json.loads(line) for line in text.splitlines() if line.strip()]
+            documents = [safe_json.loads(line) for line in text.splitlines() if line.strip()]
         for document in documents:
             yield from _load(document)
         return
@@ -195,7 +195,7 @@ def _from_sdk(span: Any) -> _Span:
 def _json(value: Any) -> Any:
     if isinstance(value, str):
         try:
-            return json.loads(value)
+            return safe_json.loads(value)
         except (ValueError, RecursionError):  # nesting too deep to parse: keep the text
             return value
     return value

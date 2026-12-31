@@ -23,6 +23,7 @@ from typing import Any, Callable, Generator
 from unittest.mock import patch
 
 from agentverify.cassette.tools import ToolSession, acall_tool, activate, active_session, call_tool
+from agentverify import _json as safe_json
 
 _installed = 0
 
@@ -51,7 +52,7 @@ def tool_hooks(session: ToolSession | None) -> Generator[ToolSession | None, Non
 def _json_arguments(arguments: Any) -> Any:
     if isinstance(arguments, str):
         try:
-            return json.loads(arguments) if arguments else {}
+            return safe_json.loads(arguments) if arguments else {}
         except (ValueError, RecursionError):
             return arguments
     return arguments

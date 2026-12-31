@@ -82,9 +82,10 @@ DEFAULT_PATTERNS: list[SanitizePattern] = [
     ),
     SanitizePattern(
         name="private_key",
-        # The base64 body, then the END line if it is there: a key cut short is redacted too, in linear time.
-        pattern=r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[A-Za-z0-9+/=\s]*(?:-----END [A-Z ]{0,40}PRIVATE KEY-----)?",
-        replacement="-----BEGIN PRIVATE KEY-----***REDACTED***-----END PRIVATE KEY-----",
+        # The body (base64, line breaks also as JSON's \n escapes, and an encrypted key's header lines), then the END
+        # line if it is there: a key cut short is redacted too, in linear time. The replacement does not match again.
+        pattern=r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----(?:(?:Proc-Type|DEK-Info):[^\n\\]*|[A-Za-z0-9+/=\s]|\\[nr])*(?:-----END [A-Z ]{0,40}PRIVATE KEY-----)?",
+        replacement="***REDACTED PRIVATE KEY***",
     ),
 ]
 
@@ -133,14 +134,15 @@ def _redact_url(url: str) -> str:
         parts = urlsplit(url)
         parts.port  # noqa: B018 — raises on a host it cannot read
     except ValueError:
-        # A host urlsplit rejects: redact by hand what follows "://" up to "@", and the query.
-        head, sep, rest = url.partition("://")
-        authority, slash, tail = rest.partition("/")
+        # A host urlsplit rejects: split off the fragment and the query first, then redact by hand what follows
+        # "://" up to "@", and the query.
+        rest, hash_, fragment = url.partition("#")
+        rest, mark, query = rest.partition("?")
+        head, sep, rest = rest.partition("://")
+        authority, slash, path = rest.partition("/")
         if "@" in authority:
             authority = f"{_REDACTED}@{authority.rpartition('@')[2]}"
-        path, mark, query = tail.partition("?")
-        redacted = _redact_query(query) if mark else query
-        return f"{head}{sep}{authority}{slash}{path}{mark}{redacted}"
+        return f"{head}{sep}{authority}{slash}{path}{mark}{_redact_query(query) if mark else query}{hash_}{fragment}"
     netloc = parts.netloc
     if "@" in netloc:
         # A password, or a token given as the user name (https://<token>@host).

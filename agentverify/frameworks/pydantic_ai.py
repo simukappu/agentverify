@@ -7,10 +7,10 @@ Step boundary: **each ``ModelResponse`` of the run (``new_messages()``) becomes 
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from agentverify.models import ExecutionResult, Step, TokenUsage, ToolCall, call_id_or_none
+from agentverify import _json as safe_json
 
 
 def _arguments(part: Any) -> dict[str, Any]:
@@ -23,7 +23,7 @@ def _arguments(part: Any) -> dict[str, Any]:
     args = getattr(part, "args", None)
     if isinstance(args, str):
         try:
-            args = json.loads(args)
+            args = safe_json.loads(args)
         except (ValueError, RecursionError):
             return {"input": args}
     return dict(args) if isinstance(args, dict) else {}

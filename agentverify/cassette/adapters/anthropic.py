@@ -34,6 +34,7 @@ from agentverify.cassette.adapters.base import (
     unsupported_call_error,
 )
 from agentverify.models import TokenUsage, token_count
+from agentverify import _json as safe_json
 
 if TYPE_CHECKING:
     from agentverify.cassette.recorder import LLMCassetteRecorder
@@ -350,7 +351,7 @@ class AnthropicAdapter(LLMProviderAdapter, StreamingWire):
             arguments = tc["arguments"]
             if isinstance(arguments, str):
                 try:
-                    arguments = json.loads(arguments)
+                    arguments = safe_json.loads(arguments)
                 except (ValueError, RecursionError):
                     arguments = {}
             content.append({"type": "tool_use", "id": tc.get("id") or fallback_call_id("toolu"), "name": tc["name"], "input": arguments})
