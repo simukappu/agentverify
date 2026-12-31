@@ -24,7 +24,7 @@ def _arguments(part: Any) -> dict[str, Any]:
     if isinstance(args, str):
         try:
             args = json.loads(args)
-        except ValueError:
+        except (ValueError, RecursionError):
             return {"input": args}
     return dict(args) if isinstance(args, dict) else {}
 

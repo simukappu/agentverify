@@ -43,7 +43,7 @@ def _decode(value: Any) -> Any:
     if isinstance(value, str) and value[:1] in ("{", "["):
         try:
             return _Json(_decode(json.loads(value)), 2 if "\n" in value else None)
-        except ValueError:
+        except (ValueError, RecursionError):
             return value
     if isinstance(value, dict):
         return {k: _decode(v) for k, v in value.items()}

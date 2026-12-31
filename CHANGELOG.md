@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- **Recording redacts more credentials**: `aws_secret_access_key`, `oci_key`, `passwd`, `Proxy-Authorization` and Functions keys, lowercase bearer tokens, PEM private keys, and passwords or credential query values in URLs and `extra_query`.
+- **Replay applies today's redaction to older cassettes too**, so a cassette recorded before a rule was added still matches.
+- **Text from cassettes and providers is printed without escape sequences** by `agentverify diff` and `compare` and in the terminal summaries, so it cannot hide or rewrite what a reviewer sees.
+- **JSON nested too deep to parse is kept as text** in traces, events, tool results, and arguments, instead of raising `RecursionError`.
+- **`assert_no_credential_urls` checks for JWTs in linear time**; a long run of `eyJ` with no dot took quadratic time.
+- **The issue triage example gives its agent only read-only GitHub tools.** The issues it reads can be written by anyone, and the real server can also comment, commit, and merge.
+
 ## 1.0.2 (2026-12-30)
 
 ### Bug Fixes

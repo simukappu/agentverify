@@ -190,7 +190,8 @@ class ToolSession:
         """
         key = _key(name, self.normalize(plain(arguments)))
         for index, execution in enumerate(self.replayable or []):
-            if index not in self._used and _key(execution.name, execution.arguments) == key:
+            # As saved, or through this release's rules too: a credential key added since a cassette was recorded still matches.
+            if index not in self._used and key in (_key(execution.name, execution.arguments), _key(execution.name, self.normalize(plain(execution.arguments)))):
                 self._used.add(index)
                 if execution.llm_calls and not execution.run_on_replay:
                     self.recorder.skip_interactions(execution.llm_calls)

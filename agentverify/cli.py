@@ -9,7 +9,23 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
+
+from agentverify._terminal import json_line, printable
+
+
+def _print_raw(*values: Any, **kwargs: Any) -> None:
+    """``print`` as it is, for JSON lines that :func:`json_line` made safe."""
+    import builtins
+
+    builtins.print(*values, **kwargs)
+
+
+def _print(*values: Any, **kwargs: Any) -> None:
+    """``print``, with what came from a file written so a terminal cannot act on it (escape sequences)."""
+    import builtins
+
+    builtins.print(*(printable(str(v)) for v in values), **kwargs)
 
 
 def _diff(args: argparse.Namespace) -> int:
@@ -17,9 +33,9 @@ def _diff(args: argparse.Namespace) -> int:
 
     places = cassette_diff(args.a, args.b, ignore=args.ignore, full=args.all)
     for place in places:
-        print(place)
+        _print(place)
     if not places:
-        print("no differences")
+        _print("no differences")
     return 1 if places else 0
 
 
@@ -53,7 +69,7 @@ def _power(args: argparse.Namespace) -> int:
     rows = [(label, nested, [detection_power(p, every, runs, args.horizon) for every, runs in schedules]) for label, nested, p in _rates(args)]
     if args.json:
         for label, _, powers in rows:
-            print(json.dumps({"subject": label, "schedules": [power.to_dict() for power in powers]}, ensure_ascii=False))
+            _print_raw(json_line(json.dumps({"subject": label, "schedules": [power.to_dict() for power in powers]}, ensure_ascii=False)))
         return 0
 
     def cell(power) -> str:  # type: ignore[no-untyped-def]
@@ -65,9 +81,9 @@ def _power(args: argparse.Namespace) -> int:
     table = [["", "failure rate"] + [f"every {every} x{runs}" for every, runs in schedules]]
     table += [[("  " if nested else "") + label, f"{powers[0].p:.1%}"] + [cell(power) for power in powers] for label, nested, powers in rows]
     widths = [max(len(row[i]) for row in table) for i in range(len(table[0]))]
-    print("expected time to find a failure" + ("" if args.horizon is None else f" (in brackets: the chance to miss it in {args.horizon})") + "; -: no failure seen")
+    _print("expected time to find a failure" + ("" if args.horizon is None else f" (in brackets: the chance to miss it in {args.horizon})") + "; -: no failure seen")
     for row in table:
-        print("  ".join([row[0].ljust(widths[0])] + [value.rjust(width) for value, width in zip(row[1:], widths[1:])]).rstrip())
+        _print("  ".join([row[0].ljust(widths[0])] + [value.rjust(width) for value, width in zip(row[1:], widths[1:])]).rstrip())
     return 0
 
 
@@ -92,14 +108,14 @@ def _compare(args: argparse.Namespace) -> int:
     prices = (prices_of(before), prices_of(after))
     if args.json:
         for comparison in comparisons:
-            print(json.dumps({**comparison.to_dict(), "prices": list(prices)}, ensure_ascii=False))
+            _print_raw(json_line(json.dumps({**comparison.to_dict(), "prices": list(prices)}, ensure_ascii=False)))
         return 0
     both = [c for c in comparisons if c.runs[0] and c.runs[1]]
     one_side = [c for c in comparisons if not (c.runs[0] and c.runs[1])]
     if not both:
-        print(f"no {args.by} has counted runs in both files")
+        _print(f"no {args.by} has counted runs in both files")
     for comparison in both:
-        print(f"{comparison.key}  ({comparison.runs[0]} runs -> {comparison.runs[1]} runs)")
+        _print(f"{comparison.key}  ({comparison.runs[0]} runs -> {comparison.runs[1]} runs)")
         width = max(len(change.measure) for change in comparison.changes)
         rows: list[tuple[str, str, str, str, str, str]] = []
         for change in comparison.changes:
@@ -112,21 +128,21 @@ def _compare(args: argparse.Namespace) -> int:
             rows.append((change.measure, number(change.before), number(change.after), number(change.change, True), interval, change.verdict))
         spread = max([22] + [len(row[4]) + 1 for row in rows])  # long amounts widen the interval column instead of pushing the verdict over
         for measure, first, second, delta, interval, verdict in rows:
-            print(f"  {measure:<{width}}  {first:>10} -> {second:<10} {delta:>9} {interval:<{spread}} {verdict}")
+            _print(f"  {measure:<{width}}  {first:>10} -> {second:<10} {delta:>9} {interval:<{spread}} {verdict}")
         if comparison.by_model:
             places = usd_places(*(cost for pair in comparison.by_model.values() for cost in pair))
             parts = [f"{model} {_number('USD', before, places=places)} -> {_number('USD', after, places=places)}" for model, (before, after) in comparison.by_model.items()]
-            print("  cost per run by model (USD): " + "; ".join(parts))
+            _print("  cost per run by model (USD): " + "; ".join(parts))
         if comparison.differences:
-            print("  note: the runs compared differ, so the rates may not be comparable:")
+            _print("  note: the runs compared differ, so the rates may not be comparable:")
             for line in comparison.differences:
-                print(f"    {line}")
+                _print(f"    {line}")
     if one_side:
-        print(f"not compared ({args.by}):")
+        _print(f"not compared ({args.by}):")
         for comparison in one_side:
-            print(f"  {comparison.key}: {comparison.differences[0]} ({max(comparison.runs)} runs)")
+            _print(f"  {comparison.key}: {comparison.differences[0]} ({max(comparison.runs)} runs)")
     if prices[0] != prices[1]:
-        print(f"note: the files used different prices ({prices[0] or 'none'} / {prices[1] or 'none'}); a cost change may come from the prices")
+        _print(f"note: the files used different prices ({prices[0] or 'none'} / {prices[1] or 'none'}); a cost change may come from the prices")
     return 0
 
 
@@ -174,7 +190,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return int(args.run(args))
     except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:  # a file that cannot be read, or is not a cassette or results file
-        print(f"agentverify {args.command}: {exc}", file=sys.stderr)
+        _print(f"agentverify {args.command}: {exc}", file=sys.stderr)
         return 2
 
 

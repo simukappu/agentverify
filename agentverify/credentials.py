@@ -20,7 +20,18 @@ CREDENTIAL_QUERY_NAMES = frozenset(
     }
 )  # fmt: skip
 _URL = re.compile(r"https?://[^\s\"'<>\\]+", re.IGNORECASE)
-_JWT = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+_TOKEN = re.compile(r"[A-Za-z0-9_.-]+")
+
+
+def _has_jwt(text: str) -> bool:
+    """Whether *text* holds ``eyJ<...>.<...>.<...>`` (a JWT), checked in linear time: a regex backtracks quadratically on a long run of ``eyJ`` with no dot."""
+    for token in _TOKEN.findall(text):
+        segments = token.split(".")
+        for i in range(len(segments) - 2):
+            start = segments[i].find("eyJ")
+            if start != -1 and start + 3 < len(segments[i]) and segments[i + 1] and segments[i + 2]:
+                return True
+    return False
 
 
 def _split(url: str) -> tuple[str, str, str, str]:
@@ -39,7 +50,7 @@ def _reasons(url: str, names: frozenset[str], extra: list[re.Pattern[str]]) -> l
     # The query, and the fragment where implicit OAuth flows put access_token.
     found = {name for part in (query, fragment) for name, _ in parse_qsl(part, keep_blank_values=True) if name.lower() in names}
     reasons = sorted(found)
-    if any(_JWT.search(part) for part in (path, query, fragment)):
+    if any(_has_jwt(part) for part in (path, query, fragment)):
         reasons.append("JWT")
     reasons += [f"pattern {pattern.pattern!r}" for pattern in extra if pattern.search(url)]
     return reasons

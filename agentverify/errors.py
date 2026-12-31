@@ -262,7 +262,10 @@ class CassetteRequestMismatchError(AgentVerifyError):
             diff = difflib.unified_diff(
                 self.recorded.splitlines(), self.actual.splitlines(), "recorded", "actual", lineterm=""
             )
-            detail = "\n" + "\n".join(f"  {line}" for line in diff)
+            from agentverify._terminal import printable
+
+            # The texts come from the cassette and the agent's prompt: no escape sequences in the failure output.
+            detail = "\n" + "\n".join(f"  {printable(line)}" for line in diff)
         else:
             detail = f"  Recorded: {self.recorded!r}\n  Actual:   {self.actual!r}"
         return (

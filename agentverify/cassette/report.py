@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from agentverify._terminal import printable
+
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -51,11 +53,11 @@ def report(session: Any) -> None:
         writer.write_line("No cassettes next to the collected tests." + hint)
         return
     root = config.rootpath
-    shown = [(_relative(p, root), *rest) for p, *rest in rows]
+    shown = [tuple(printable(str(cell)) for cell in (_relative(p, root), *rest)) for p, *rest in rows]
     header = ("cassette", "recorded", "provider", "model", "status" if max_age is None else f"status (max age {_format(max_age)})")
     widths = [max(len(str(row[i])) for row in [header, *shown]) for i in range(4)]
     for row in [header, *shown]:
-        writer.write_line("  ".join(str(cell).ljust(widths[i]) for i, cell in enumerate(row[:4])) + "  " + str(row[4]))
+        writer.write_line(printable("  ".join(str(cell).ljust(widths[i]) for i, cell in enumerate(row[:4])) + "  " + str(row[4])))
 
 
 def _relative(path: Path, root: Path) -> str:

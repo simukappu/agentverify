@@ -246,7 +246,7 @@ class LLMCassetteRecorder:
         # Replay: how many interactions have been returned, and which ones.
         self._replay_index: int = 0
         self._used: set[int] = set()
-        self._keys: dict[int, str] = {}
+        self._keys: dict[int, tuple[str, str]] = {}
 
         # Fill-ins for recorded streams the caller has not finished reading.
         self._pending_streams: list[Any] = []
@@ -481,7 +481,7 @@ class LLMCassetteRecorder:
             unused = [i for i in range(len(self._interactions)) if i not in self._used]
             if not unused:
                 return None  # no more recorded interactions
-            index = next((i for i in unused if self._recorded_key(i) == key), unused[0])
+            index = next((i for i in unused if key in self._recorded_keys(i)), unused[0])
             recorded_req, response = self._interactions[index]
             if self.match_requests or self.drift != "off":
                 self._verify_request(index, recorded_req, request)
@@ -497,9 +497,13 @@ class LLMCassetteRecorder:
         # The probe stack active at this lookup, for step reconstruction in to_execution_result.
         self._interaction_probe_stack[index] = self._current_probe_stack()
 
-    def _recorded_key(self, index: int) -> str:
+    def _recorded_keys(self, index: int) -> tuple[str, str]:
+        """The recording's key as saved (sanitized then), and with this release's rules applied again, as the live
+        request's is: a credential rule added since the recording keeps matching, and a custom pattern that does not
+        give the same text when run twice still matches as saved."""
         if index not in self._keys:
-            self._keys[index] = self._key(self._interactions[index][0], sanitize=False)  # saved sanitized
+            request = self._interactions[index][0]
+            self._keys[index] = (self._key(request, sanitize=False), self._key(request))
         return self._keys[index]
 
     def _key(self, request: NormalizedRequest, sanitize: bool = True) -> str:
@@ -536,8 +540,12 @@ class LLMCassetteRecorder:
         """Compare recorded and actual requests: match (when match_requests) and drift (when drift is on)."""
         __tracebackhide__ = _own_error
         if self._sanitize_patterns is not None:
-            # The recording was sanitized when saved; compare like with like.
+            # The recording was sanitized when saved; compare like with like, both with this release's rules.
             actual = sanitize_interactions([(actual, NormalizedResponse())], self._sanitize_patterns)[0][0]
+            again = sanitize_interactions([(recorded, NormalizedResponse())], self._sanitize_patterns)[0][0]
+            # The recording as saved, unless only this release's rules make the two agree (a rule added since it was recorded).
+            if self._key(again, sanitize=False) == self._key(actual, sanitize=False) and self._key(recorded, sanitize=False) != self._key(actual, sanitize=False):
+                recorded = again
         if self.match_requests:
             try:
                 self._compare(index, recorded, actual)
@@ -714,7 +722,7 @@ def _add_call_times(result: ExecutionResult, executions: list[ToolExecution], no
         for number, call in enumerate(step.tool_calls):
             arguments = normalize(plain(call.arguments))
             # tool_times have no arguments: they match on the name and the step the call followed (the tools ran for real, maybe differently).
-            matching = [i for i, e in enumerate(executions) if i not in used and e.name == call.name and ((e.step is None or e.step == step.index) if by_name else e.arguments == arguments)]
+            matching = [i for i, e in enumerate(executions) if i not in used and e.name == call.name and ((e.step is None or e.step == step.index) if by_name else arguments in (plain(e.arguments), normalize(plain(e.arguments))))]
             if not matching:
                 continue
             times = {i: _value_time(executions[i].at) for i in matching}

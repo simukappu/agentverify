@@ -979,7 +979,7 @@ def _leaves(value, _seen: set[int] | None = None):
         if stripped and stripped[0] in "[{":
             try:
                 parsed = json.loads(stripped)
-            except (json.JSONDecodeError, ValueError):
+            except (ValueError, RecursionError):
                 parsed = None
             if isinstance(parsed, (dict, list)):
                 yield value  # keep the raw string itself as a candidate too

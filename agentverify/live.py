@@ -9,6 +9,8 @@ Each run is a full run of the test: its function-scoped fixtures are set up and 
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import json
 import math
 import re
@@ -322,7 +324,12 @@ def summary(terminalreporter: Any) -> None:
     if not _live_results:
         return
     terminalreporter.section("agentverify: live runs")
+    from agentverify._terminal import printable
     from agentverify.costs import cost_rows, summary_line
+
+    write_line = terminalreporter.write_line
+    # Model names come from the provider's responses, and test ids and assertion names from the tests: no escape sequences.
+    terminalreporter = SimpleNamespace(write_line=lambda line, **markup: write_line(printable(line), **markup))
 
     assertions = [row for row in summarize(_result_rows) if row["assertion"] is not None]
     costs = cost_rows(_result_rows)

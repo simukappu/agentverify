@@ -20,7 +20,7 @@ def _arguments(raw: Any) -> dict[str, Any]:
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):
             return {"input": raw}
     return dict(raw) if isinstance(raw, dict) else {}
 

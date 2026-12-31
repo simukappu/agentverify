@@ -351,7 +351,7 @@ class AnthropicAdapter(LLMProviderAdapter, StreamingWire):
             if isinstance(arguments, str):
                 try:
                     arguments = json.loads(arguments)
-                except (json.JSONDecodeError, ValueError):
+                except (ValueError, RecursionError):
                     arguments = {}
             content.append({"type": "tool_use", "id": tc.get("id") or fallback_call_id("toolu"), "name": tc["name"], "input": arguments})
         # No usage recorded (an older cassette, a mock): none replayed either, rather than a count of zero.

@@ -52,7 +52,7 @@ def _json_arguments(arguments: Any) -> Any:
     if isinstance(arguments, str):
         try:
             return json.loads(arguments) if arguments else {}
-        except ValueError:
+        except (ValueError, RecursionError):
             return arguments
     return arguments
 

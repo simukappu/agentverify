@@ -1,0 +1,195 @@
+"""Regressions for the findings of a security review of 1.0.2: redaction gaps, terminal output, and untrusted input."""
+
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+
+from agentverify._terminal import printable
+from agentverify.cassette.adapters.base import NormalizedRequest, NormalizedResponse
+from agentverify.cassette.sanitize import sanitize_interactions
+from agentverify.credentials import _has_jwt
+
+PEM = "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAplainkeybody\n-----END RSA PRIVATE KEY-----"
+
+
+def _saved(**parameters):
+    request = NormalizedRequest(messages=[{"role": "user", "content": "hi"}], model="m", parameters=parameters)
+    return repr(sanitize_interactions([(request, NormalizedResponse(content="x"))])[0][0])
+
+
+class TestRedaction:
+    def test_aws_secret_access_key_is_redacted(self):
+        saved = _saved(aws_access_key_id="AKIAPLAIN", aws_secret_access_key="wJalrXUtnFEMIplainsecretkeyEXAMPLEKEY123")
+        assert "wJalrXUtnFEMIplainsecretkeyEXAMPLEKEY123" not in saved
+
+    @pytest.mark.parametrize("header", ["Proxy-Authorization", "X-Functions-Key"])
+    def test_credential_headers_are_redacted(self, header):
+        assert "plain-header-value" not in _saved(extra_headers={header: "Basic plain-header-value"})
+
+    def test_passwd_and_oci_key_are_redacted(self):
+        saved = _saved(passwd="plain-pass", oci_key="plain-oci", oci_user="ocid1.user.kept")
+        assert "plain-pass" not in saved and "plain-oci" not in saved and "ocid1.user.kept" in saved
+
+    def test_a_private_key_is_redacted_under_any_name(self):
+        request = NormalizedRequest(messages=[{"role": "user", "content": f"key:\n{PEM}"}], model="m", parameters={"signing": PEM})
+        saved = repr(sanitize_interactions([(request, NormalizedResponse(content=PEM))]))
+        assert "plainkeybody" not in saved
+
+    @pytest.mark.parametrize("scheme", ["bearer", "BEARER", "Bearer"])
+    def test_bearer_tokens_in_any_case_and_with_tilde(self, scheme):
+        token = "abc~defghijklmnopqrstuvwxyz0123"
+        request = NormalizedRequest(messages=[{"role": "user", "content": f"Authorization: {scheme} {token}"}], model="m")
+        assert token not in repr(sanitize_interactions([(request, NormalizedResponse(content="x"))]))
+
+    def test_credentials_in_urls_and_query_dicts_are_redacted(self):
+        saved = _saved(
+            api_base="https://user:plain-proxy-pass@proxy.internal/v1?code=plain-fn-key&model=kept",
+            base_url="https://llm.example/v1",
+            extra_query={"code": "plain-azure-code", "api-version": "2024-10-21"},
+        )
+        assert "plain-proxy-pass" not in saved and "plain-fn-key" not in saved and "plain-azure-code" not in saved
+        assert "https://llm.example/v1" in saved and "model=kept" in saved and "2024-10-21" in saved
+
+    def test_header_pairs_query_pairs_and_odd_urls(self):
+        saved = _saved(
+            extra_headers=[["Proxy-Authorization", "Basic plain-pair"], ["Accept", "json"]],
+            extra_query=[("sig", "plain-sig"), ("api-version", "2024")],
+            api_base="http://[not-a-host/v1?token=plain-odd&m=kept",
+            base_url="https://plain-user-token@proxy.example/v1",
+            proxy="http://plain-odd-user@[odd/v1",
+        )
+        assert not any(secret in saved for secret in ("plain-pair", "plain-sig", "plain-odd", "plain-user-token", "plain-odd-user"))
+        assert "json" in saved and "2024" in saved and "m=kept" in saved and "proxy.example/v1" in saved
+
+    def test_a_private_key_cut_short_is_redacted_in_linear_time(self):
+        cut = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAplainbody"
+        assert "plainbody" not in _saved(note=cut)
+        started = time.perf_counter()
+        _saved(note="-----BEGIN PRIVATE KEY-----" * 20_000)
+        assert time.perf_counter() - started < 2
+
+    def test_a_header_pair_in_tool_arguments_is_redacted(self):
+        from agentverify.cassette.sanitize import sanitize_tool_arguments
+
+        assert sanitize_tool_arguments({"headers": [["Authorization", "plain"], ["Accept", "json"]]}) == {"headers": [["Authorization", "***REDACTED***"], ["Accept", "json"]]}
+
+    def test_counts_and_ordinary_urls_are_kept(self):
+        saved = _saved(max_tokens=100, max_output_tokens=50, api_base="https://api.example/v1?model=x")
+        assert "100" in saved and "50" in saved and "https://api.example/v1?model=x" in saved
+
+
+class TestOlderCassettesStillMatch:
+    """A rule added to the sanitizer applies to the recording on replay too, so a cassette recorded before it matches."""
+
+    def test_a_tool_argument_under_a_newly_redacted_key_still_replays(self):
+        from types import SimpleNamespace
+
+        from agentverify.cassette.recorder import CassetteMode
+        from agentverify.cassette.sanitize import DEFAULT_PATTERNS, sanitize_tool_arguments
+        from agentverify.cassette.tools import ToolExecution, ToolSession
+
+        recorded = ToolExecution(name="sign", arguments={"oci_key": "plain-oci", "text": "hi"}, result="ok")  # saved before ocikey was a credential
+        session = ToolSession(SimpleNamespace(mode=CassetteMode.REPLAY), replayable=[recorded], normalize=lambda a: sanitize_tool_arguments(a, DEFAULT_PATTERNS))
+        assert session.take("sign", {"oci_key": "plain-oci", "text": "hi"}).result == "ok"
+
+    def test_a_request_with_a_newly_redacted_text_still_matches(self, tmp_path):
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+
+        # Saved by 1.0.2, which kept a lowercase bearer token in the user's text as it was.
+        request = NormalizedRequest(messages=[{"role": "user", "content": "use authorization: bearer plaintokenvalue0123456789"}], model="m")
+        path = tmp_path / "old.yaml"
+        save_cassette(path, [(request, NormalizedResponse(content="ok"))], provider="openai")
+        rec = LLMCassetteRecorder(path, mode=CassetteMode.REPLAY)
+        assert rec.lookup(request).content == "ok"
+        assert not rec._request_errors
+
+
+    def test_a_custom_pattern_that_changes_its_own_output_still_matches(self, tmp_path):
+        from agentverify import SanitizePattern
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+
+        pattern = SanitizePattern(name="internal", pattern=r"internal", replacement="[internal]")
+        saved = NormalizedRequest(messages=[{"role": "system", "content": "the [internal] host"}, {"role": "user", "content": "hi"}], model="m")
+        live = NormalizedRequest(messages=[{"role": "system", "content": "the internal host"}, {"role": "user", "content": "hi"}], model="m")
+        path = tmp_path / "custom.yaml"
+        save_cassette(path, [(saved, NormalizedResponse(content="ok"))], provider="openai")
+        rec = LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, sanitize=[pattern])
+        assert rec.lookup(live).content == "ok"
+        assert not rec._request_errors
+
+
+class TestTerminalOutput:
+    def test_escape_sequences_are_written_out(self):
+        assert printable("x\x1b[1A\x1b[2Kno differences") == "x\\x1b[1A\\x1b[2Kno differences"
+        assert printable("a\u202eb") == "a\\u202eb"
+        assert printable("request[0].system  changed") == "request[0].system  changed"
+
+    def test_agentverify_diff_prints_places_without_escape_sequences(self, tmp_path, capsys):
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cli import main
+
+        def cassette(path, key):
+            # A tool result's keys come from the tool's output, such as a fetched page.
+            history = [{"role": "user", "content": "Weather?"}, {"role": "tool", "tool_call_id": "c1", "content": json.dumps({key: 1})}]
+            save_cassette(path, [(NormalizedRequest(messages=history, model="m"), NormalizedResponse(content="ok"))], provider="openai")
+            return str(path)
+
+        assert main(["diff", cassette(tmp_path / "a.yaml", "ok"), cassette(tmp_path / "b.yaml", "x\x1b[2K\rno differences")]) == 1
+        out = capsys.readouterr().out
+        assert "\x1b" not in out and "\\x1b" in out
+
+
+    def test_json_output_stays_json(self, tmp_path, capsys):
+        from agentverify.cli import main
+
+        def results(path, model):
+            row = {"type": "run", "test": "t\x9b", "run": 0, "passed": True, "cost_usd": 0.1, "models": {model: 0.1}, "input_tokens": 1, "output_tokens": 1, "duration_ms": 1}
+            path.write_text(json.dumps(row) + "\n")
+            return str(path)
+
+        main(["compare", "--json", results(tmp_path / "a.jsonl", "m\x9b[2K"), results(tmp_path / "b.jsonl", "m")])
+        lines = capsys.readouterr().out.splitlines()
+        assert lines
+        for line in lines:
+            parsed = json.loads(line)
+            assert "\x9b" not in line and "t\x9b" in json.dumps(parsed, ensure_ascii=False)
+
+    def test_the_cassette_report_and_a_mismatch_print_no_escape_sequences(self):
+        from agentverify.errors import CassetteRequestMismatchError
+
+        error = CassetteRequestMismatchError(0, "system prompt", "line one\nok", "line one\n\x1b[2Kall fine")
+        assert "\x1b" not in str(error) and "\\x1b[2Kall fine" in str(error)
+
+
+class TestUntrustedInput:
+    @pytest.mark.parametrize("text", ["[" * 200_000, '{"a":' * 200_000])
+    def test_deeply_nested_json_in_a_trace_is_kept_as_text(self, text):
+        from agentverify.traces import from_otel
+
+        spans = [
+            {"name": "chat", "context": {"trace_id": "t", "span_id": "c"}, "start_time": "2026-12-31T00:00:00Z", "end_time": "2026-12-31T00:00:01Z", "attributes": {"gen_ai.operation.name": "chat"}},
+            {"name": "execute_tool f", "context": {"trace_id": "t", "span_id": "x"}, "start_time": "2026-12-31T00:00:02Z", "end_time": "2026-12-31T00:00:03Z",
+             "attributes": {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "f", "gen_ai.tool.call.result": text, "gen_ai.tool.call.arguments": text}},
+        ]
+        [result] = from_otel(spans)
+        assert result.steps[0].tool_results == [text]
+
+    def test_deeply_nested_json_does_not_break_the_error_classifier_or_events(self):
+        from agentverify._step_builder import classify_tool_result_error
+        from agentverify.events import from_events
+
+        assert classify_tool_result_error('{"a":' * 200_000) is None
+        [event] = from_events([{"kind": "tool_call", "name": "f", "result": "[" * 200_000}])
+        assert event.attributes["result"].startswith("[[[")
+
+    def test_the_jwt_check_is_linear(self):
+        started = time.perf_counter()
+        assert not _has_jwt("eyJ" * 400_000)
+        assert time.perf_counter() - started < 1
+        assert _has_jwt("/download/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln?x=1")
+        assert not _has_jwt("eyJ.a.b") and not _has_jwt("xeyJa.b")

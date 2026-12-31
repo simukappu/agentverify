@@ -143,7 +143,7 @@ def handoff_target(tool_name: str, arguments: Any = None) -> Optional[str]:
         if isinstance(arguments, str):
             try:
                 arguments = json.loads(arguments)
-            except ValueError:
+            except (ValueError, RecursionError):
                 return None
         target = arguments.get("agent_name") if isinstance(arguments, dict) else None
         return target if isinstance(target, str) and target else None

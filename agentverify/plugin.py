@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from agentverify._terminal import printable
 from agentverify.fixtures import cassette  # noqa: F401 — auto-register fixture
 
 
@@ -206,7 +207,7 @@ def _new_summary(terminalreporter, new):  # type: ignore[no-untyped-def]
     terminalreporter.section("agentverify: new cassettes")
     root = terminalreporter.config.rootpath
     for path in dict.fromkeys(path for path, _ in new):
-        terminalreporter.write_line(_relative(Path(path), root))
+        terminalreporter.write_line(printable(_relative(Path(path), root)))
     new.clear()
 
 
@@ -220,7 +221,7 @@ def _rerecorded_summary(terminalreporter, rerecorded):  # type: ignore[no-untype
     terminalreporter.section("agentverify: re-recorded cassettes")
     root = terminalreporter.config.rootpath
     for path, _, places in rerecorded:
-        terminalreporter.write_line(f"{_relative(Path(path), root)}: {describe(places, limit=10) if places else 'no changes'}")
+        terminalreporter.write_line(printable(f"{_relative(Path(path), root)}: {describe(places, limit=10) if places else 'no changes'}"))
     rerecorded.clear()
 
 
@@ -251,12 +252,12 @@ def pytest_terminal_summary(terminalreporter):  # type: ignore[no-untyped-def]
         verbatim = ("expired", "drift")
         changed = [f for f in sorted(fields) if not f.startswith(verbatim)]
         reasons = ([f"{', '.join(changed)} changed"] if changed else []) + [f for f in sorted(fields) if f.startswith(verbatim)]
-        terminalreporter.write_line(f"{shown}  ({'; '.join(reasons)})")
+        terminalreporter.write_line(printable(f"{shown}  ({'; '.join(reasons)})"))
     every_test = sorted(set().union(*(tests for _, tests in stale.values())))
     if every_test:
         import shlex
 
         terminalreporter.write_line("")
         terminalreporter.write_line(f"Re-record them with (from {root}):")
-        terminalreporter.write_line("  pytest --cassette-mode=record " + " ".join(shlex.quote(t) for t in every_test))
+        terminalreporter.write_line(printable("  pytest --cassette-mode=record " + " ".join(shlex.quote(t) for t in every_test)))
     _stale_cassettes.clear()

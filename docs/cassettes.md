@@ -70,9 +70,10 @@ Calls may overlap (`asyncio.gather`, threads). Replay matches each request to it
 Cassettes are sanitized by default when recording. Sanitizing redacts credentials, not content: a cassette holds the prompts, responses, and tool results as they were, so review it before committing it, and use [`before_write`](#checking-a-cassette-before-it-is-written) to stop a write that holds what must not be committed. Before saving, agentverify redacts:
 
 - values that match a built-in key pattern, anywhere in the cassette
-- call arguments and headers under a credential key, whatever their format: `api_key`, `authorization`, `x-api-key`, `cookie`, and names ending in `token`, `secret`, `password`, and similar (for example in `extra_headers`)
+- call arguments and headers under a credential key, whatever their format: `api_key`, `authorization`, `proxy-authorization`, `x-api-key`, `cookie`, `passwd`, `oci_key`, and names ending in `token`, `secret`, `secret_access_key`, `password`, and similar (for example in `extra_headers`)
+- in call arguments, a password in a URL (`api_base="https://user:...@proxy"`), and credential query values in a URL or a query dict (`?code=`, `extra_query={"sig": ...}`, the names `assert_no_credential_urls` checks)
 
-Built-in patterns (`DEFAULT_PATTERNS`) cover OpenAI and Anthropic API keys (`sk-...`, `sk-ant-...`), AWS access keys (`AKIA...`, `ASIA...`), Amazon Bedrock API keys (`ABSK...`, `bedrock-api-key-...`), Google API keys (`AIza...`), GitHub tokens (`ghp_...`, `github_pat_...`), and Bearer tokens.
+Built-in patterns (`DEFAULT_PATTERNS`) cover OpenAI and Anthropic API keys (`sk-...`, `sk-ant-...`), AWS access keys (`AKIA...`, `ASIA...`), Amazon Bedrock API keys (`ABSK...`, `bedrock-api-key-...`), Google API keys (`AIza...`), GitHub tokens (`ghp_...`, `github_pat_...`), Bearer tokens (in any case), and PEM private keys.
 
 A custom list replaces the built-in patterns, so extend `DEFAULT_PATTERNS` to keep them. Credential keys in call arguments are redacted either way:
 

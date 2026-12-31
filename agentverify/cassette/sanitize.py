@@ -76,8 +76,15 @@ DEFAULT_PATTERNS: list[SanitizePattern] = [
     ),
     SanitizePattern(
         name="bearer_token",
-        pattern=r"Bearer\s+[A-Za-z0-9_.\-/+=]{20,}",
+        # The auth scheme is case-insensitive (RFC 7235), and a b64token may hold "~" (RFC 6750).
+        pattern=r"(?i:bearer)\s+[A-Za-z0-9_.~\-/+=]{20,}",
         replacement="Bearer ***REDACTED***",
+    ),
+    SanitizePattern(
+        name="private_key",
+        # The base64 body, then the END line if it is there: a key cut short is redacted too, in linear time.
+        pattern=r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[A-Za-z0-9+/=\s]*(?:-----END [A-Z ]{0,40}PRIVATE KEY-----)?",
+        replacement="-----BEGIN PRIVATE KEY-----***REDACTED***-----END PRIVATE KEY-----",
     ),
 ]
 
@@ -85,7 +92,9 @@ DEFAULT_PATTERNS: list[SanitizePattern] = [
 #: Request parameter keys whose values are credentials whatever they look like, e.g. ``api_key=``
 #: passed through to a provider call or an ``extra_headers`` entry. Keys are compared after
 #: lower-casing and dropping ``-`` and ``_``, so ``x-api-key``, ``api_key``, and ``apiKey`` match.
-SENSITIVE_KEYS: frozenset[str] = frozenset({"authorization", "cookie", "awsaccesskeyid", "vertexcredentials"})
+SENSITIVE_KEYS: frozenset[str] = frozenset(
+    {"authorization", "proxyauthorization", "cookie", "awsaccesskeyid", "vertexcredentials", "passwd", "ocikey", "xfunctionskey", "functionskey"}
+)
 
 #: A normalized key ending in one of these is also a credential (``azure_password``,
 #: ``client_secret``, ``Ocp-Apim-Subscription-Key``, ``aws_session_token``, ...).
@@ -95,6 +104,7 @@ SENSITIVE_KEY_SUFFIXES: tuple[str, ...] = (
     "password",
     "secret",
     "secretkey",
+    "secretaccesskey",
     "privatekey",
     "subscriptionkey",
     "credentials",
@@ -102,6 +112,81 @@ SENSITIVE_KEY_SUFFIXES: tuple[str, ...] = (
 )
 
 _REDACTED = "***REDACTED***"
+
+#: Parameters that hold a URL query as a dict (``extra_query=``): in them, a query name that carries a credential
+#: (:data:`agentverify.credentials.CREDENTIAL_QUERY_NAMES`, and ``code``) is a credential key too.
+_QUERY_KEYS = frozenset({"extraquery", "query", "params", "queryparams"})
+_URL = re.compile(r"https?://[^\s\"'<>\\]+", re.IGNORECASE)
+
+
+def _query_names() -> frozenset[str]:
+    from agentverify.credentials import CREDENTIAL_QUERY_NAMES
+
+    return CREDENTIAL_QUERY_NAMES | {"code"}
+
+
+def _redact_url(url: str) -> str:
+    """*url* with a password in its userinfo, and the values of credential query names, redacted."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    try:
+        parts = urlsplit(url)
+        parts.port  # noqa: B018 — raises on a host it cannot read
+    except ValueError:
+        # A host urlsplit rejects: redact by hand what follows "://" up to "@", and the query.
+        head, sep, rest = url.partition("://")
+        authority, slash, tail = rest.partition("/")
+        if "@" in authority:
+            authority = f"{_REDACTED}@{authority.rpartition('@')[2]}"
+        path, mark, query = tail.partition("?")
+        redacted = _redact_query(query) if mark else query
+        return f"{head}{sep}{authority}{slash}{path}{mark}{redacted}"
+    netloc = parts.netloc
+    if "@" in netloc:
+        # A password, or a token given as the user name (https://<token>@host).
+        userinfo, _, host = netloc.rpartition("@")
+        user, colon, _ = userinfo.partition(":")
+        netloc = f"{user}:{_REDACTED}@{host}" if colon else f"{_REDACTED}@{host}"
+    query = parts.query
+    query = _redact_query(query)
+    return urlunsplit((parts.scheme, netloc, parts.path, query, parts.fragment)) if (netloc, query) != (parts.netloc, parts.query) else url
+
+
+def _redact_query(query: str) -> str:
+    """*query* with the values of credential names redacted, or as it was when it has none."""
+    from urllib.parse import parse_qsl, urlencode
+
+    pairs = parse_qsl(query, keep_blank_values=True)
+    names = _query_names()
+    if not any(name.lower() in names for name, _ in pairs):
+        return query
+    return urlencode([(name, _REDACTED if name.lower() in names and value else value) for name, value in pairs], safe="*")
+
+
+def _redact_parameters(value: Any, compiled: list[tuple[re.Pattern[str], str]], in_query: bool = False) -> Any:
+    """Request parameters: as :func:`_redact_value` with credential keys, plus credentials in URLs (``api_base=``,
+    ``base_url=``) and in query dicts (``extra_query=``)."""
+    value = _as_plain(value)
+    if isinstance(value, str):
+        value = _redact_value(value, compiled)
+        return _URL.sub(lambda m: _redact_url(m.group(0)), value) if "://" in value else value
+    if isinstance(value, dict):
+        names = _query_names()
+        out = {}
+        for k, v in value.items():
+            sensitive = _is_sensitive_key(k) or (in_query and isinstance(k, str) and k.lower() in names)
+            if sensitive and not _is_empty(v):
+                out[k] = _REDACTED
+            else:
+                norm = k.lower().replace("-", "").replace("_", "") if isinstance(k, str) else ""
+                out[k] = _redact_parameters(v, compiled, in_query=norm in _QUERY_KEYS)
+        return out
+    if isinstance(value, list):
+        # A [name, value] pair: a header, or a query parameter (extra_query=[("sig", ...)]).
+        if len(value) == 2 and (_is_sensitive_key(value[0]) or (in_query and isinstance(value[0], str) and value[0].lower() in _query_names())) and not _is_empty(value[1]):
+            return [value[0], _REDACTED]
+        return [_redact_parameters(item, compiled, in_query) for item in value]
+    return value
 
 
 def _is_sensitive_key(key: Any) -> bool:
@@ -180,7 +265,7 @@ def _sanitize_request(
         # Credentials arrive through call arguments and headers, so key-based
         # redaction covers parameters only; messages and tool schemas keep their
         # data (a schema may legitimately name a property "password").
-        parameters=_redact_value(req.parameters, compiled, redact_keys=True),
+        parameters=_redact_parameters(req.parameters, compiled),
     )
 
 

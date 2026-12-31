@@ -42,7 +42,7 @@ def classify_tool_result_error(payload: Any) -> Optional[bool]:
         if stripped[:1] == "{":
             try:
                 parsed = json.loads(stripped)
-            except (json.JSONDecodeError, ValueError):
+            except (ValueError, RecursionError):  # not JSON, or nested too deep to parse
                 return None
             return classify_tool_result_error(parsed)
         return None
@@ -98,7 +98,7 @@ def parse_tool_call_arguments(raw: Any) -> dict[str, Any]:
     if isinstance(raw, str):
         try:
             parsed = json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
+        except (ValueError, RecursionError):
             return {}
         return parsed if isinstance(parsed, dict) else {}
     return {}

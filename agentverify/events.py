@@ -94,7 +94,7 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, str) and value[:1] in ("{", "["):
         try:
             return json.loads(value)
-        except ValueError:
+        except (ValueError, RecursionError):  # nesting too deep to parse: keep the text
             return value
     return value
 

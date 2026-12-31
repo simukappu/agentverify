@@ -67,7 +67,7 @@ def _sdk_response(normalized: NormalizedResponse) -> Any:
         if isinstance(arguments, str):
             try:
                 arguments = json.loads(arguments)
-            except ValueError:
+            except (ValueError, RecursionError):
                 arguments = {}
         parts.append(types.Part(function_call=types.FunctionCall(name=tc["name"], args=arguments, id=tc.get("id"))))
     usage = None

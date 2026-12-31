@@ -196,7 +196,7 @@ def _json(value: Any) -> Any:
     if isinstance(value, str):
         try:
             return json.loads(value)
-        except ValueError:
+        except (ValueError, RecursionError):  # nesting too deep to parse: keep the text
             return value
     return value
 

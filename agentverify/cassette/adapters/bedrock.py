@@ -124,7 +124,7 @@ class ConverseStreamAccumulator(StreamAccumulator):
             if "toolUse" in block:
                 try:
                     arguments = json.loads(block["json"]) if block["json"] else {}
-                except ValueError:
+                except (ValueError, RecursionError):
                     arguments = {}
                 content.append({"toolUse": {**block["toolUse"], "input": arguments}})
             else:
@@ -255,7 +255,7 @@ class BedrockAdapter(LLMProviderAdapter, StreamingWire):
                 if isinstance(arguments, str):
                     try:
                         arguments = json.loads(arguments)
-                    except (json.JSONDecodeError, ValueError):
+                    except (ValueError, RecursionError):
                         arguments = {}
                 content_blocks.append(
                     {
