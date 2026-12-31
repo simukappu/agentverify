@@ -156,6 +156,37 @@ def load_cassette(
     return _parse_interactions(load_document(path))
 
 
+#: How many values a YAML cassette may hold once its aliases are expanded. A recording holds far fewer; a file of a
+#: few kilobytes that nests aliases (each a list of references to the level below) holds billions.
+MAX_EXPANDED_VALUES = 10_000_000
+
+
+def _check_expanded_size(document: Any, path: Path) -> None:
+    """Raise ``ValueError`` when *document* would hold more than :data:`MAX_EXPANDED_VALUES` values with its YAML
+    aliases expanded, or refers to itself; counted in time linear in the file, as each shared value is counted once."""
+    sizes: dict[int, int] = {}
+    open_: set[int] = set()
+    stack: list[tuple[Any, bool]] = [(document, False)]
+    while stack:
+        value, done = stack.pop()
+        if not isinstance(value, (dict, list)) or (id(value) in sizes and not done):
+            continue
+        children = [c for c in (value.values() if isinstance(value, dict) else value) if isinstance(c, (dict, list))]
+        if not done:
+            open_.add(id(value))
+            stack.append((value, True))
+            for child in children:
+                if id(child) in open_ and id(child) not in sizes:
+                    raise ValueError(f"{path}: the cassette refers to itself through a YAML alias")
+                stack.append((child, False))
+            continue
+        open_.discard(id(value))
+        size = 1 + len(value) + sum(sizes[id(c)] - 1 for c in children)
+        if size > MAX_EXPANDED_VALUES:
+            raise ValueError(f"{path}: the cassette's YAML aliases expand to more than {MAX_EXPANDED_VALUES:,} values")
+        sizes[id(value)] = size
+
+
 def load_document(path: Path | str) -> dict[str, Any]:
     """Read a cassette file into its raw document: ``metadata``, ``interactions``, and ``tool_executions`` when recorded."""
     path = Path(path)
@@ -166,6 +197,7 @@ def load_document(path: Path | str) -> dict[str, Any]:
             import yaml
 
             raw = yaml.safe_load(fh) or {}
+            _check_expanded_size(raw, path)
         elif suffix in _JSON_EXTENSIONS:
             raw = json.load(fh)
         else:

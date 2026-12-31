@@ -193,3 +193,49 @@ class TestUntrustedInput:
         assert time.perf_counter() - started < 1
         assert _has_jwt("/download/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln?x=1")
         assert not _has_jwt("eyJ.a.b") and not _has_jwt("xeyJa.b")
+
+
+class TestCassettesAreData:
+    """An attack surface review of 1.0.2: reading a cassette runs no code and cannot take unbounded work."""
+
+    def test_a_recorded_tool_error_never_imports_a_module(self, monkeypatch):
+        import sys
+
+        from agentverify.cassette.tools import ReplayedToolError, rebuild_error
+
+        imported = []
+        monkeypatch.setattr("importlib.import_module", lambda name, *a, **k: imported.append(name))
+        monkeypatch.delitem(sys.modules, "antigravity", raising=False)
+        error = rebuild_error({"type": "antigravity.Fly", "message": "up"})
+        assert isinstance(error, ReplayedToolError) and str(error) == "antigravity.Fly: up"
+        assert "antigravity" not in sys.modules and imported == []
+        assert isinstance(rebuild_error({"type": "builtins.ValueError", "message": "bad"}), ValueError)
+        assert type(rebuild_error({"type": "json.decoder.JSONDecodeError", "message": "x"})) is ReplayedToolError  # takes more than a message
+
+    def test_yaml_aliases_that_expand_too_far_are_refused(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        levels = ["a0: &a0 [x, y, z, w, v, u, t, s, r, q]"] + [f"a{i}: &a{i} [" + ", ".join([f"*a{i - 1}"] * 10) + "]" for i in range(1, 12)]
+        bomb = tmp_path / "bomb.yaml"
+        bomb.write_text("metadata: {provider: openai}\ninteractions: []\n" + "\n".join(levels) + "\n")
+        started = time.perf_counter()
+        with pytest.raises(ValueError, match="expand to more than"):
+            load_document(bomb)
+        assert time.perf_counter() - started < 2
+
+    def test_a_yaml_alias_that_refers_to_itself_is_refused(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        loop = tmp_path / "loop.yaml"
+        loop.write_text("metadata: &m {provider: openai, me: *m}\ninteractions: []\n")
+        with pytest.raises(ValueError, match="refers to itself"):
+            load_document(loop)
+
+    def test_a_few_ordinary_aliases_still_load(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        # sanitize=False recordings that repeat an object are written with an alias by PyYAML.
+        shared = tmp_path / "shared.yaml"
+        shared.write_text("metadata: {provider: openai}\ninteractions:\n- request: {messages: &h [{role: user, content: hi}], model: m}\n  response: {content: a}\n- request: {messages: *h, model: m}\n  response: {content: b}\n")
+        document = load_document(shared)
+        assert document["interactions"][1]["request"]["messages"] == [{"role": "user", "content": "hi"}]

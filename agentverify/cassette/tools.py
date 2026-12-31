@@ -12,9 +12,9 @@ The framework hooks in :mod:`agentverify.cassette.tool_hooks` call :func:`call_t
 from __future__ import annotations
 
 import functools
-import importlib
 import inspect
 import json
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -319,11 +319,16 @@ def error_of(error: BaseException) -> dict[str, str]:
 
 
 def rebuild_error(error: dict[str, str]) -> BaseException:
-    """The recorded exception, rebuilt from its type and message when the type takes a message."""
+    """The recorded exception, rebuilt from its type and message when the type takes a message.
+
+    The type is looked up among the modules already imported, never imported: a cassette is data, and importing
+    a module it names would run that module's code. A type whose module is not loaded replays as
+    :class:`ReplayedToolError`, as one that cannot be rebuilt does.
+    """
     module_name, _, qualname = error.get("type", "").rpartition(".")
     message = error.get("message", "")
     try:
-        cls: Any = importlib.import_module(module_name)
+        cls: Any = sys.modules[module_name]
         for part in qualname.split("."):
             cls = getattr(cls, part)
         if isinstance(cls, type) and issubclass(cls, Exception):

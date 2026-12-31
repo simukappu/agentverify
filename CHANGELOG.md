@@ -9,6 +9,8 @@
 - **Text from cassettes and providers is printed without escape sequences** by `agentverify diff` and `compare` and in the terminal summaries, so it cannot hide or rewrite what a reviewer sees.
 - **JSON nested too deep to parse is kept as text** in traces, events, tool results, and arguments, instead of raising `RecursionError`.
 - **`assert_no_credential_urls` checks for JWTs in linear time**; a long run of `eyJ` with no dot took quadratic time.
+- **Replaying a recorded tool error never imports a module**; an exception type whose module is not loaded replays as `ReplayedToolError`, as one that cannot be rebuilt already did.
+- **A YAML cassette whose aliases expand past ten million values, or refer to themselves, is refused** with an error, instead of exhausting time and memory. Ordinary aliases still load.
 - **The issue triage example gives its agent only read-only GitHub tools.** The issues it reads can be written by anyone, and the real server can also comment, commit, and merge.
 
 ## 1.0.2 (2026-12-30)
