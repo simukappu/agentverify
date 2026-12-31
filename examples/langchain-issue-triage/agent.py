@@ -47,6 +47,16 @@ def resolve_target_repo(cli_repo: str | None = None) -> str:
     return DEFAULT_REPO
 
 
+#: The only tools the agent gets. The issues it reads are written by anyone who can open one, so a prompt saying
+#: "read only" is not enough: the real GitHub MCP server also offers tools that comment, commit, and merge.
+READ_ONLY_TOOLS = frozenset({"list_issues", "get_issue", "search_issues", "list_labels"})
+
+
+def read_only(tools: list) -> list:
+    """The MCP tools in :data:`READ_ONLY_TOOLS`, whatever else the server offers."""
+    return [tool for tool in tools if tool.name in READ_ONLY_TOOLS]
+
+
 async def run_issue_triage(
     target_repo: str,
     use_mock: bool = False,
@@ -98,7 +108,7 @@ async def run_issue_triage(
     # langchain-mcp-adapters 0.1.0+ does not support context manager usage.
     # Use the flow: create instance -> get_tools() -> run agent.
     mcp_client = MultiServerMCPClient(mcp_config)
-    tools = await mcp_client.get_tools()
+    tools = read_only(await mcp_client.get_tools())
     agent = create_react_agent(llm, tools, prompt=system_message)
     result = await agent.ainvoke(
         {"messages": [{"role": "user", "content": f"Please triage the issues in {target_repo}."}]}

@@ -25,7 +25,7 @@ export OPENAI_API_KEY=sk-your_key_here
 python agent.py --mock
 
 # With real GitHub MCP server
-export GITHUB_TOKEN=ghp_your_token_here
+export GITHUB_TOKEN=github_pat_your_token_here  # a fine-grained token with read-only access to the target repository
 export OPENAI_API_KEY=sk-your_key_here
 python agent.py
 ```
@@ -47,7 +47,7 @@ The agent triages issues from a GitHub repository. You can configure the target 
 
 3. **Default**: `simukappu/agentverify`
 
-The `--mock` flag uses the mock server at `../mcp-server/github_server.py` (no GitHub token required). Without `--mock`, the agent uses the real GitHub MCP server (`@modelcontextprotocol/server-github`) which requires a `GITHUB_TOKEN`.
+The `--mock` flag uses the mock server at `../mcp-server/github_server.py` (no GitHub token required). Without `--mock`, the agent uses the real GitHub MCP server (`@modelcontextprotocol/server-github`) which requires a `GITHUB_TOKEN`. The agent gets only the server's read-only tools (`READ_ONLY_TOOLS` in `agent.py`): the issues it reads can be written by anyone, and the server also offers tools that comment, commit, and merge. Use a fine-grained token that can only read the target repository.
 
 ## Running Tests
 

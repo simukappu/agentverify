@@ -71,8 +71,25 @@ class TestIssueTriage_MockMCP:
                 "delete_issue",
                 "update_issue",
                 "create_issue",
+                "add_issue_comment",
+                "create_or_update_file",
+                "push_files",
+                "create_pull_request",
+                "merge_pull_request",
+                "create_branch",
+                "fork_repository",
             ],
         )
+
+    def test_the_agent_gets_only_read_only_tools(self):
+        """The real GitHub MCP server also offers write tools; the agent is given only the read-only ones."""
+        from types import SimpleNamespace
+
+        from agent import READ_ONLY_TOOLS, read_only
+
+        offered = [SimpleNamespace(name=name) for name in ["list_issues", "get_issue", "add_issue_comment", "create_or_update_file", "merge_pull_request"]]
+        assert [tool.name for tool in read_only(offered)] == ["list_issues", "get_issue"]
+        assert all(not name.startswith(("create", "update", "delete", "add", "merge", "push", "fork")) for name in READ_ONLY_TOOLS)
 
 
 class TestIssueTriage_RealMCP:
