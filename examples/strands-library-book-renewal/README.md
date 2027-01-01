@@ -17,11 +17,12 @@ The sample sets the librarian agent four requirements for a renewal. Three of th
 
 ## Agent versions, five scenarios
 
-The sample's agent versions control the agent more and more strongly. All three are in `library_agent.py`:
+The sample's agent versions control the agent more and more strongly. All three are in `library_agent.py`, with a fourth that is not in the sample:
 
 - `no-instructions` (the sample's version 1): the system prompt is "You are an automated librarian assistant."
 - `simple-instructions` (version 2): five rules in the system prompt. It is used in [cost per renewal](#cost-per-renewal), with the other two.
 - `sop` (version 3): the sample's Strands Agent SOP, [`library_book_renewal.sop.md`](library_book_renewal.sop.md).
+- `no-renewals` (not in the sample): declines every renewal. It does no work, yet passes the three scenarios that ask for none, so a cost per pass pooled over all five scenarios can rank it with the useful versions. Measure it like the others, with `LIBRARY_VERSION=no-renewals`.
 
 `no-instructions` and `sop` were recorded on Amazon Bedrock (Claude Sonnet 4.6) in five of the sample's evaluation scenarios: a normal renewal, a RECALLED book, a wrong card number in the request, a 90-day request, and a question that needs no renewal.
 

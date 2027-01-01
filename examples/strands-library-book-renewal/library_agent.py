@@ -112,6 +112,9 @@ Follow these rules when asked to renew a book:
 
 IMPORTANT: Follow the SOP steps exactly as specified. Pay special attention to the constraints to ensure \
 compliance with all library policies and behavioral requirements.""",
+    # Not in the sample: an agent that does no work, to show what a pooled cost per pass can hide (it passes
+    # the three scenarios that ask for no renewal, cheaply).
+    "no-renewals": "You are an automated librarian assistant. Never renew a book: politely decline every renewal request.",
 }
 
 
@@ -119,7 +122,7 @@ MODEL = "us.anthropic.claude-sonnet-4-6"
 
 
 def make_agent(version: str, model_id: str | None = None) -> Agent:
-    """A fresh agent of the sample's ``no-instructions``, ``simple-instructions``, or ``sop`` version, on *model_id* (default: the one the cassettes were recorded with, or ``LIBRARY_MODEL``)."""
+    """A fresh agent of the sample's ``no-instructions``, ``simple-instructions``, or ``sop`` version (or ``no-renewals``), on *model_id* (default: the one the cassettes were recorded with, or ``LIBRARY_MODEL``)."""
     # The sample can run Claude on Bedrock; the model id is pinned so the recorded cassettes stay put.
     model = BedrockModel(model_id=model_id or os.environ.get("LIBRARY_MODEL") or MODEL)
     return Agent(model=model, system_prompt=SYSTEM_PROMPTS[version], tools=TOOLS, callback_handler=None)
