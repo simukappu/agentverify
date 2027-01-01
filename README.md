@@ -422,6 +422,13 @@ We want agentverify to become the way people test, measure, and verify agents: t
 
 - MCP testing helpers: pin an MCP server's tool schemas, so a server upgrade that changes them fails a test
 
+Planned for 1.1:
+
+- Replay blocks calls through every provider SDK that agentverify records, not only the cassette's own provider's
+- While a framework tool runs for real during replay, MCP calls made by other tasks or threads are replayed too
+- Rules over a trace say "pending" or "unknown" for a run cut short or not fully observed ([#20](https://github.com/simukappu/agentverify/issues/20))
+- The measuring and runtime verification APIs, provisional until 1.1, are reviewed to become stable
+
 ## Documentation
 
 | | |

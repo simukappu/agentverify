@@ -16,6 +16,8 @@ These reach the real API:
 - In record mode, those other requests. `parse()`, the Bedrock operations, and the LiteLLM calls warn that the cassette will not contain them; embeddings, beta resources, and WebSocket APIs do not. Replay then fails at that call.
 - With no cassette file (`AUTO` passthrough), every call. Nothing is saved.
 
+A cassette records and replays the calls of its own `provider`: on replay, a call through another provider's SDK is not intercepted and goes to that API if its key is set (blocking every SDK on replay is planned for 1.1). Record each client with its own cassette.
+
 OpenAI models on Amazon Bedrock can be reached three ways; record each with the provider that owns the client:
 
 | Route | Cassette provider |
