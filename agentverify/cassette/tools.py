@@ -328,14 +328,15 @@ def rebuild_error(error: dict[str, str]) -> BaseException:
     module_name, _, qualname = error.get("type", "").rpartition(".")
     message = error.get("message", "")
     try:
-        cls: Any = sys.modules[module_name]
-        for part in qualname.split("."):
-            cls = getattr(cls, part)
+        # The module's own names only: getattr would run a module-level __getattr__, which may import a submodule.
+        cls: Any = vars(sys.modules[module_name])[qualname]
         if isinstance(cls, type) and issubclass(cls, Exception):
             return cls(message)
     except Exception:
         pass
-    return ReplayedToolError(f"{error.get('type')}: {message}")
+    from agentverify._terminal import printable
+
+    return ReplayedToolError(printable(f"{error.get('type')}: {message}"))
 
 
 @contextmanager

@@ -157,46 +157,65 @@ def load_cassette(
 
 
 #: How much a YAML cassette may hold once its aliases are expanded: one unit per value, and one per 16 characters of a
-#: string. A recording holds far less; a file of a few kilobytes that nests aliases (each a list of references to the
+#: scalar. A recording holds far less; a file of a few kilobytes that nests aliases (each a list of references to the
 #: level below), or repeats an alias to a long string, holds billions.
 MAX_EXPANDED_VALUES = 10_000_000
 
 
-def _units(value: Any) -> int:
-    return 1 + len(value) // 16 if isinstance(value, str) else 1
+# Tags a cassette never needs, that build values the checks below would not see: merge keys expand while the
+# document is constructed, and these make tuples, sets, and bytes.
+_REFUSED_TAGS = {f"tag:yaml.org,2002:{name}": name for name in ("merge", "pairs", "omap", "set", "binary")}
 
 
-def _check_expanded_size(document: Any, path: Path) -> None:
-    """Raise ``ValueError`` when *document* would hold more than :data:`MAX_EXPANDED_VALUES` units with its YAML
-    aliases expanded, nests deeper than agentverify can walk, or refers to itself; checked in time linear in the file,
-    as each shared value is counted once."""
+def _load_yaml(stream: Any, path: Path) -> Any:
+    """A YAML cassette, checked as a graph of nodes before any value is built: refused when it uses a tag in
+    :data:`_REFUSED_TAGS`, refers to itself, nests deeper than agentverify can walk, or expands past
+    :data:`MAX_EXPANDED_VALUES` units. Each node shared by aliases is measured once, so the check is linear."""
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode
+
     from agentverify._json import MAX_DEPTH
 
-    sizes: dict[int, int] = {}
-    open_: set[int] = set()
-    stack: list[tuple[Any, bool, int]] = [(document, False, 1)]
-    while stack:
-        value, done, depth = stack.pop()
-        if not isinstance(value, (dict, list)) or (id(value) in sizes and not done):
-            continue
-        items = list(value.items()) if isinstance(value, dict) else [(None, v) for v in value]
-        children = [c for _, c in items if isinstance(c, (dict, list))]
-        if not done:
-            if depth > MAX_DEPTH:
+    loader = yaml.SafeLoader(stream)
+    try:
+        try:
+            root = loader.get_single_node()
+        except RecursionError:
+            raise ValueError(f"{path}: the cassette nests too deep to read") from None
+        if root is None:
+            return {}
+        measured: dict[int, tuple[int, int]] = {}  # node -> (units, height)
+        open_: set[int] = set()
+        stack: list[tuple[Any, bool]] = [(root, False)]
+        while stack:
+            node, done = stack.pop()
+            if id(node) in measured and not done:
+                continue
+            if node.tag in _REFUSED_TAGS:
+                raise ValueError(f"{path}: the cassette uses YAML {_REFUSED_TAGS[node.tag]} ({node.tag}), which agentverify does not read")
+            if isinstance(node, ScalarNode):
+                measured[id(node)] = (1 + len(node.value) // 16, 0)
+                continue
+            children = [n for pair in node.value for n in pair] if isinstance(node, MappingNode) else list(node.value)
+            if not done:
+                open_.add(id(node))
+                stack.append((node, True))
+                for child in children:
+                    if id(child) in open_ and id(child) not in measured:
+                        raise ValueError(f"{path}: the cassette refers to itself through a YAML alias")
+                    stack.append((child, False))
+                continue
+            open_.discard(id(node))
+            units = 1 + sum(measured[id(c)][0] for c in children)
+            height = 1 + max((measured[id(c)][1] for c in children), default=0)
+            if units > MAX_EXPANDED_VALUES:
+                raise ValueError(f"{path}: the cassette's YAML aliases expand to more than {MAX_EXPANDED_VALUES:,} values")
+            if height > MAX_DEPTH:
                 raise ValueError(f"{path}: the cassette nests more than {MAX_DEPTH} deep")
-            open_.add(id(value))
-            stack.append((value, True, depth))
-            for child in children:
-                if id(child) in open_ and id(child) not in sizes:
-                    raise ValueError(f"{path}: the cassette refers to itself through a YAML alias")
-                stack.append((child, False, depth + 1))
-            continue
-        open_.discard(id(value))
-        scalars = sum(_units(k) for k, _ in items if k is not None) + sum(_units(v) for _, v in items if not isinstance(v, (dict, list)))
-        size = 1 + scalars + sum(sizes[id(c)] for c in children)
-        if size > MAX_EXPANDED_VALUES:
-            raise ValueError(f"{path}: the cassette's YAML aliases expand to more than {MAX_EXPANDED_VALUES:,} values")
-        sizes[id(value)] = size
+            measured[id(node)] = (units, height)
+        return loader.construct_document(root) or {}
+    finally:
+        loader.dispose()
 
 
 def load_document(path: Path | str) -> dict[str, Any]:
@@ -208,17 +227,16 @@ def load_document(path: Path | str) -> dict[str, Any]:
         if suffix in _YAML_EXTENSIONS:
             import yaml
 
-            try:
-                raw = yaml.safe_load(fh) or {}
-            except RecursionError:
-                raise ValueError(f"{path}: the cassette nests too deep to read") from None
-            _check_expanded_size(raw, path)
+            raw = _load_yaml(fh, path)
         elif suffix in _JSON_EXTENSIONS:
+            from agentverify._json import MAX_DEPTH, depth_exceeds
+
             try:
                 raw = json.load(fh)
             except RecursionError:
                 raise ValueError(f"{path}: the cassette nests too deep to read") from None
-            _check_expanded_size(raw, path)
+            if depth_exceeds(raw):
+                raise ValueError(f"{path}: the cassette nests more than {MAX_DEPTH} deep")
         else:
             raise ValueError(
                 f"Unsupported cassette file extension '{suffix}'. "

@@ -315,3 +315,100 @@ class TestReviewOfTheFixes:
     def test_a_url_that_does_not_parse_and_has_no_path(self):
         saved = _saved(api_base="https://[::1?sig=plain-sig#frag")
         assert "plain-sig" not in saved and "#frag" in saved
+
+
+class TestAttackSurfaceReview:
+    """The second attack surface review, of the 1.0.3 changes."""
+
+    @pytest.mark.parametrize(
+        "yaml_text, reason",
+        [
+            ("a: &a {x: 1}\nb: {<<: *a, y: 2}\n", "merge"),
+            ("a: !!pairs [[k, v]]\n", "pairs"),
+            ("a: !!omap [{k: v}]\n", "omap"),
+            ("a: !!set {k: null}\n", "set"),
+            ("a: !!binary aGk=\n", "binary"),
+        ],
+    )
+    def test_tags_a_cassette_never_needs_are_refused(self, tmp_path, yaml_text, reason):
+        from agentverify.cassette.io import load_document
+
+        path = tmp_path / "tagged.yaml"
+        path.write_text("metadata: {provider: openai}\ninteractions: []\n" + yaml_text)
+        with pytest.raises(ValueError, match=reason):
+            load_document(path)
+
+    def test_nested_merge_keys_are_refused_before_they_expand(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        levels = ["l0: &l0 {a: 1, b: 2}"] + [f"l{i}: &l{i} {{<<: [*l{i - 1}, *l{i - 1}], k{i}: {i}}}" for i in range(1, 40)]
+        path = tmp_path / "merge.yaml"
+        path.write_text("\n".join(levels) + "\n")
+        started = time.perf_counter()
+        with pytest.raises(ValueError, match="merge"):
+            load_document(path)
+        assert time.perf_counter() - started < 2
+
+    def test_a_shared_value_counts_its_full_depth(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        # The deep value is reached first through a shallow alias; through the deep path it nests past the limit.
+        deep = "[" * 200 + "x" + "]" * 200
+        path = tmp_path / "shared-deep.yaml"
+        path.write_text(f"first: &d {deep}\nlater: {'[' * 100}*d{']' * 100}\n")
+        with pytest.raises(ValueError, match="nests more than"):
+            load_document(path)
+
+    def test_an_ordinary_yaml_cassette_with_timestamps_still_loads(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        path = tmp_path / "ok.yaml"
+        path.write_text("metadata: {provider: openai, recorded_at: 2026-12-31T00:00:00Z}\ninteractions: []\n")
+        assert load_document(path)["metadata"]["provider"] == "openai"
+        empty = tmp_path / "empty.yaml"
+        empty.write_text("")
+        assert load_document(empty) == {}
+
+    def test_rebuilding_an_error_does_not_run_a_module_getattr(self):
+        import sys
+        import types
+
+        from agentverify.cassette.tools import ReplayedToolError, rebuild_error
+
+        called = []
+        module = types.ModuleType("lazy_module_for_test")
+        module.__getattr__ = lambda name: called.append(name)  # type: ignore[attr-defined]
+        sys.modules["lazy_module_for_test"] = module
+        try:
+            assert isinstance(rebuild_error({"type": "lazy_module_for_test.Lazy", "message": "m"}), ReplayedToolError)
+        finally:
+            del sys.modules["lazy_module_for_test"]
+        assert called == []
+
+    def test_tool_replay_errors_print_no_escape_sequences(self):
+        from agentverify.cassette.tools import rebuild_error
+        from agentverify.errors import CassetteToolMismatchError
+
+        error = CassetteToolMismatchError("look\x1b[2K", {"k\x1b[1A": "v"}, [("rec\x1b]52;c;x\x07", {"a": 1})])
+        assert "\x1b" not in str(error) and "\x07" not in str(error) and "\\x1b" in str(error)
+        assert "\x1b" not in str(rebuild_error({"type": "nowhere.Missing", "message": "bad\x1b[2K"}))
+
+    def test_a_litellm_acompletion_during_a_replayed_completion_is_replayed(self, tmp_path):
+        import asyncio
+
+        litellm = pytest.importorskip("litellm")
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
+
+        request = NormalizedRequest(messages=[{"role": "user", "content": "hi"}], model="gpt-x")
+        path = tmp_path / "lite.yaml"
+        save_cassette(path, [(request, NormalizedResponse(content="replayed", stop_reason="stop"))], provider="litellm")
+        with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, provider="litellm"):
+            patched = litellm.acompletion
+            scope = patched.__closure__[patched.__code__.co_freevars.index("scope")].cell_contents
+            scope.litellm_sync_depth += 1  # another thread is inside a patched completion()
+            try:
+                answer = asyncio.run(litellm.acompletion(model="gpt-x", messages=[{"role": "user", "content": "hi"}], api_key="not-used"))
+            finally:
+                scope.litellm_sync_depth -= 1
+        assert answer.choices[0].message.content == "replayed"

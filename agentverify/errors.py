@@ -482,7 +482,10 @@ class CassetteToolMismatchError(AgentVerifyError):
         ]
         lines += [f"  {n}({_format_arguments(a)})" for n, a in recorded] or ["  (none)"]
         lines += ["", "The agent's tool calls changed since recording. Re-record the cassette, or pass replay_tools=False to run the real tools."]
-        super().__init__("\n".join(lines))
+        from agentverify._terminal import printable
+
+        # Names, keys, and values come from the cassette and the model's response: no escape sequences in the failure output.
+        super().__init__("\n".join(printable(line) for line in lines))
 
 
 def _format_arguments(arguments: Any) -> str:

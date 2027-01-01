@@ -152,10 +152,14 @@ class LiteLLMAdapter(LLMProviderAdapter, StreamingWire):
             """Intercept litellm.acompletion() calls."""
             if not scope.active:  # a reference captured inside the cassette
                 return await redispatch(lambda: litellm.acompletion, _patched_acompletion, async_original, args, kwargs)
-            if scope.litellm_sync_depth:
+            from agentverify.cassette.recorder import CassetteMode
+
+            if scope.litellm_sync_depth and recorder.mode != CassetteMode.REPLAY:
                 # completion() runs its fallbacks through acompletion() on a worker
                 # thread, where the live-call marker does not reach; it is part of
-                # the outer completion() call.
+                # the outer completion() call. A replayed completion() makes no live
+                # call, so on replay an acompletion() made meanwhile (another thread's)
+                # is replayed like any other, never sent to the API.
                 return await async_original(*args, **kwargs)
             return await call_async(scope, recorder, adapter, "acompletion", kwargs, lambda: async_original(*args, **kwargs))
 
