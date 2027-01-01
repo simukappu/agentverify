@@ -190,8 +190,8 @@ class LLMCassetteRecorder:
         self.match_requests = match_requests
         self._adapter = _resolve_provider(provider)
 
-        # Resolve sanitize patterns.
-        if sanitize is True:
+        # Resolve sanitize patterns. None means the defaults, as in the sanitize functions: only False turns redaction off.
+        if sanitize is True or sanitize is None:
             self._sanitize_patterns: list[SanitizePattern] | None = DEFAULT_PATTERNS
         elif sanitize is False:
             self._sanitize_patterns = None

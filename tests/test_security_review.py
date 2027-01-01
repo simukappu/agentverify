@@ -412,3 +412,11 @@ class TestAttackSurfaceReview:
             finally:
                 scope.litellm_sync_depth -= 1
         assert answer.choices[0].message.content == "replayed"
+
+
+def test_sanitize_none_means_the_default_redaction(tmp_path):
+    from agentverify.cassette.recorder import LLMCassetteRecorder
+    from agentverify.cassette.sanitize import DEFAULT_PATTERNS
+
+    assert LLMCassetteRecorder(tmp_path / "n.yaml", mode="record", sanitize=None)._sanitize_patterns is DEFAULT_PATTERNS
+    assert LLMCassetteRecorder(tmp_path / "f.yaml", mode="record", sanitize=False)._sanitize_patterns is None
