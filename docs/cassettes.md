@@ -93,6 +93,8 @@ with cassette("test.yaml", provider="openai", sanitize=custom_patterns) as rec:
 
 `sanitize=False` turns sanitization off (not recommended). Request matching and drift compare the request sanitized the same way.
 
+A cassette is data, read with bounded work: replay never imports a module a cassette names, and a YAML cassette is refused, before any value is built, when its aliases expand past ten million values, it nests deeper than 256, it refers to itself, or it uses merge keys, `!!pairs`, or `!!omap`. Review a cassette from someone else as you would code all the same: it decides what the agent under test is told.
+
 ### Checking a Cassette Before It Is Written
 
 Sanitizing redacts by pattern. A project with its own rules for what may be saved (names of people, values a person approved) can check every cassette before it is written:
