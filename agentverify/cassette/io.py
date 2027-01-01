@@ -163,8 +163,11 @@ MAX_EXPANDED_VALUES = 10_000_000
 
 
 # Tags a cassette never needs, that build values the checks below would not see: merge keys expand while the
-# document is constructed, and these make tuples, sets, and bytes.
-_REFUSED_TAGS = {f"tag:yaml.org,2002:{name}": name for name in ("merge", "pairs", "omap", "set", "binary")}
+# document is constructed, and these make tuples. (Recordings do hold !!binary and !!set, for bytes such as an
+# image block and for sets: they are counted like any other value.)
+_REFUSED_TAGS = {f"tag:yaml.org,2002:{name}": name for name in ("merge", "pairs", "omap")}
+# YAML 1.1 reads "1:2:3" as a base-60 number, which takes time quadratic in its length to build.
+_NUMBER_TAGS = {"tag:yaml.org,2002:int", "tag:yaml.org,2002:float"}
 
 
 def _load_yaml(stream: Any, path: Path) -> Any:
@@ -194,6 +197,8 @@ def _load_yaml(stream: Any, path: Path) -> Any:
             if node.tag in _REFUSED_TAGS:
                 raise ValueError(f"{path}: the cassette uses YAML {_REFUSED_TAGS[node.tag]} ({node.tag}), which agentverify does not read")
             if isinstance(node, ScalarNode):
+                if node.tag in _NUMBER_TAGS and ":" in node.value and len(node.value) > 64:
+                    raise ValueError(f"{path}: the cassette holds a base-60 number {len(node.value)} characters long")
                 measured[id(node)] = (1 + len(node.value) // 16, 0)
                 continue
             children = [n for pair in node.value for n in pair] if isinstance(node, MappingNode) else list(node.value)

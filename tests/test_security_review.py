@@ -326,8 +326,6 @@ class TestAttackSurfaceReview:
             ("a: &a {x: 1}\nb: {<<: *a, y: 2}\n", "merge"),
             ("a: !!pairs [[k, v]]\n", "pairs"),
             ("a: !!omap [{k: v}]\n", "omap"),
-            ("a: !!set {k: null}\n", "set"),
-            ("a: !!binary aGk=\n", "binary"),
         ],
     )
     def test_tags_a_cassette_never_needs_are_refused(self, tmp_path, yaml_text, reason):
@@ -393,25 +391,31 @@ class TestAttackSurfaceReview:
         assert "\x1b" not in str(error) and "\x07" not in str(error) and "\\x1b" in str(error)
         assert "\x1b" not in str(rebuild_error({"type": "nowhere.Missing", "message": "bad\x1b[2K"}))
 
-    def test_a_litellm_acompletion_during_a_replayed_completion_is_replayed(self, tmp_path):
+    def test_a_litellm_acompletion_during_a_replayed_completion_is_replayed(self, tmp_path, monkeypatch):
         import asyncio
 
         litellm = pytest.importorskip("litellm")
+        from agentverify.cassette.adapters import litellm as adapter_module
         from agentverify.cassette.io import save_cassette
         from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder
 
         request = NormalizedRequest(messages=[{"role": "user", "content": "hi"}], model="gpt-x")
         path = tmp_path / "lite.yaml"
-        save_cassette(path, [(request, NormalizedResponse(content="replayed", stop_reason="stop"))], provider="litellm")
+        save_cassette(path, [(request, NormalizedResponse(content="one", stop_reason="stop")), (request, NormalizedResponse(content="two", stop_reason="stop"))], provider="litellm")
+        seen = []
+        real_call_sync = adapter_module.call_sync
+
+        def call_sync(scope, recorder, adapter, name, kwargs, live):
+            # While this thread's completion() is replayed, another thread's acompletion() runs.
+            seen.append(scope.litellm_sync_depth)
+            inner = asyncio.run(litellm.acompletion(model="gpt-x", messages=[{"role": "user", "content": "hi"}], api_key="not-used"))
+            seen.append(inner.choices[0].message.content)
+            return real_call_sync(scope, recorder, adapter, name, kwargs, live)
+
+        monkeypatch.setattr(adapter_module, "call_sync", call_sync)
         with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, provider="litellm"):
-            patched = litellm.acompletion
-            scope = patched.__closure__[patched.__code__.co_freevars.index("scope")].cell_contents
-            scope.litellm_sync_depth += 1  # another thread is inside a patched completion()
-            try:
-                answer = asyncio.run(litellm.acompletion(model="gpt-x", messages=[{"role": "user", "content": "hi"}], api_key="not-used"))
-            finally:
-                scope.litellm_sync_depth -= 1
-        assert answer.choices[0].message.content == "replayed"
+            outer = litellm.completion(model="gpt-x", messages=[{"role": "user", "content": "hi"}], api_key="not-used")
+        assert seen == [0, "one"] and outer.choices[0].message.content == "two"
 
 
 def test_sanitize_none_means_the_default_redaction(tmp_path):
@@ -420,3 +424,69 @@ def test_sanitize_none_means_the_default_redaction(tmp_path):
 
     assert LLMCassetteRecorder(tmp_path / "n.yaml", mode="record", sanitize=None)._sanitize_patterns is DEFAULT_PATTERNS
     assert LLMCassetteRecorder(tmp_path / "f.yaml", mode="record", sanitize=False)._sanitize_patterns is None
+
+
+class TestReviewOfTheAttackSurfaceFixes:
+    def test_bytes_and_sets_that_recordings_hold_still_load(self, tmp_path):
+        from agentverify.cassette.adapters.base import NormalizedRequest as Request
+        from agentverify.cassette.io import load_document, save_cassette
+
+        # A Bedrock image block keeps its bytes; yaml.dump writes them as !!binary.
+        image = {"role": "user", "content": [{"image": {"format": "png", "source": {"bytes": b"\x89PNG-plain"}}}, {"text": "what is it?"}]}
+        path = tmp_path / "image.yaml"
+        save_cassette(path, [(Request(messages=[image], model="m"), NormalizedResponse(content="a cat"))], provider="bedrock")
+        assert "!!binary" in path.read_text()
+        assert load_document(path)["interactions"][0]["request"]["messages"][0]["content"][0]["image"]["source"]["bytes"] == b"\x89PNG-plain"
+        tags = tmp_path / "set.yaml"
+        tags.write_text("metadata: {provider: openai}\ninteractions: []\ns: !!set {a: null}\n")
+        assert load_document(tags)["s"] == {"a"}
+
+    def test_a_long_base_60_number_is_refused_before_it_is_built(self, tmp_path):
+        from agentverify.cassette.io import load_document
+
+        path = tmp_path / "sexagesimal.yaml"
+        path.write_text("a: " + ":".join(["1"] * 50_000) + "\n")
+        started = time.perf_counter()
+        with pytest.raises(ValueError, match="base-60"):
+            load_document(path)
+        assert time.perf_counter() - started < 2
+        short = tmp_path / "short.yaml"
+        short.write_text("t: 1:30\n")
+        assert load_document(short) == {"t": 90}  # YAML 1.1, as before
+
+    def test_a_rebuilt_error_and_a_drift_error_print_no_escape_sequences(self):
+        from agentverify.cassette.tools import rebuild_error
+        from agentverify.errors import CassetteDriftError
+
+        assert "\x1b" not in str(rebuild_error({"type": "builtins.ValueError", "message": "ok\x1b[2Kfake PASSED"}))
+        assert isinstance(rebuild_error({"type": "builtins.ValueError", "message": "m"}), ValueError)
+        drift = CassetteDriftError("c.yaml", 0, ["request[0].tool[ok\x1b]52;c;x\x07]"])
+        assert "\x1b" not in str(drift) and "\x07" not in str(drift)
+
+    def test_a_litellm_fallback_of_a_live_completion_on_replay_passes_through(self, tmp_path):
+        import asyncio
+
+        litellm = pytest.importorskip("litellm")
+        from agentverify.cassette.io import save_cassette
+        from agentverify.cassette.recorder import CassetteMode, LLMCassetteRecorder, OnMissingRequest
+
+        request = NormalizedRequest(messages=[{"role": "user", "content": "hi"}], model="gpt-x")
+        path = tmp_path / "lite.yaml"
+        save_cassette(path, [(request, NormalizedResponse(content="replayed", stop_reason="stop"))], provider="litellm")
+        passed = []
+        with LLMCassetteRecorder(path, mode=CassetteMode.REPLAY, provider="litellm", on_missing=OnMissingRequest.FALLBACK):
+            patched = litellm.acompletion
+            cells = dict(zip(patched.__code__.co_freevars, patched.__closure__))
+            scope, original = cells["scope"].cell_contents, cells["async_original"]
+
+            async def fake(*args, **kwargs):
+                passed.append(kwargs["model"])
+                return "live"
+
+            original.cell_contents = fake
+            scope.litellm_sync_depth += 1  # a live completion() (a replay miss falling back) is running its fallbacks
+            try:
+                assert asyncio.run(litellm.acompletion(model="gpt-fallback", messages=[])) == "live"
+            finally:
+                scope.litellm_sync_depth -= 1
+        assert passed == ["gpt-fallback"]

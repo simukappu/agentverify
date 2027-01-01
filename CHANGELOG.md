@@ -11,7 +11,7 @@
 - **`assert_no_credential_urls` checks for JWTs in linear time**; a long run of `eyJ` with no dot took quadratic time.
 - **Replaying a recorded tool error never imports a module**, directly or through a module's `__getattr__`; an exception type whose module is not loaded replays as `ReplayedToolError`, as one that cannot be rebuilt already did.
 - **On replay, a LiteLLM `acompletion()` made while another thread is in `completion()` is replayed** too, not sent to the API.
-- **A YAML cassette is checked before it is built**: refused when its aliases expand past ten million values, nest too deep, or refer to themselves, or it uses merge keys or `!!pairs`, `!!omap`, `!!set`, `!!binary`. Ordinary aliases still load.
+- **A YAML cassette is checked before it is built**: refused when its aliases expand past ten million values, nest too deep, or refer to themselves, or it uses merge keys, `!!pairs`, `!!omap`, or a base-60 number too long to build. Ordinary aliases still load.
 - **`sanitize=None` means the default redaction**, as in the sanitize functions, instead of turning redaction off; only `sanitize=False` does.
 - **The issue triage example gives its agent only read-only GitHub tools.** The issues it reads can be written by anyone, and the real server can also comment, commit, and merge.
 

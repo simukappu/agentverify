@@ -192,7 +192,10 @@ class CassetteDriftError(AgentVerifyError):
         self.places = places
         lines = [f"{cassette}: request {index} differs from the recording", ""] + [f"  {p}" for p in places]
         lines += ["", "Re-record it with --cassette-mode=record, or leave the places that change on every run out with drift_ignore."]
-        super().__init__("\n".join(lines))
+        from agentverify._terminal import printable
+
+        # Places name tools and keys from the cassette: no escape sequences in the failure output.
+        super().__init__("\n".join(printable(line) for line in lines))
 
 
 class CassetteUnsupportedCallError(AgentVerifyError):

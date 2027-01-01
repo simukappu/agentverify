@@ -325,17 +325,18 @@ def rebuild_error(error: dict[str, str]) -> BaseException:
     a module it names would run that module's code. A type whose module is not loaded replays as
     :class:`ReplayedToolError`, as one that cannot be rebuilt does.
     """
+    from agentverify._terminal import printable
+
     module_name, _, qualname = error.get("type", "").rpartition(".")
     message = error.get("message", "")
     try:
         # The module's own names only: getattr would run a module-level __getattr__, which may import a submodule.
         cls: Any = vars(sys.modules[module_name])[qualname]
         if isinstance(cls, type) and issubclass(cls, Exception):
-            return cls(message)
+            # The message comes from the cassette and is shown on a terminal: no escape sequences.
+            return cls(printable(message))
     except Exception:
         pass
-    from agentverify._terminal import printable
-
     return ReplayedToolError(printable(f"{error.get('type')}: {message}"))
 
 

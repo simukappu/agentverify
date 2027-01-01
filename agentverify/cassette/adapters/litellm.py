@@ -140,11 +140,15 @@ class LiteLLMAdapter(LLMProviderAdapter, StreamingWire):
             """Intercept litellm.completion() calls."""
             if not scope.active:  # a reference captured inside the cassette
                 return redispatch(lambda: litellm.completion, _patched_completion, original_fn, args, kwargs)
-            scope.litellm_sync_depth += 1
-            try:
-                return call_sync(scope, recorder, adapter, "completion", kwargs, lambda: original_fn(*args, **kwargs))
-            finally:
-                scope.litellm_sync_depth -= 1
+            def live() -> Any:
+                # Only while completion() really calls the API (recording, or a replay miss that falls back).
+                scope.litellm_sync_depth += 1
+                try:
+                    return original_fn(*args, **kwargs)
+                finally:
+                    scope.litellm_sync_depth -= 1
+
+            return call_sync(scope, recorder, adapter, "completion", kwargs, live)
 
         async_original = litellm.acompletion
 
@@ -152,14 +156,11 @@ class LiteLLMAdapter(LLMProviderAdapter, StreamingWire):
             """Intercept litellm.acompletion() calls."""
             if not scope.active:  # a reference captured inside the cassette
                 return await redispatch(lambda: litellm.acompletion, _patched_acompletion, async_original, args, kwargs)
-            from agentverify.cassette.recorder import CassetteMode
-
-            if scope.litellm_sync_depth and recorder.mode != CassetteMode.REPLAY:
-                # completion() runs its fallbacks through acompletion() on a worker
-                # thread, where the live-call marker does not reach; it is part of
-                # the outer completion() call. A replayed completion() makes no live
-                # call, so on replay an acompletion() made meanwhile (another thread's)
-                # is replayed like any other, never sent to the API.
+            if scope.litellm_sync_depth:
+                # A live completion() runs its fallbacks through acompletion() on a
+                # worker thread, where the live-call marker does not reach; it is part
+                # of the outer call. A replayed completion() calls nothing, so an
+                # acompletion() made meanwhile (another thread's) is replayed.
                 return await async_original(*args, **kwargs)
             return await call_async(scope, recorder, adapter, "acompletion", kwargs, lambda: async_original(*args, **kwargs))
 
